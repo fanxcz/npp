@@ -7,10 +7,10 @@ Use Python 3.12 and the repository compiler. From the repository root run
 ```
 python native/test_native.py build/npp
 python native/native.py --install
-python native/native.py --compiler build/npp native/blink.npp
+./build/npp build-s3 native/blink.npp
 ```
 
-On Windows use build/npp.exe. The installer verifies the archive against the SHA256 in toolchains.json, derived from [Espressif tools metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Alternatively put xtensa-esp32s3-elf-gcc and xtensa-esp32s3-elf-objcopy on PATH. The toolchain is third-party GNU software distributed by Espressif. No IDF, Arduino, PlatformIO or proprietary radio libraries are linked.
+Invoke the compiler by path so it can locate the adjacent SDK. On Windows use .\bin\npp.exe in the portable package. The installer verifies the archive against the SHA256 in toolchains.json, derived from [Espressif tools metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Alternatively put xtensa-esp32s3-elf-gcc and xtensa-esp32s3-elf-objcopy on PATH. The toolchain is third-party GNU software distributed by Espressif. No IDF, Arduino, PlatformIO or proprietary radio libraries are linked.
 
 The driver combines the following N++ sources with a user fn run(), then invokes emit-embedded-c, freestanding Xtensa GCC and a single-segment ROM image writer. These are build-time modules, not import names.
 

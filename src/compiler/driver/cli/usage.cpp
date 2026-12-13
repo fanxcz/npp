@@ -8,6 +8,7 @@ namespace npp {
             std::cout
                 << "N++ " << kVersion << "\n"
                 << "Usage: npp <command> [options]\n\n"
+                << "  build-s3 FILE [DIR]   Build experimental ESP32-S3 RAM ELF and BIN\n"
                 << "  emit-embedded-c FILE  Emit experimental freestanding C to stdout\n"
                 << "Interactive shell:\n"
                 << "  repl                 evaluate expressions (also starts by running npp with "

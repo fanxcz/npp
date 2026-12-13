@@ -38,6 +38,28 @@ namespace npp {
 
                 return 0;
             }
+            if (cmd == "build-s3") {
+                if (argc != 3 && argc != 4)
+                    throw std::runtime_error("usage: npp build-s3 file.npp [output-directory]");
+                if (!fs::path(argv[0]).has_parent_path())
+                    throw std::runtime_error("invoke build-s3 with an explicit compiler path");
+                const auto source = fs::absolute(argv[2]);
+                if (!fs::is_regular_file(source) || source.extension() != ".npp")
+                    throw std::runtime_error("build-s3 requires an existing .npp source");
+                const auto root = fs::canonical(gExecutable).parent_path().parent_path();
+                const auto sdk = root / "native" / "native.py";
+                if (!fs::is_regular_file(sdk))
+                    throw std::runtime_error("native/native.py missing from compiler package");
+#ifdef _WIN32
+                const auto local = root / "python" / "python.exe";
+                const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
+#else
+                const std::string python = "python3";
+#endif
+                const auto out = argc == 4 ? fs::absolute(argv[3]) : fs::current_path() / "build/s3";
+                return runCommand({python, sdk.string(), "--compiler", gExecutable.string(),
+                                   "--out", out.string(), source.string()});
+            }
             if (cmd == "emit-embedded-c") {
                 if (argc != 3) throw std::runtime_error("usage: npp emit-embedded-c file.npp");
                 emitEmbeddedC(argv[2]);

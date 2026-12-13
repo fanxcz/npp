@@ -43,7 +43,6 @@ jobs:
           python -m pip install --target package/vendor --no-deps pyserial==3.5
           if ($LASTEXITCODE -ne 0) { throw 'pyserial staging failed' }
           Copy-Item START.bat package/
-          Copy-Item native package/native -Recurse
           Copy-Item studio/README.md package/
           python -m pip install esptool==5.1.0
           if ($LASTEXITCODE -ne 0) { throw 'esptool installation failed' }
