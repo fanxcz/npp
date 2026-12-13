@@ -1,0 +1,290 @@
+import std.fs
+import std.ui
+import std.time
+import std.sys
+import "document.npp"
+import "tools.npp"
+
+fn studio_label(x: f64, y: f64, text: string) {
+    gfx_text(x, y, 1.2, text, 0.75, 0.80, 0.88, 1.0)
+}
+
+fn studio_button(x: f64, y: f64, width: f64, text: string) -> bool {
+    return ui2d_button(ui2d_rect(x, y, width, 34.0), text)
+}
+
+fn studio_code_line(font: i64, x: f64, y: f64, text: string) {
+    let trimmed = string.trim(text)
+    let mut red = 0.84
+    let mut green = 0.88
+    let mut blue = 0.94
+    if string.slice(trimmed, 0, 2) == "//" {
+        red = 0.46
+        green = 0.66
+        blue = 0.52
+    } else if string.slice(trimmed, 0, 3) == "fn " || string.slice(trimmed, 0, 7) == "import " || string.slice(trimmed, 0, 7) == "extern " {
+        red = 0.78
+        green = 0.62
+        blue = 0.96
+    }
+    if font > 0 {
+        gfx_text_font(font, x, y, text, red, green, blue, 1.0)
+    } else {
+        gfx_text(x, y, 1.1, text, red, green, blue, 1.0)
+    }
+}
+
+fn main() {
+    if !gfx_init(1280, 800, "N++ Studio 0.1") {
+        print("Studio graphics unavailable: " + gfx_error())
+        sys_exit(1)
+    }
+    gfx_set_ui_resolution(1280.0, 800.0)
+    let font = gfx_font_default(17)
+    let mut path = platform_join(studio_root(), "studio/hello.npp")
+    let mut opened_path = path
+    let mut source = fs_read(path)
+    let mut saved = source
+    let mut undo = source
+    let mut selected = 0
+    let mut top = 0
+    let mut query = ""
+    let mut chip = "esp32s3"
+    let mut port = ""
+    let mut notice = "Open or edit a source file. Compiler output appears in the terminal."
+    let mut devices = "Click Scan USB to list available ports."
+    let mut confirm_flash = ""
+    let mut running = true
+    let mut frame = 0
+    while running && !gfx_should_close() {
+        gfx_poll()
+        gfx_begin()
+        gfx_clear(0.055, 0.075, 0.11, 1.0)
+        gfx_rect(0.0, 0.0, 1280.0, 60.0, 0.10, 0.14, 0.20, 1.0)
+        gfx_rect(0.0, 60.0, 300.0, 702.0, 0.08, 0.11, 0.16, 1.0)
+        gfx_rect(300.0, 60.0, 980.0, 560.0, 0.045, 0.06, 0.09, 1.0)
+        studio_label(22.0, 18.0, "N++ STUDIO / 0.1")
+        if studio_button(300.0, 13.0, 90.0, "Open") {
+            if source != saved {
+                notice = "Save your changes or Undo before opening another file."
+            } else {
+                let mut loaded = ""
+                if fs_read_checked(path, &loaded) && string.len(loaded) <= 65536 && string.valid_utf8(loaded) {
+                    source = loaded
+                    saved = loaded
+                    undo = loaded
+                    opened_path = path
+                    selected = 0
+                    top = 0
+                    notice = "Opened " + path
+                } else {
+                    notice = "Open failed: use a UTF-8 text file up to 64 KiB."
+                }
+            }
+        }
+        if studio_button(398.0, 13.0, 90.0, "Save") || (gfx_key_down("CTRL") && gfx_key_pressed("S")) {
+            if path != opened_path {
+                notice = "Open the entered path first; use Save As for a new file."
+            } else if fs_write(path, source) == 0 {
+                saved = source
+                notice = "Saved " + path
+            } else {
+                notice = "Save failed."
+            }
+        }
+        if studio_button(496.0, 13.0, 90.0, "Save As") {
+            if fs_exists(path) && path != opened_path {
+                notice = "Save As refuses to overwrite an existing file."
+            } else if fs_write(path, source) == 0 {
+                opened_path = path
+                saved = source
+                notice = "Saved " + path
+            } else {
+                notice = "Save As failed."
+            }
+        }
+        if studio_button(594.0, 13.0, 90.0, "Undo") {
+            let previous = source
+            source = undo
+            undo = previous
+            notice = "Undo / redo last edit"
+        }
+        if studio_button(692.0, 13.0, 92.0, "Check") {
+            if source == saved && path == opened_path {
+                notice = studio_status("Check", process_run(studio_compiler() + " check " + studio_argument(path)))
+            } else {
+                notice = "Save the active file before checking."
+            }
+        }
+        if studio_button(792.0, 13.0, 90.0, "Build") {
+            if source == saved && path == opened_path {
+                notice = studio_status("Build", process_run(studio_compiler() + " build " + studio_argument(path) + " --backend auto"))
+            } else {
+                notice = "Save the active file before building."
+            }
+        }
+        if studio_button(890.0, 13.0, 90.0, "Run") {
+            if source == saved && path == opened_path {
+                notice = studio_status("Run", process_run(studio_compiler() + " run " + studio_argument(path) + " --backend auto"))
+            } else {
+                notice = "Save the active file before running."
+            }
+        }
+        if studio_button(988.0, 13.0, 90.0, "Format") {
+            if source == saved && path == opened_path {
+                let code = process_run(studio_compiler() + " fmt " + studio_argument(path))
+                if code == 0 {
+                    undo = source
+                    source = fs_read(path)
+                    saved = source
+                }
+                notice = studio_status("Format", code)
+            } else {
+                notice = "Save before formatting."
+            }
+        }
+        if studio_button(1086.0, 13.0, 90.0, "Quit") {
+            if source == saved {
+                running = false
+            } else {
+                notice = "Save before quitting."
+            }
+        }
+
+        studio_label(18.0, 78.0, "WORKSPACE / FILE")
+        path = ui2d_text_field(ui2d_rect(18.0, 105.0, 264.0, 36.0), path, "Absolute file path", 4096)
+        studio_label(18.0, 157.0, "FIND IN FILE")
+        query = ui2d_text_field(ui2d_rect(18.0, 181.0, 185.0, 34.0), query, "Search", 256)
+        if studio_button(211.0, 181.0, 71.0, "Next") {
+            selected = studio_find(source, query, selected)
+        }
+        studio_label(18.0, 238.0, "EMBEDDED / ESP32")
+        chip = ui2d_text_field(ui2d_rect(18.0, 266.0, 264.0, 36.0), chip, "Target chip", 24)
+        port = ui2d_text_field(ui2d_rect(18.0, 312.0, 264.0, 36.0), port, "COM3 or /dev/ttyUSB0", 160)
+        if studio_button(18.0, 358.0, 130.0, "Scan USB") {
+            devices = studio_scan()
+        }
+        if studio_button(156.0, 358.0, 126.0, "Probe") {
+            if studio_port_valid(port) {
+                devices = process_capture("esptool --port " + studio_argument(port) + " flash-id")
+                if devices == "" {
+                    devices = "Probe unavailable. See terminal; enter ROM bootloader if needed."
+                }
+            } else {
+                notice = "Enter a valid serial port."
+            }
+        }
+        if studio_button(18.0, 402.0, 264.0, "Build ESP firmware") {
+            if source == saved && path == opened_path && studio_supported_chip(chip) {
+                notice = studio_status("ESP build", studio_firmware_build(chip, path))
+            } else {
+                notice = "Save source and select a supported ESP32 target."
+            }
+        }
+        studio_label(18.0, 451.0, "FLASH MAY OVERWRITE DATA")
+        confirm_flash = ui2d_text_field(ui2d_rect(18.0, 478.0, 264.0, 34.0), confirm_flash, "Type FLASH", 16)
+        if studio_button(18.0, 522.0, 264.0, "Flash ESP firmware") {
+            if confirm_flash == "FLASH" && source == saved && path == opened_path && studio_supported_chip(chip) && studio_port_valid(port) {
+                let code = studio_firmware_build(chip, path)
+                if code == 0 {
+                    notice = studio_status("ESP flash", studio_firmware_flash(chip, path, port))
+                } else {
+                    notice = studio_status("ESP build; not flashed", code)
+                }
+                confirm_flash = ""
+            } else {
+                notice = "Save, select chip/port, back up device, then type FLASH."
+            }
+        }
+        studio_label(18.0, 575.0, "Targets: ESP32 / S2 / S3")
+        studio_label(18.0, 598.0, "C3 / C6 (experimental)")
+        studio_label(18.0, 630.0, "Requires ESP-IDF shell")
+        studio_label(18.0, 653.0, "and Arduino CLI / esptool")
+
+        let count = studio_line_count(source)
+        if selected >= count {
+            selected = count - 1
+        }
+        if selected < 0 {
+            selected = 0
+        }
+        if selected < top {
+            top = selected
+        }
+        if selected >= top + 20 {
+            top = selected - 19
+        }
+        let mut title = opened_path
+        if source != saved {
+            title = title + " *"
+        }
+        studio_label(318.0, 78.0, title)
+        if studio_button(1010.0, 72.0, 112.0, "Page Up") {
+            selected = selected - 20
+        }
+        if studio_button(1130.0, 72.0, 132.0, "Page Down") {
+            selected = selected + 20
+        }
+        for row in 0..20 {
+            let index = top + row
+            if index < count {
+                let y = 116.0 + to_f64(row) * 24.0
+                if index == selected {
+                    gfx_rect(310.0, y - 2.0, 950.0, 24.0, 0.12, 0.19, 0.28, 1.0)
+                }
+                studio_label(320.0, y, str_i64(index + 1))
+                studio_code_line(font, 380.0, y, studio_line(source, index))
+                if gfx_mouse_clicked(1) && gfx_mouse_x() >= 310.0 && gfx_mouse_x() <= 1260.0 && gfx_mouse_y() >= y - 2.0 && gfx_mouse_y() < y + 22.0 {
+                    selected = index
+                }
+            }
+        }
+        if selected >= count {
+            selected = count - 1
+        }
+        if selected < 0 {
+            selected = 0
+        }
+        gfx_rect(300.0, 620.0, 980.0, 142.0, 0.09, 0.12, 0.18, 1.0)
+        studio_label(316.0, 630.0, "EDIT LINE " + str_i64(selected + 1))
+        let original = studio_line(source, selected)
+        let edited = ui2d_text_field(ui2d_rect(316.0, 654.0, 938.0, 38.0), original, "Type source code", 8192)
+        if edited != original {
+            undo = source
+            source = studio_replace_line(source, selected, edited)
+        }
+        if studio_button(316.0, 704.0, 136.0, "Insert below") {
+            undo = source
+            source = studio_insert_line(source, selected)
+            selected = selected + 1
+        }
+        if studio_button(460.0, 704.0, 136.0, "Delete line") {
+            undo = source
+            source = studio_delete_line(source, selected)
+        }
+        studio_label(610.0, 715.0, "Line " + str_i64(selected + 1) + " / " + str_i64(studio_line_count(source)))
+
+        gfx_rect(0.0, 762.0, 1280.0, 38.0, 0.10, 0.16, 0.23, 1.0)
+        studio_label(18.0, 772.0, notice)
+        // The full board listing is also emitted to the launch terminal.
+        if devices != "" && frame == 0 {
+            print(devices)
+        }
+        studio_label(18.0, 685.0, string.slice(studio_line(devices, 0), 0, 36))
+        studio_label(18.0, 708.0, string.slice(studio_line(devices, 1), 0, 36))
+        studio_label(18.0, 731.0, string.slice(studio_line(devices, 2), 0, 36))
+        gfx_end()
+        frame = frame + 1
+        if env("NPP_STUDIO_SMOKE") == "1" && frame >= 2 {
+            running = false
+        }
+        time_sleep_ms(16)
+    }
+    if source != saved {
+        print("Unsaved changes were not written.")
+    }
+    if font > 0 {
+        gfx_font_unload(font)
+    }
+    gfx_shutdown()
+}

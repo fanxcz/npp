@@ -1,0 +1,92 @@
+import std.process
+import std.platform
+
+// The runtime accepts quoted argv strings, not shell commands. Escape both
+// quotes and backslashes so a path cannot become an additional argument.
+fn studio_argument(value: string) -> string {
+    let mut result = "\""
+    for i in 0..string.len(value) {
+        let c = string.byte_at(value, i)
+        if c == 34 || c == 92 {
+            result = result + string.from_char(92)
+        }
+        result = result + string.slice(value, i, i + 1)
+    }
+    return result + "\""
+}
+
+fn studio_compiler() -> string {
+    let compiler = env("NPP_COMPILER")
+    if compiler != "" {
+        return studio_argument(compiler)
+    }
+    return "npp"
+}
+
+fn studio_root() -> string {
+    let root = env("NPP_STUDIO_ROOT")
+    if root != "" {
+        return root
+    }
+    return "."
+}
+
+fn studio_supported_chip(chip: string) -> bool {
+    return chip == "esp32" || chip == "esp32s2" || chip == "esp32s3" || chip == "esp32c3" || chip == "esp32c6"
+}
+
+fn studio_port_valid(port: string) -> bool {
+    if port == "" || string.len(port) > 160 {
+        return false
+    }
+    if platform_is_windows() {
+        if string.slice(port, 0, 3) != "COM" || string.len(port) < 4 {
+            return false
+        }
+        for i in 3..string.len(port) {
+            let c = string.byte_at(port, i)
+            if c < 48 || c > 57 {
+                return false
+            }
+        }
+        return true
+    }
+    return string.slice(port, 0, 5) == "/dev/" && !string.contains(port, "..")
+}
+
+fn studio_status(action: string, code: i64) -> string {
+    if code == 0 {
+        return action + ": OK"
+    }
+    return action + ": failed (" + str_i64(code) + "). See terminal."
+}
+
+fn studio_scan() -> string {
+    let output = process_capture("arduino-cli board list")
+    if output == "" {
+        return "No listing. Install Arduino CLI or check the terminal."
+    }
+    return output
+}
+
+fn studio_idf_command(chip: string, source: string) -> string {
+    let root = studio_root()
+    let project = platform_join(root, "examples/esp32")
+    let build = platform_join(project, "build-studio-" + chip)
+    let absolute_source = source
+    return "idf.py -C " + studio_argument(project) + " -B " + studio_argument(build) + " " + studio_argument("-DIDF_TARGET=" + chip) + " " + studio_argument("-DNPP_SOURCE=" + absolute_source)
+}
+
+fn studio_firmware_build(chip: string, source: string) -> i64 {
+    if !studio_supported_chip(chip) {
+        return 2
+    }
+    return process_run(studio_idf_command(chip, source) + " build")
+}
+
+fn studio_firmware_flash(chip: string, source: string, port: string) -> i64 {
+    if !studio_supported_chip(chip) || !studio_port_valid(port) {
+        return 2
+    }
+    return process_run(studio_idf_command(chip, source) + " -p " + studio_argument(port) + " flash")
+}

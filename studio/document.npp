@@ -1,0 +1,64 @@
+// Document operations shared by the GUI and the regression tests.
+fn studio_line_count(source: string) -> i64 {
+    return string.split_count(source, "\n")
+}
+
+fn studio_line(source: string, index: i64) -> string {
+    return string.split_at(source, "\n", index)
+}
+
+fn studio_replace_line(source: string, index: i64, replacement: string) -> string {
+    let count = studio_line_count(source)
+    if index < 0 || index >= count {
+        return source
+    }
+    let mut result = ""
+    for i in 0..count {
+        if i > 0 {
+            result = result + "\n"
+        }
+        if i == index {
+            result = result + replacement
+        } else {
+            result = result + studio_line(source, i)
+        }
+    }
+    return result
+}
+
+fn studio_insert_line(source: string, index: i64) -> string {
+    return studio_replace_line(source, index, studio_line(source, index) + "\n")
+}
+
+fn studio_delete_line(source: string, index: i64) -> string {
+    let count = studio_line_count(source)
+    if index < 0 || index >= count {
+        return source
+    }
+    let mut result = ""
+    let mut added = 0
+    for i in 0..count {
+        if i != index {
+            if added > 0 {
+                result = result + "\n"
+            }
+            result = result + studio_line(source, i)
+            added = added + 1
+        }
+    }
+    return result
+}
+
+fn studio_find(source: string, query: string, selected: i64) -> i64 {
+    let count = studio_line_count(source)
+    if query == "" {
+        return selected
+    }
+    for i in 1..count + 1 {
+        let row = (selected + i) % count
+        if string.contains(studio_line(source, row), query) {
+            return row
+        }
+    }
+    return selected
+}

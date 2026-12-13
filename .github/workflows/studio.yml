@@ -1,0 +1,31 @@
+name: N++ Studio
+on:
+  push:
+    paths: ['studio/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio.yml']
+  pull_request:
+    paths: ['studio/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld libsdl2-dev libsdl2-ttf-dev
+      - run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target npp --parallel 2
+      - run: build/npp check studio/main.npp
+      - run: build/npp run studio/test_document.npp --backend llvm
+      - run: build/npp build studio/main.npp --backend llvm -o studio/NppStudio
+      - run: NPP_STUDIO_SMOKE=1 NPP_STUDIO_ROOT="$PWD" timeout 20 studio/NppStudio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npp-studio-linux
+          path: studio/NppStudio

@@ -1,0 +1,20 @@
+import "document.npp"
+import std.sys
+
+fn require(condition: bool) {
+    if !condition {
+        print("Studio document test failed")
+        sys_exit(1)
+    }
+}
+
+fn main() {
+    let source = "alpha\nbeta\ngamma\n"
+    require(studio_line_count(source) == 4)
+    require(studio_line(source, 1) == "beta")
+    require(studio_replace_line(source, 1, "B") == "alpha\nB\ngamma\n")
+    require(studio_insert_line(source, 0) == "alpha\n\nbeta\ngamma\n")
+    require(studio_delete_line(source, 1) == "alpha\ngamma\n")
+    require(studio_find(source, "alpha", 1) == 0)
+    print("Studio document tests passed")
+}
