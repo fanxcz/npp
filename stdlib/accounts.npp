@@ -1,0 +1,323 @@
+// ============================================================================
+// std.accounts - Russian chart of accounts (plan schetov) building blocks
+// ============================================================================
+//
+// Honest scope: this module is a small, fixed-capacity container for account
+// codes, names and kinds, together with helpers that classify accounts and
+// count them. It is NOT a replacement for 1C or any accounting package. There
+// is no posting engine, no debit/credit ledger, no tax or regulatory
+// reporting, no period closing and no audit trail here - just the plumbing
+// you would need before writing such a system yourself.
+//
+// Portability: every arithmetic operation is integer-only. The VM understands
+// + - * / == < on integers, so this file never uses > >= <= != && or ||.
+// A test such as "a >= b" is written "!(a < b)", and conjunctions are
+// expressed with nested if statements instead of &&. Structs are passed by
+// value and returned; no pointer-to-struct member access is used and no
+// compound assignment is applied to a struct field.
+// ============================================================================
+
+import std.money
+
+// ---------------------------------------------------------------------------
+// Account kinds
+// ---------------------------------------------------------------------------
+// These mirror the top-level sections of the Russian plan schetov. N++ module
+// files cannot declare top-level constants, so each value is exposed through
+// a tiny accessor function. The numeric values are part of the public API.
+fn acc_kind_asset() -> i64 { return 1 } // assets, e.g. 01 and 50
+fn acc_kind_liability() -> i64 { return 2 } // liabilities, e.g. 60
+fn acc_kind_equity() -> i64 { return 3 } // equity, e.g. 80
+fn acc_kind_revenue() -> i64 { return 4 } // revenue, e.g. 90
+fn acc_kind_expense() -> i64 { return 5 } // expenses, e.g. 20 and 44
+
+// Fixed capacity of a Chart, exposed so callers can reason about the limit.
+fn acc_max() -> i64 { return 128 }
+
+// A single account: a numeric code, a display name and one ACC_* kind.
+struct Account {
+    code: string
+    name: string
+    kind: i64
+}
+
+// A bounded chart. `count` is the number of live slots; the rest of `items`
+// are blank placeholders created by acc_chart_new.
+struct Chart {
+    items: [Account; 128]
+    count: i64
+}
+
+// ---------------------------------------------------------------------------
+// Construction and classification
+// ---------------------------------------------------------------------------
+
+// Build an empty chart. All 128 slots are filled with a blank Account so the
+// array literal is complete and every indexed read is well-defined.
+fn acc_chart_new() -> Chart {
+    let blank = Account { code: "", name: "", kind: 0 }
+    let items: [Account; 128] = [
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank
+    ]
+    return Chart { items: items, count: 0 }
+}
+
+// Human-readable name of a kind. Unknown values get an explicit label so a
+// report never silently prints an empty string.
+fn acc_kind_name(kind: i64) -> string {
+    if kind == acc_kind_asset() { return "asset" }
+    if kind == acc_kind_liability() { return "liability" }
+    if kind == acc_kind_equity() { return "equity" }
+    if kind == acc_kind_revenue() { return "revenue" }
+    if kind == acc_kind_expense() { return "expense" }
+    return "unknown"
+}
+
+// Assets and expenses increase on the debit side; liabilities, equity and
+// revenue increase on the credit side. Unknown kinds are neither.
+fn acc_is_debit(kind: i64) -> bool {
+    if kind == acc_kind_asset() { return true }
+    if kind == acc_kind_expense() { return true }
+    return false
+}
+
+// The credit-normal counterpart of acc_is_debit.
+fn acc_is_credit(kind: i64) -> bool {
+    if kind == acc_kind_liability() { return true }
+    if kind == acc_kind_equity() { return true }
+    if kind == acc_kind_revenue() { return true }
+    return false
+}
+
+// +1 for debit-normal kinds, -1 for credit-normal kinds, 0 for an unknown
+// kind. Multiply by an i64 kopeks amount to get its signed balance effect.
+fn acc_balance_sign(kind: i64) -> i64 {
+    if kind == acc_kind_asset() { return 1 }
+    if kind == acc_kind_expense() { return 1 }
+    if kind == acc_kind_liability() { return 0 - 1 }
+    if kind == acc_kind_equity() { return 0 - 1 }
+    if kind == acc_kind_revenue() { return 0 - 1 }
+    return 0
+}
+
+// ---------------------------------------------------------------------------
+// Code validation
+// ---------------------------------------------------------------------------
+
+// True for one ASCII digit. Written with < only, never <= or >=.
+fn acc_is_digit(byte: i64) -> bool {
+    if byte < 48 { return false }
+    if 57 < byte { return false }
+    return true
+}
+
+// Russian account codes are 1 to 5 decimal digits, with no separators such
+// as '.' or '/' and no sign. A blank code is invalid.
+fn acc_valid_code(code: string) -> bool {
+    let n = string.len(code)
+    if n < 1 { return false }
+    if 5 < n { return false }
+    let mut i: i64 = 0
+    while i < n {
+        let byte = string.byte_at(code, i)
+        if acc_is_digit(byte) == false { return false }
+        i = i + 1
+    }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Mutation (pass by value, return the modified chart)
+// ---------------------------------------------------------------------------
+
+// Insert an account. The input chart is never modified: callers write back
+// with `chart = acc_add(chart, ...)`. Unchanged input is returned when the
+// chart is full, when the code already exists, or when the code is invalid.
+fn acc_add(chart: Chart, code: string, name: string, kind: i64) -> Chart {
+    if !(chart.count < acc_max()) { return chart }
+    if acc_valid_code(code) == false { return chart }
+    let pos = acc_find(chart, code)
+    if !(pos < 0) { return chart }
+    let mut out = chart
+    out.items[chart.count] = Account { code: code, name: name, kind: kind }
+    out.count = out.count + 1
+    return out
+}
+
+// Find an account by exact code. Returns its zero-based index, or -1.
+fn acc_find(chart: Chart, code: string) -> i64 {
+    let mut i: i64 = 0
+    while i < chart.count {
+        if chart.items[i].code == code { return i }
+        i = i + 1
+    }
+    return 0 - 1
+}
+
+// Display name of an account code, or "" when the code is absent.
+fn acc_name(chart: Chart, code: string) -> string {
+    let pos = acc_find(chart, code)
+    if pos < 0 { return "" }
+    return chart.items[pos].name
+}
+
+// Kind of an account code, or 0 when the code is absent. Zero is not a valid
+// kind, so it doubles as a "not found" sentinel.
+fn acc_kind(chart: Chart, code: string) -> i64 {
+    let pos = acc_find(chart, code)
+    if pos < 0 { return 0 }
+    return chart.items[pos].kind
+}
+
+// Number of live accounts in the chart.
+fn acc_count(chart: Chart) -> i64 {
+    return chart.count
+}
+
+// ---------------------------------------------------------------------------
+// Validation and aggregation
+// ---------------------------------------------------------------------------
+
+// Structural check: count within capacity, every live code well-formed,
+// every name non-empty, every kind known and no duplicated code.
+fn acc_validate(chart: Chart) -> bool {
+    if chart.count < 0 { return false }
+    if acc_max() < chart.count { return false }
+    let mut i: i64 = 0
+    while i < chart.count {
+        let a = chart.items[i]
+        if acc_valid_code(a.code) == false { return false }
+        if string.len(a.name) < 1 { return false }
+        if acc_kind_name(a.kind) == "unknown" { return false }
+        let mut j: i64 = 0
+        while j < i {
+            if chart.items[j].code == a.code { return false }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return true
+}
+
+// Count the accounts belonging to one kind. Unknown kinds simply count zero.
+fn acc_total_by_kind(chart: Chart, kind: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < chart.count {
+        if chart.items[i].kind == kind { total = total + 1 }
+        i = i + 1
+    }
+    return total
+}
+
+// Convenience predicate used when building filtered reports.
+fn acc_has_kind(chart: Chart, kind: i64) -> bool {
+    if acc_total_by_kind(chart, kind) < 1 { return false }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Reading and comparison helpers
+// ---------------------------------------------------------------------------
+
+// Parse a validated code into an integer without using to_i64 (the VM does
+// not provide it). Returns 0 for an empty or invalid code.
+fn acc_code_number(code: string) -> i64 {
+    if acc_valid_code(code) == false { return 0 }
+    let mut value: i64 = 0
+    let mut i: i64 = 0
+    let n = string.len(code)
+    while i < n {
+        let byte = string.byte_at(code, i)
+        value = value * 10 +(byte - 48)
+        i = i + 1
+    }
+    return value
+}
+
+// First digit of a code, or 0 when the code is invalid. In the Russian plan
+// the first digit is the class: 1 = non-current assets, 5 = cash, and so on.
+fn acc_class(code: string) -> i64 {
+    if acc_valid_code(code) == false { return 0 }
+    return string.byte_at(code, 0) - 48
+}
+
+// True when the account belongs to a given first-digit class.
+fn acc_in_class(account: Account, class: i64) -> bool {
+    if acc_class(account.code) == class { return true }
+    return false
+}
+
+// Safe read of a live slot. Out-of-range indices yield a blank account so
+// callers never touch an uninitialised entry.
+fn acc_get(chart: Chart, index: i64) -> Account {
+    if index < 0 { return Account { code: "", name: "", kind: 0 } }
+    if !(index < chart.count) { return Account { code: "", name: "", kind: 0 } }
+    return chart.items[index]
+}
+
+// Compare two accounts by code, name and kind. Useful when diffing charts.
+fn acc_same(a: Account, b: Account) -> bool {
+    if a.code == b.code {
+        if a.name == b.name {
+            if a.kind == b.kind { return true }
+        }
+    }
+    return false
+}
+
+// Remove every account, keeping the allocated storage. The returned chart is
+// reusable and can be filled again with acc_add.
+fn acc_clear(chart: Chart) -> Chart {
+    let mut out = chart
+    out.count = 0
+    return out
+}
+
+// Balance effect in i64 kopeks for an account kind and an amount. The amount
+// is never converted to floating point; callers may format the result with
+// std.money helpers when producing a report.
+fn acc_signed_amount(kind: i64, amount: i64) -> i64 {
+    return acc_balance_sign(kind) * amount
+}
+
+// True when a chart has no live accounts.
+fn acc_is_empty(chart: Chart) -> bool {
+    if chart.count < 1 { return true }
+    return false
+}
+
+// True when the chart cannot accept another account.
+fn acc_is_full(chart: Chart) -> bool {
+    if chart.count < acc_max() { return false }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Notes for callers
+// ---------------------------------------------------------------------------
+// A typical session looks like this:
+//   let chart = acc_chart_new()
+//   chart = acc_add(chart, "50", "Cash", acc_kind_asset())
+//   chart = acc_add(chart, "60", "Suppliers", acc_kind_liability())
+//   if acc_validate(chart) { ... }
+//
+// Remember that acc_add returns a NEW chart. Assigning it back is required;
+// calling it and ignoring the result leaves the original chart untouched.
+// The fixed capacity (acc_max()) is deliberate: it keeps the module safe on
+// every backend, including the VM, which has no growable struct vector.

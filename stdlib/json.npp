@@ -1,0 +1,408 @@
+// Pure N++ JSON helpers.
+//
+// This module deliberately avoids the `json_*` compiler builtins. It is
+// implemented with string operations that both code generators support, so
+// `import std.json` works on the LLVM path and on the builtin x86-64 backend.
+// The parser is intentionally small: it handles objects, arrays, strings
+// (including common escapes), numbers, booleans and null with bounded,
+// single-pass scans. It does not implement every JSON edge case of a full
+// standards-conformant parser.
+
+fn json_is_space(c: i64) -> bool {
+    return c == 32 || c == 9 || c == 10 || c == 13 || c == 11 || c == 12
+}
+
+fn json_skip_ws(s: string, i: i64) -> i64 {
+    let n = string.len(s)
+    while i < n {
+        if ! json_is_space(string.byte_at(s, i)) { break }
+        i += 1
+    }
+    return i
+}
+
+// Index of the first byte of the value for `key`, or -1 when absent.
+fn json_find_value(s: string, key: string) -> i64 {
+    let needle = "\"" + key + "\""
+    let at = string.find(s, needle)
+    if at < 0 { return-1 }
+    let i = json_skip_ws(s, at + string.len(needle))
+    if i >= string.len(s) { return-1 }
+    if string.byte_at(s, i) != 58 { return-1 } // ':'
+    return json_skip_ws(s, i + 1)
+}
+
+// Exclusive end offset of the value starting at `start`.
+fn json_value_end(s: string, start: i64) -> i64 {
+    let n = string.len(s)
+    if start >= n { return start }
+    if string.byte_at(s, start) == 34 {
+        let mut i = start + 1
+        while i < n {
+            let c = string.byte_at(s, i)
+            if c == 92 {
+                i += 2
+                continue
+            }
+            if c == 34 { return i + 1 }
+            i += 1
+        }
+        return n
+    }
+    let mut i = start
+    while i < n {
+        let c = string.byte_at(s, i)
+        if c == 44 || c == 125 || c == 93 { break }
+        i += 1
+    }
+    while i > start && json_is_space(string.byte_at(s, i - 1)) {
+        i -= 1
+    }
+    return i
+}
+
+fn json_raw_value(json: string, key: string) -> string {
+    let start = json_find_value(json, key)
+    if start < 0 { return "" }
+    let end = json_value_end(json, start)
+    return string.trim(string.slice(json, start, end))
+}
+
+fn json_hex4(value: string, i: i64) -> i64 {
+    let mut result = 0
+    let mut k = 0
+    while k < 4 {
+        let c = string.byte_at(value, i + k)
+        let mut digit = 0
+        if c >= 48 && c <= 57 {
+            digit = c - 48
+        } else if c >= 97 && c <= 102 {
+            digit = c - 87
+        } else if c >= 65 && c <= 70 {
+            digit = c - 55
+        } else {
+            return 63
+        }
+        result = result * 16 + digit
+        k += 1
+    }
+    return result
+}
+
+// Strip JSON quotes and decode the common escape sequences.
+fn json_unquote(value: string) -> string {
+    let n = string.len(value)
+    if n < 2 || string.byte_at(value, 0) != 34 { return value }
+    let mut out = ""
+    let mut i = 1
+    while i < n - 1 {
+        let c = string.byte_at(value, i)
+        if c == 92 && i + 1 < n - 1 {
+            let e = string.byte_at(value, i + 1)
+            if e == 110 {
+                out += "\n"
+                i += 2
+                continue
+            }
+            if e == 116 {
+                out += "\t"
+                i += 2
+                continue
+            }
+            if e == 114 {
+                out += "\r"
+                i += 2
+                continue
+            }
+            if e == 98 {
+                out += string.from_char(8)
+                i += 2
+                continue
+            }
+            if e == 102 {
+                out += string.from_char(12)
+                i += 2
+                continue
+            }
+            if e == 117 && i + 5 < n - 1 {
+                out += string.from_char(json_hex4(value, i + 2))
+                i += 6
+                continue
+            }
+            out += string.from_char(e)
+            i += 2
+            continue
+        }
+        out += string.from_char(c)
+        i += 1
+    }
+    return out
+}
+
+fn json_field(json: string, key: string) -> string {
+    return json_unquote(json_raw_value(json, key))
+}
+
+fn json_value_type(json: string, key: string) -> string {
+    let value = json_raw_value(json, key)
+    if value == "" { return "missing" }
+    let c = string.byte_at(value, 0)
+    if c == 34 { return "string" }
+    if c == 123 { return "object" }
+    if c == 91 { return "array" }
+    if c == 116 || c == 102 { return "boolean" }
+    if c == 110 { return "null" }
+    if c == 45 ||(c >= 48 && c <= 57) { return "number" }
+    return "invalid"
+}
+
+// Bounded structural validation: balanced delimiters and complete strings.
+fn json_is_valid(json: string) -> bool {
+    let n = string.len(json)
+    let mut i = 0
+    let mut depth = 0
+    let mut inString = false
+    let mut escape = false
+    let mut sawValue = false
+    while i < n {
+        let c = string.byte_at(json, i)
+        if inString {
+            if escape {
+                escape = false
+            } else if c == 92 {
+                escape = true
+            } else if c == 34 {
+                inString = false
+            }
+            i += 1
+            continue
+        }
+        if json_is_space(c) {
+            i += 1
+            continue
+        }
+        sawValue = true
+        if c == 34 {
+            inString = true
+        } else if c == 123 || c == 91 {
+            depth += 1
+        } else if c == 125 || c == 93 {
+            depth -= 1
+            if depth < 0 { return false }
+        }
+        i += 1
+    }
+    if inString || escape || depth != 0 { return false }
+    return sawValue
+}
+
+fn json_array_open(json: string, key: string) -> i64 {
+    let start = json_find_value(json, key)
+    if start < 0 { return-1 }
+    if start >= string.len(json) { return-1 }
+    if string.byte_at(json, start) != 91 { return-1 }
+    return start
+}
+
+fn json_array_close(json: string, open: i64) -> i64 {
+    let n = string.len(json)
+    let mut depth = 0
+    let mut inString = false
+    let mut escape = false
+    let mut i = open
+    while i < n {
+        let c = string.byte_at(json, i)
+        if inString {
+            if escape {
+                escape = false
+            } else if c == 92 {
+                escape = true
+            } else if c == 34 {
+                inString = false
+            }
+            i += 1
+            continue
+        }
+        if c == 34 {
+            inString = true
+        } else if c == 91 || c == 123 {
+            depth += 1
+        } else if c == 93 {
+            if depth == 1 { return i }
+            depth -= 1
+        } else if c == 125 {
+            depth -= 1
+        }
+        i += 1
+    }
+    return-1
+}
+
+fn json_array_length(json: string, key: string) -> i64 {
+    let open = json_array_open(json, key)
+    if open < 0 { return-1 }
+    let close = json_array_close(json, open)
+    if close < 0 { return-1 }
+    let mut i = open + 1
+    let mut depth = 0
+    let mut inString = false
+    let mut escape = false
+    let mut itemStart = -1
+    let mut count = 0
+    while i < close {
+        let c = string.byte_at(json, i)
+        if inString {
+            if escape {
+                escape = false
+            } else if c == 92 {
+                escape = true
+            } else if c == 34 {
+                inString = false
+            }
+            i += 1
+            continue
+        }
+        if json_is_space(c) {
+            i += 1
+            continue
+        }
+        if c == 34 {
+            inString = true
+            if itemStart < 0 { itemStart = i }
+            i += 1
+            continue
+        }
+        if c == 91 || c == 123 {
+            depth += 1
+            if itemStart < 0 { itemStart = i }
+            i += 1
+            continue
+        }
+        if c == 93 || c == 125 {
+            depth -= 1
+            i += 1
+            continue
+        }
+        if c == 44 && depth == 0 {
+            if itemStart >= 0 { count += 1 }
+            itemStart = -1
+            i += 1
+            continue
+        }
+        if itemStart < 0 { itemStart = i }
+        i += 1
+    }
+    if itemStart >= 0 { count += 1 }
+    return count
+}
+
+fn json_array_item(json: string, key: string, index: i64) -> string {
+    if index < 0 { return "" }
+    let open = json_array_open(json, key)
+    if open < 0 { return "" }
+    let close = json_array_close(json, open)
+    if close < 0 { return "" }
+    let mut i = open + 1
+    let mut depth = 0
+    let mut inString = false
+    let mut escape = false
+    let mut itemStart = -1
+    let mut count = 0
+    while i < close {
+        let c = string.byte_at(json, i)
+        if inString {
+            if escape {
+                escape = false
+            } else if c == 92 {
+                escape = true
+            } else if c == 34 {
+                inString = false
+            }
+            i += 1
+            continue
+        }
+        if json_is_space(c) {
+            i += 1
+            continue
+        }
+        if c == 34 {
+            inString = true
+            if itemStart < 0 { itemStart = i }
+            i += 1
+            continue
+        }
+        if c == 91 || c == 123 {
+            depth += 1
+            if itemStart < 0 { itemStart = i }
+            i += 1
+            continue
+        }
+        if c == 93 || c == 125 {
+            depth -= 1
+            i += 1
+            continue
+        }
+        if c == 44 && depth == 0 {
+            if itemStart >= 0 {
+                if count == index {
+                    let raw = string.trim(string.slice(json, itemStart, i))
+                    return json_unquote(raw)
+                }
+                count += 1
+            }
+            itemStart = -1
+            i += 1
+            continue
+        }
+        if itemStart < 0 { itemStart = i }
+        i += 1
+    }
+    if itemStart >= 0 && count == index {
+        let raw = string.trim(string.slice(json, itemStart, close))
+        return json_unquote(raw)
+    }
+    return ""
+}
+
+
+// JSON serialization primitives. These helpers make safe JSON strings and
+// scalar values; callers compose object and array delimiters explicitly.
+fn json_hex_digit(value: i64) -> string {
+    let alphabet = "0123456789abcdef"
+    if value < 0 || value > 15 { return "0" }
+    return string.from_char(string.byte_at(alphabet, value))
+}
+
+fn json_hex_byte(value: i64) -> string {
+    return json_hex_digit((value >> 4) & 15) + json_hex_digit(value & 15)
+}
+
+fn json_quote(value: string) -> string {
+    let mut out = "\""
+    let count = string.chars(value)
+    let mut i = 0
+    while i < count {
+        let cp = string.char_at(value, i)
+        if cp == 34 { out += "\\\"" }
+        else if cp == 92 { out += "\\\\" }
+        else if cp == 8 { out += "\\b" }
+        else if cp == 9 { out += "\\t" }
+        else if cp == 10 { out += "\\n" }
+        else if cp == 12 { out += "\\f" }
+        else if cp == 13 { out += "\\r" }
+        else if cp < 32 { out += "\\u00" + json_hex_byte(cp) }
+        else { out += string.from_char(cp) }
+        i += 1
+    }
+    return out + "\""
+}
+
+fn json_encode_string(value: string) -> string { return json_quote(value) }
+fn json_encode_i64(value: i64) -> string { return str_i64(value) }
+fn json_encode_f64(value: f64) -> string { return str_f64(value) }
+fn json_encode_bool(value: bool) -> string { return str_bool(value) }
+fn json_encode_null() -> string { return "null" }
+
+fn json_member(key: string, encoded_value: string) -> string {
+    return json_quote(key) + ":" + encoded_value
+}

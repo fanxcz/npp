@@ -1,0 +1,7 @@
+fn main() {
+    let name = "N++"
+    print("Hello, " + name)
+    print(name == "N++")
+    print(name != "Other")
+    print(str_i64(42))
+}

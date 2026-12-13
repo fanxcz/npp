@@ -1,0 +1,58 @@
+import std.cli
+import std.json
+import std.log
+import std.regex
+import std.test
+import std.toml
+import std.yaml
+
+fn main() {
+    let mut ok = true
+    let toml = "app = \"N++\"\nport = 8080\nempty = \"\"\n[server]\nhost = \"localhost\"\nsecure = true\nnote = \"keep # inside\""
+
+    if ! test_assert_string(toml_get(toml, "app"), "N++", "TOML root string") { ok = false }
+    if ! test_assert_i64(toml_get_i64(toml, "port",-1), 8080, "TOML integer") { ok = false }
+    if ! test_assert_string(toml_get_section(toml, "server", "host"), "localhost", "TOML section") { ok = false }
+    if ! test_assert_true(toml_get_section_bool(toml, "server", "secure", false), "TOML section boolean") { ok = false }
+    if ! test_assert_string(toml_get_section(toml, "server", "note"), "keep # inside", "TOML section quoted comment marker") { ok = false }
+    if ! test_assert_string(toml_value_type(toml, "app"), "string", "TOML type") { ok = false }
+    if ! test_assert_false(toml_has(toml, "missing"), "TOML missing key") { ok = false }
+    if ! test_assert_true(toml_has(toml, "empty"), "TOML empty value is present") { ok = false }
+
+    let yaml = "name: N++\nport: 9000\nenabled: true\nempty: \"\"\nmessage: \"hello: world\"\nquoted_hash: \"keep # inside\""
+    if ! test_assert_string(yaml_get(yaml, "name"), "N++", "YAML string") { ok = false }
+    if ! test_assert_i64(yaml_get_i64(yaml, "port",-1), 9000, "YAML integer") { ok = false }
+    if ! test_assert_true(yaml_get_bool(yaml, "enabled", false), "YAML boolean") { ok = false }
+    if ! test_assert_string(yaml_get(yaml, "message"), "hello: world", "YAML quoted colon") { ok = false }
+    if ! test_assert_string(yaml_get(yaml, "quoted_hash"), "keep # inside", "YAML quoted comment marker") { ok = false }
+    if ! test_assert_true(yaml_is_flat_mapping(yaml), "YAML flat mapping check") { ok = false }
+    if ! test_assert_true(yaml_has(yaml, "empty"), "YAML empty value is present") { ok = false }
+    if ! test_assert_false(yaml_has(yaml, "missing"), "YAML missing key") { ok = false }
+    if ! test_assert_false(yaml_is_flat_mapping("root:\n  child: value"), "YAML nested subset rejection") { ok = false }
+
+    if ! test_assert_string(cli_get_option("--__npp_missing_option__", "fallback"), "fallback", "CLI option fallback") { ok = false }
+    if ! test_assert_i64(cli_get_int_option("--__npp_missing_number__", 17), 17, "CLI integer fallback") { ok = false }
+    if ! test_assert_false(cli_has_flag("--__npp_missing_flag__"), "CLI missing flag") { ok = false }
+    if ! test_assert_i64(cli_parse_i64("-42", 0),-42, "CLI signed integer parser") { ok = false }
+
+    if ! test_assert_string(json_quote("line\nnext"), "\"line\\nnext\"", "JSON string escaping") { ok = false }
+    if ! test_assert_string(json_quote("Привет"), "\"Привет\"", "JSON UTF-8 preservation") { ok = false }
+    if ! test_assert_string(json_member("name", json_encode_string("N++")), "\"name\":\"N++\"", "JSON member fragment") { ok = false }
+    if ! test_assert_string(json_encode_bool(true), "true", "JSON boolean encoder") { ok = false }
+    if ! test_assert_string(json_encode_i64(42), "42", "JSON integer encoder") { ok = false }
+    if ! test_assert_string(json_encode_null(), "null", "JSON null encoder") { ok = false }
+
+    if ! test_assert_true(regex_match("^ab+c$", "abbbc"), "regex plus and anchors") { ok = false }
+    if ! test_assert_true(regex_match("a.*c", "abbbc"), "regex dot star") { ok = false }
+    if ! test_assert_true(regex_match("a?b", "b"), "regex optional zero") { ok = false }
+    if ! test_assert_true(regex_match("file\\.npp", "file.npp"), "regex escaped dot") { ok = false }
+    if ! test_assert_i64(regex_search("b+", "xxbbz"), 2, "regex search offset") { ok = false }
+    if ! test_assert_false(regex_match("a+", "bbb"), "regex failure") { ok = false }
+
+    log_info("stdlib extension smoke")
+    if ok {
+        print("Standard library extensions: PASS")
+    } else {
+        print("Standard library extensions: FAIL")
+    }
+}

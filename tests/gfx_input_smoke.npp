@@ -1,0 +1,21 @@
+// Smoke test for focus and optional game controller helpers.
+// CI runs this with SDL dummy video/audio drivers.
+import std.engine2d
+import std.sys
+
+fn main() {
+    if ! engine2d_init(320, 240, "gfx input smoke") {
+        print("N++ gfx input helpers: FAILED to open window")
+        sys_exit(2)
+    }
+    gfx_set_ui_resolution(320.0, 240.0)
+    let focused = engine2d_has_focus()
+    let pads = engine2d_gamepad_count()
+    let connected = engine2d_gamepad_connected(0)
+    let axis = engine2d_gamepad_axis(0, 0)
+    let button = engine2d_gamepad_button(0, 0)
+    let plus = engine2d_key_pressed("+")
+    let minus = engine2d_key_pressed("-")
+    engine2d_shutdown()
+    print("N++ gfx input helpers: PASS")
+}

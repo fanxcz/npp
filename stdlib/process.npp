@@ -1,0 +1,13 @@
+// Shell-free process helpers.
+//
+// The command-line string is split into argv using the runtime's quote and
+// backslash rules. Shell metacharacters are passed as ordinary characters.
+
+fn process_run(command_line: string) -> i64 {
+    return system_argv(command_line)
+}
+
+// LLVM runtime only. Returns captured stdout; stderr is not included.
+fn process_capture(command_line: string) -> string {
+    return capture_output_argv(command_line)
+}

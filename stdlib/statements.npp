@@ -1,0 +1,332 @@
+// ============================================================================
+// std.statements - trial balance and basic management reports
+// ============================================================================
+//
+// Honest scope: this module turns a double-entry journal into a trial balance
+// and a handful of management figures. It is NOT 1C, does not produce Russian
+// statutory forms (бухгалтерский баланс, отчёт о финансовых результатах),
+// tax declarations, or payroll. It has no persistence, document workflow,
+// approvals or audit trail. Callers own those concerns.
+//
+// Portability: only + - * / == < and ! are used on integers. Structs are
+// passed by value and returned. No pointer-to-struct field writes, no
+// compound assignment on struct fields, no f64 money arithmetic.
+// ============================================================================
+
+import std.money
+import std.accounts
+import std.ledger
+
+// One line of the trial balance. `code` is the chart code as text; the
+// numeric totals are i64 kopeks from std.money.
+struct stmt_Row {
+    code: string
+    name: string
+    debit: i64
+    credit: i64
+    balance: i64
+}
+
+// Fixed capacity matches the chart (128 accounts). Every slot is initialized
+// by stmt_new so indexed reads are always defined.
+struct stmt_Balance {
+    rows: [stmt_Row; 128]
+    count: i64
+}
+
+// ---------------------------------------------------------------------------
+// Construction
+// ---------------------------------------------------------------------------
+
+// Return an empty trial balance with all 128 rows present.
+fn stmt_new() -> stmt_Balance {
+    let blank = stmt_Row { code: "", name: "", debit: 0, credit: 0, balance: 0 }
+    return stmt_Balance {
+        rows: [
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
+        ],
+        count: 0
+    }
+}
+
+// Build a trial balance: one row per live chart account with debit turnover,
+// credit turnover and their signed difference.
+fn stmt_trial(j: led_Journal, chart: Chart) -> stmt_Balance {
+    let mut out = stmt_new()
+    let mut i: i64 = 0
+    while i < acc_count(chart) {
+        if !(out.count < 128) { return out }
+        let a = acc_get(chart, i)
+        let numeric = acc_code_number(a.code)
+        let debit = led_debit_sum(j, numeric)
+        let credit = led_credit_sum(j, numeric)
+        out.rows[out.count] = stmt_Row {
+            code: a.code, name: a.name, debit: debit, credit: credit,
+            balance: debit - credit
+        }
+        out.count = out.count + 1
+        i = i + 1
+    }
+    return out
+}
+
+// ---------------------------------------------------------------------------
+// Reading helpers
+// ---------------------------------------------------------------------------
+
+fn stmt_count(t: stmt_Balance) -> i64 {
+    return t.count
+}
+
+// Out-of-range reads return an empty row instead of an invalid slot.
+fn stmt_get(t: stmt_Balance, index: i64) -> stmt_Row {
+    if index < 0 {
+        return stmt_Row { code: "", name: "", debit: 0, credit: 0, balance: 0 }
+    }
+    if !(index < t.count) {
+        return stmt_Row { code: "", name: "", debit: 0, credit: 0, balance: 0 }
+    }
+    return t.rows[index]
+}
+
+fn stmt_find(t: stmt_Balance, code: string) -> i64 {
+    let mut i: i64 = 0
+    while i < t.count {
+        if t.rows[i].code == code { return i }
+        i = i + 1
+    }
+    return 0 - 1
+}
+
+fn stmt_has(t: stmt_Balance, code: string) -> bool {
+    let pos = stmt_find(t, code)
+    if pos < 0 { return false }
+    return true
+}
+
+fn stmt_code(t: stmt_Balance, index: i64) -> string {
+    let row = stmt_get(t, index)
+    return row.code
+}
+
+fn stmt_balance(t: stmt_Balance, code: string) -> i64 {
+    let pos = stmt_find(t, code)
+    if pos < 0 { return 0 }
+    return t.rows[pos].balance
+}
+
+fn stmt_debit_total(t: stmt_Balance) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < t.count {
+        total = total + t.rows[i].debit
+        i = i + 1
+    }
+    return total
+}
+
+fn stmt_credit_total(t: stmt_Balance) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < t.count {
+        total = total + t.rows[i].credit
+        i = i + 1
+    }
+    return total
+}
+
+fn stmt_sum_balance(t: stmt_Balance) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < t.count {
+        total = total + t.rows[i].balance
+        i = i + 1
+    }
+    return total
+}
+
+fn stmt_max_code_len(t: stmt_Balance) -> i64 {
+    let mut longest: i64 = 0
+    let mut i: i64 = 0
+    while i < t.count {
+        let n = string.len(t.rows[i].code)
+        if longest < n { longest = n }
+        i = i + 1
+    }
+    return longest
+}
+
+fn stmt_is_empty(t: stmt_Balance) -> bool {
+    if t.count < 1 { return true }
+    return false
+}
+
+fn stmt_is_full(t: stmt_Balance) -> bool {
+    if t.count < 128 { return false }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Profit and balance-sheet checks
+// ---------------------------------------------------------------------------
+
+// Revenue increases on credit, expenses on debit. Profit is the difference.
+fn stmt_net_profit(j: led_Journal, chart: Chart) -> i64 {
+    let revenue = 0
+    let expense = 0
+    let mut total_revenue: i64 = revenue
+    let mut total_expense: i64 = expense
+    let mut i: i64 = 0
+    while i < acc_count(chart) {
+        let a = acc_get(chart, i)
+        let numeric = acc_code_number(a.code)
+        if a.kind == acc_kind_revenue() {
+            total_revenue = total_revenue + led_credit_sum(j, numeric)
+        }
+        if a.kind == acc_kind_expense() {
+            total_expense = total_expense + led_debit_sum(j, numeric)
+        }
+        i = i + 1
+    }
+    return total_revenue - total_expense
+}
+
+// Sum of signed balances for one account kind, using the debit-normal sign.
+fn stmt_total_kind(j: led_Journal, chart: Chart, kind: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < acc_count(chart) {
+        let a = acc_get(chart, i)
+        if a.kind == kind {
+            let numeric = acc_code_number(a.code)
+            let balance = led_debit_sum(j, numeric) - led_credit_sum(j, numeric)
+            total = total + acc_signed_amount(kind, balance)
+        }
+        i = i + 1
+    }
+    return total
+}
+
+fn stmt_total_assets(j: led_Journal, chart: Chart) -> i64 {
+    return stmt_total_kind(j, chart, acc_kind_asset())
+}
+
+fn stmt_total_liabilities(j: led_Journal, chart: Chart) -> i64 {
+    return stmt_total_kind(j, chart, acc_kind_liability())
+}
+
+fn stmt_total_equity(j: led_Journal, chart: Chart) -> i64 {
+    return stmt_total_kind(j, chart, acc_kind_equity())
+}
+
+// A simple double-entry sanity check: assets fund liabilities, equity and
+// retained profit. It ignores revaluation and tax accruals.
+fn stmt_is_balanced_sheet(j: led_Journal, chart: Chart) -> bool {
+    let left = stmt_total_assets(j, chart)
+    let right = stmt_total_liabilities(j, chart) + stmt_total_equity(j, chart) +
+    stmt_net_profit(j, chart)
+    if left == right { return true }
+    return false
+}
+
+// ---------------------------------------------------------------------------
+// Presentation
+// ---------------------------------------------------------------------------
+
+// Fixed-width-ish row for a terminal report. Amounts use std.money formatting.
+fn stmt_format_row(row: stmt_Row) -> string {
+    let mut line: string = row.code + " "
+    line = line + row.name + " "
+    line = line + money_format(row.debit) + " "
+    line = line + money_format(row.credit) + " "
+    line = line + money_format(row.balance)
+    return line
+}
+
+fn stmt_format(t: stmt_Balance) -> string {
+    let mut text: string = "code name debit credit balance"
+    let mut i: i64 = 0
+    while i < t.count {
+        text = text + "\n" + stmt_format_row(t.rows[i])
+        i = i + 1
+    }
+    return text
+}
+
+fn stmt_csv_header() -> string {
+    return "code,name,debit,credit,balance"
+}
+
+// CSV escaping is intentionally small: quotes in names become spaces.
+fn stmt_csv_cell(value: string) -> string {
+    let mut out: string = ""
+    let mut i: i64 = 0
+    let n = string.len(value)
+    while i < n {
+        let byte = string.byte_at(value, i)
+        if byte == 34 {
+            out = out + " "
+        } else {
+            out = out + string.from_char(byte)
+        }
+        i = i + 1
+    }
+    return out
+}
+
+fn stmt_csv_row(row: stmt_Row) -> string {
+    let mut line: string = stmt_csv_cell(row.code) + ","
+    line = line + stmt_csv_cell(row.name) + ","
+    line = line + str_i64(row.debit) + ","
+    line = line + str_i64(row.credit) + ","
+    line = line + str_i64(row.balance)
+    return line
+}
+
+fn stmt_csv(t: stmt_Balance) -> string {
+    let mut text: string = stmt_csv_header()
+    let mut i: i64 = 0
+    while i < t.count {
+        text = text + "\n" + stmt_csv_row(t.rows[i])
+        i = i + 1
+    }
+    return text
+}
+
+// ---------------------------------------------------------------------------
+// Validation
+// ---------------------------------------------------------------------------
+
+fn stmt_validate(t: stmt_Balance) -> bool {
+    if t.count < 0 { return false }
+    if 128 < t.count { return false }
+    let mut i: i64 = 0
+    while i < t.count {
+        if !(acc_valid_code(t.rows[i].code)) { return false }
+        if string.len(t.rows[i].name) < 1 { return false }
+        i = i + 1
+    }
+    return true
+}
+
+// Notes for callers:
+//   let chart = acc_add(acc_chart_new(), "90", "Sales", acc_kind_revenue())
+//   let j = led_post(led_new(), 1, 50, 90, 10000, "sale")
+//   let trial = stmt_trial(j, chart)
+//   print(stmt_format(trial))
+// Returns are values; always assign back what a mutating helper returns.

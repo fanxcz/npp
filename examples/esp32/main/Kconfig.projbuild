@@ -1,0 +1,9 @@
+menu "N++ firmware demo"
+    config NPP_DEMO_GPIO
+        int "Optional GPIO output"
+        range -1 48
+        default -1
+        help
+            Use -1 for serial-only mode. Select an available output pin from
+            your board schematic before wiring an LED with a resistor.
+endmenu

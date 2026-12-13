@@ -1,0 +1,240 @@
+// N++ Task Manager — interactive process management console
+// Run: npp run examples/task_manager.npp --backend llvm
+
+// system(command) -> i64 is a built-in N++ function that runs an operating-system command.
+
+fn show_header() {
+    print("==============================================")
+    print("        N++ TASK MANAGER  v1.0")
+    print("==============================================")
+}
+
+fn show_menu() {
+    print("")
+    print("  1) Top 15 processes by memory")
+    print("  2) Show process details (by name)")
+    print("  3) Terminate a process by name")
+    print("  4) Terminate a process by PID")
+    print("  5) Launch a program (notepad, calc, ...)")
+    print("  6) System information")
+    print("  7) Find a process by partial name")
+    print("  0) Exit")
+    print("")
+}
+
+fn strip_quotes(s: string) -> string {
+    let len = string.len(s)
+    let mut start = 0
+    let mut end = len
+    if end > start && string.byte_at(s, start) == 34 {
+        start = 1
+    }
+    if end > start && string.byte_at(s, end - 1) == 34 {
+        end = end - 1
+    }
+    return string.slice(s, start, end)
+}
+
+fn mem_of(line: string) -> i64 {
+    // CSV: "...","...","1 234 K",...
+    let n = string.split_count(line, "\",\"")
+    if n < 5 {
+        return 0
+    }
+    let mem = strip_quotes(string.trim(string.split_at(line, "\",\"", n - 1)))
+    let len = string.len(mem)
+    let mut value: i64 = 0
+    let mut i = 0
+    while i < len {
+        let b = string.byte_at(mem, i)
+        if b >= 48 && b <= 57 {
+            value = value * 10 +(b - 48)
+        }
+        i = i + 1
+    }
+    return value
+}
+
+fn name_of(line: string) -> string {
+    let n = string.split_count(line, "\",\"")
+    if n < 2 {
+        return line
+    }
+    return strip_quotes(string.trim(string.split_at(line, "\",\"", 0)))
+}
+
+// Insertion sort descending by memory (tasklist is not sorted).
+fn sort_lines(lines: string, count: i64) -> string {
+    let mut i = 1
+    while i < count {
+        let cur = string.split_at(lines, "\n", i)
+        let cur_mem = mem_of(cur)
+        let mut j = i - 1
+        let mut moved = true
+        while j >= 0 && moved {
+            let prev = string.split_at(lines, "\n", j)
+            if mem_of(prev) < cur_mem {
+                j = j - 1
+            } else {
+                moved = false
+            }
+        }
+        // rebuild only if shift needed (j+1 != i)
+        if j + 1 != i {
+            let mut out = ""
+            let mut k = 0
+            while k < count {
+                if k == j + 1 {
+                    out = out + cur + "\n"
+                }
+                if k != i {
+                    out = out + string.split_at(lines, "\n", k) + "\n"
+                }
+                k = k + 1
+            }
+            lines = out
+        }
+        i = i + 1
+    }
+    return lines
+}
+
+fn print_top(count_max: i64) {
+    let csv = capture_output("tasklist /FO CSV /NH")
+    let count = string.split_count(csv, "\n")
+    let sorted = sort_lines(csv, count)
+    print("")
+    print("   MEMORY (KB)  PROCESS NAME")
+    print("  --------------------------")
+    let mut i = 0
+    while i < count_max && i < count {
+        let line = string.trim(string.split_at(sorted, "\n", i))
+        if string.len(line) > 0 {
+            let mem = mem_of(line)
+            let name = name_of(line)
+            print("  " + mem + "  " + name)
+        }
+        i = i + 1
+    }
+    print("  --------------------------")
+    print("  Total rows: " + count)
+}
+
+fn find_process() {
+    let q = string.lower(string.trim(input("Search by name (partial match): ")))
+    if q == "" {
+        return
+    }
+    let csv = capture_output("tasklist /FO CSV /NH")
+    let count = string.split_count(csv, "\n")
+    let mut shown = 0
+    let mut i = 0
+    while i < count {
+        let line = string.trim(string.split_at(csv, "\n", i))
+        if string.len(line) > 0 && string.contains(string.lower(name_of(line)), q) {
+            print("  PID/row: " + line)
+            shown = shown + 1
+        }
+        i = i + 1
+    }
+    print("Found: " + shown)
+}
+
+fn list_processes() {
+    print("")
+    print("--- TOP PROCESSES BY MEMORY ---")
+    print_top(15)
+}
+
+fn process_details() {
+    let name = input("Process name (for example, chrome.exe): ")
+    if name == "" {
+        print("No process name was entered.")
+        return
+    }
+    print("")
+    let _ = system("tasklist /FI \"IMAGENAME eq " + name + "\" /V")
+}
+
+fn kill_by_name() {
+    let name = input("Process name to terminate (for example, notepad.exe): ")
+    if name == "" {
+        print("No process name was entered.")
+        return
+    }
+    print("Terminating " + name + " ...")
+    let rc = system("taskkill /IM \"" + name + "\" /F")
+    if rc == 0 {
+        print("Done: process(es) " + name + " terminated.")
+    } else {
+        print("Could not terminate (exit code " + str_i64(rc) + "). You may lack permission, or the process may not exist.")
+    }
+}
+
+fn kill_by_pid() {
+    let pid_s = input("Process PID: ")
+    if pid_s == "" {
+        print("No PID was entered.")
+        return
+    }
+    let rc = system("taskkill /PID " + pid_s + " /F")
+    if rc == 0 {
+        print("Done: process " + pid_s + " terminated.")
+    } else {
+        print("Could not terminate (exit code " + str_i64(rc) + ").")
+    }
+}
+
+fn launch_program() {
+    let prog = input("Program to launch (notepad, calc, mspaint...): ")
+    if prog == "" {
+        print("No input was entered.")
+        return
+    }
+    let rc = system("start \"\" " + prog)
+    if rc == 0 {
+        print("Launched: " + prog)
+    } else {
+        print("Could not launch (exit code " + str_i64(rc) + ").")
+    }
+}
+
+fn system_info() {
+    print("")
+    print("--- System information ---")
+    let _ = system("systeminfo | findstr /B /C:\"OS\" /C:\"Total\" /C:\"Available\"")
+    print("-----------------------------")
+}
+
+fn main() {
+    system("chcp 65001 >nul")
+    system("title N++ Task Manager")
+    system("color 0B")
+    show_header()
+    let mut running = true
+    while running {
+        show_menu()
+        let choice = input("Select an option: ")
+        if choice == "1" {
+            list_processes()
+        } else if choice == "2" {
+            process_details()
+        } else if choice == "3" {
+            kill_by_name()
+        } else if choice == "4" {
+            kill_by_pid()
+        } else if choice == "5" {
+            launch_program()
+        } else if choice == "6" {
+            system_info()
+        } else if choice == "7" {
+            find_process()
+        } else if choice == "0" {
+            running = false
+        } else {
+            print("Unknown option: " + choice)
+        }
+    }
+    print("Goodbye! You can close this window.")
+    let _ = input("Press Enter to exit...")
+}

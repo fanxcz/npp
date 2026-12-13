@@ -1,0 +1,9 @@
+extern "C" fn log(text: string) -> i64;
+
+fn score(base: i64, bonus: i64) -> i64 {
+    return base + bonus
+}
+
+fn main() {
+    log("script loaded")
+}

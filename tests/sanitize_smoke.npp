@@ -1,0 +1,20 @@
+fn main() {
+    let p = mem_alloc(64)
+    mem_set(p, 65, 64)
+    let q = mem_alloc(64)
+    mem_copy(q, p, 64)
+    if mem_read(p) == 0 || mem_read(p) != mem_read(q) {
+        print("sanitize-smoke: FAIL")
+        return
+    }
+    mem_free(p)
+    mem_free(q)
+
+    let x: f64 = 1.5
+    let y: f64 = 2.25
+    if x * y + 0.25 != 3.625 {
+        print("sanitize-smoke: FAIL")
+        return
+    }
+    print("sanitize-smoke: PASS")
+}

@@ -1,0 +1,10 @@
+// Minimal SDL-backed runtime smoke: initialize and shut down a window without
+// entering an event loop, so the test can run unattended on CI dummy drivers.
+fn main() {
+    let ok = gfx_init(320, 240, "N++ SDL smoke")
+    print(ok)
+    if ! ok {
+        print(gfx_error())
+    }
+    gfx_shutdown()
+}

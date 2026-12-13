@@ -1,0 +1,64 @@
+# Build directories
+/build/
+/build-*/
+/jit/target/
+dist/
+site/
+
+# Object files and libraries
+*.ll
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.lib
+*.exp
+*.pdb
+*.exe
+
+# CMake / Ninja
+.cmake/
+.ninja/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+*.ninja
+*.ninja_log
+*.ninja_deps
+
+# Cache
+.cache/
+.idea/
+*.swp
+*.swo
+*~
+
+# Package manager
+vendor/
+npp.lock
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor output
+npp_paint.bmp
+
+# Keep source assets tracked
+!examples/assets/*.obj
+# N++ source files should always be tracked
+!.npp
+*.vsix
+
+# Temporary self-hosted compiler test output
+selfhost-*-out.txt
+selfhost-out.txt
+
+# Poker example save state
+poker_save.txt
+
+# Python cache
+__pycache__/
+*.py[cod]

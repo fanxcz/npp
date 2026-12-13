@@ -1,0 +1,32 @@
+// Named navigation facade over deterministic four-way grid pathfinding.
+import std.pathfinding2d
+
+fn navigation_find_path(map: i64, width: i64, height: i64,
+start_x: i64, start_y: i64,
+goal_x: i64, goal_y: i64,
+blocked_tile: i64) -> i64 {
+    return pathfinding2d_find(map, width, height,
+    start_x, start_y, goal_x, goal_y, blocked_tile)
+}
+
+fn navigation_path_length(path: i64) -> i64 {
+    return pathfinding2d_length(path)
+}
+
+fn navigation_cell_x(path: i64, map_width: i64, index: i64) -> i64 {
+    return pathfinding2d_cell_x(path, map_width, index)
+}
+
+fn navigation_cell_y(path: i64, map_width: i64, index: i64) -> i64 {
+    return pathfinding2d_cell_y(path, map_width, index)
+}
+
+fn navigation_can_reach(map: i64, width: i64, height: i64,
+start_x: i64, start_y: i64,
+goal_x: i64, goal_y: i64,
+blocked_tile: i64) -> bool {
+    return pathfinding2d_can_reach(map, width, height,
+    start_x, start_y, goal_x, goal_y, blocked_tile)
+}
+
+fn navigation_destroy(path: i64) { pathfinding2d_destroy(path) }

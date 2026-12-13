@@ -1,0 +1,33 @@
+// Every two-argument integer binary shape currently lowered by the JIT.
+fn add(a: i64, b: i64) -> i64 {
+    return a + b
+}
+
+fn sub(a: i64, b: i64) -> i64 {
+    return a - b
+}
+
+fn mul(a: i64, b: i64) -> i64 {
+    return a * b
+}
+
+fn div(a: i64, b: i64) -> i64 {
+    return a / b
+}
+
+fn same(a: i64, b: i64) -> bool {
+    return a == b
+}
+
+fn less(a: i64, b: i64) -> bool {
+    return a < b
+}
+
+fn main() {
+    print(add(20, 22))
+    print(sub(20, 22))
+    print(mul(6, 7))
+    print(div(84, 2))
+    print(same(3, 3))
+    print(less(3, 5))
+}

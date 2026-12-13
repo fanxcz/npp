@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "npp_library_init"
+compatibility_minimum = "4.2"
+
+[libraries]
+linux.64 = "res://addons/npp/bin/libnpp_godot.so"
+windows.64 = "res://addons/npp/bin/npp_godot.dll"
+macos.64 = "res://addons/npp/bin/libnpp_godot.dylib"

@@ -1,0 +1,62 @@
+name: JIT adapter
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  jit:
+    name: Cranelift JIT adapter (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install build toolchain
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Configure with JIT enabled
+        run: cmake -S . -B build-jit -G Ninja -DNPP_ENABLE_JIT=ON -DNPP_BUILD_TESTS=ON
+
+      - name: Build npp
+        run: cmake --build build-jit --target npp --parallel 2
+
+      - name: Run golden, VM and interpreter contracts
+        run: ctest --test-dir build-jit --output-on-failure -R 'npp_(jit_binary|jit_golden|golden|vm_golden|interp_golden)'
+
+      - name: Verify the supported JIT add path
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # tests/jit_add.npp computes add(20, 22), so its expected output is 42.
+          fixture_out="$(./build-jit/npp run tests/jit_add.npp --jit)"
+          if [ "$fixture_out" != "42" ]; then
+            echo "unexpected jit_add.npp output: '$fixture_out' (expected 42)" >&2
+            exit 1
+          fi
+
+          # The documented JIT subset covers two-parameter i64 functions with
+          # +, -, *, /, == or < in the return expression. npp_jit_binary checks
+          # all six; this inline program checks the original add path directly.
+          src="$RUNNER_TEMP/npp-jit-add-1-2.npp"
+          cat > "$src" <<'NPP'
+          fn add(a: i64, b: i64) -> i64 {
+              return a + b
+          }
+
+          fn main() {
+              print(add(1, 2))
+          }
+          NPP
+          add_out="$(./build-jit/npp run "$src" --jit)"
+          if [ "$add_out" != "3" ]; then
+            echo "unexpected add(1, 2) output: '$add_out' (expected 3)" >&2
+            exit 1
+          fi
+          echo "JIT add path OK: fixture=42, add(1,2)=3"

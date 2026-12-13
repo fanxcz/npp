@@ -1,0 +1,200 @@
+// Civil-date helpers backed by time_ms() (milliseconds since the Unix
+// epoch). Conversion uses Howard Hinnant's civil-from-days algorithm;
+// all arithmetic is integer math, so this module is native-backend safe.
+
+fn dt_floor_div(a: i64, b: i64) -> i64 {
+    let q = a / b;
+    if a % b != 0 && a < 0 {
+        return q - 1;
+    }
+    return q;
+}
+
+fn dt_is_leap(year: i64) -> bool {
+    if year % 4 != 0 {
+        return false;
+    }
+    if year % 100 != 0 {
+        return true;
+    }
+    return year % 400 == 0;
+}
+
+fn dt_days_in_month(year: i64, month: i64) -> i64 {
+    if month == 2 {
+        if dt_is_leap(year) {
+            return 29;
+        }
+        return 28;
+    }
+    if month == 4 || month == 6 || month == 9 || month == 11 {
+        return 30;
+    }
+    return 31;
+}
+
+fn dt_pad2(value: i64) -> string {
+    if value < 10 {
+        return "0" + str_i64(value);
+    }
+    return str_i64(value);
+}
+
+fn dt_pad4(value: i64) -> string {
+    let s = str_i64(value);
+    if value < 1000 {
+        if value < 100 {
+            if value < 10 {
+                return "000" + s;
+            }
+            return "00" + s;
+        }
+        return "0" + s;
+    }
+    return s;
+}
+
+// Formats epoch milliseconds as "YYYY-MM-DD HH:MM:SS" (UTC).
+fn datetime_format(ms: i64) -> string {
+    let days = dt_floor_div(ms, 86400000);
+    let ms_of_day = ms - days * 86400000;
+    let z = days + 719468;
+    let era = dt_floor_div(z, 146097);
+    let doe = z - era * 146097;
+    let yoe =(doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let mut year = yoe + era * 400;
+    let doy = doe -(365 * yoe + yoe / 4 - yoe / 100);
+    let mp =(5 * doy + 2) / 153;
+    let day = doy -(153 * mp + 2) / 5 + 1;
+    let mut month = mp + 3;
+    if mp >= 10 {
+        month = mp - 9;
+    }
+    if month <= 2 {
+        year += 1;
+    }
+    let hour = ms_of_day / 3600000;
+    let minute =(ms_of_day % 3600000) / 60000;
+    let second =(ms_of_day % 60000) / 1000;
+    return dt_pad4(year) + "-" + dt_pad2(month) + "-" + dt_pad2(day) + " " +
+    dt_pad2(hour) + ":" + dt_pad2(minute) + ":" + dt_pad2(second);
+}
+
+fn datetime_now() -> string { return datetime_format(time_ms()) }
+
+// Day of week for epoch milliseconds: 0 = Thursday (1970-01-01).
+fn datetime_weekday(ms: i64) -> i64 {
+    let days = dt_floor_div(ms, 86400000);
+    let w =(days + 4) % 7;
+    if w < 0 {
+        return w + 7;
+    }
+    return w;
+}
+
+
+// Parses an ASCII decimal field. Returns -1 if any byte is not a digit.
+fn dt_parse_digits(value: string, start: i64, count: i64) -> i64 {
+    if start < 0 || count <= 0 || start + count > string.len(value) {
+        return-1
+    }
+    let mut result = 0
+    let mut i = 0
+    while i < count {
+        let c = string.byte_at(value, start + i)
+        if c < 48 || c > 57 { return-1 }
+        result = result * 10 + c - 48
+        i += 1
+    }
+    return result
+}
+
+// Days since 1970-01-01 for a validated proleptic Gregorian civil date.
+fn dt_days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let mut adjusted_year = year
+    if month <= 2 { adjusted_year -= 1 }
+    let era = dt_floor_div(adjusted_year, 400)
+    let year_of_era = adjusted_year - era * 400
+    let mut adjusted_month = month
+    if month > 2 { adjusted_month -= 3 }
+    else { adjusted_month += 9 }
+    let day_of_year =(153 * adjusted_month + 2) / 5 + day - 1
+    let day_of_era = year_of_era * 365 + year_of_era / 4 -
+    year_of_era / 100 + day_of_year
+    return era * 146097 + day_of_era - 719468
+}
+
+// Converts a valid UTC civil date/time to Unix epoch milliseconds.
+// Returns false without modifying out_ms when any field is invalid.
+fn datetime_to_epoch_ms(year: i64, month: i64, day: i64,
+hour: i64, minute: i64, second: i64,
+millisecond: i64, out_ms: *i64) -> bool {
+    if year < 1 || year > 9999 || month < 1 || month > 12 { return false }
+    if day < 1 || day > dt_days_in_month(year, month) { return false }
+    if hour < 0 || hour > 23 || minute < 0 || minute > 59 ||
+    second < 0 || second > 59 || millisecond < 0 || millisecond > 999 {
+        return false
+    }
+    let days = dt_days_from_civil(year, month, day)
+    *out_ms = days * 86400000 + hour * 3600000 +
+    minute * 60000 + second * 1000 + millisecond
+    return true
+}
+
+// Parses YYYY-MM-DDTHH:MM:SSZ or YYYY-MM-DD HH:MM:SS as UTC.
+// Timezone offsets and fractional seconds are intentionally not accepted.
+fn datetime_parse_utc(value: string, out_ms: *i64) -> bool {
+    let n = string.len(value)
+    let iso = n == 20 && string.byte_at(value, 10) == 84 &&
+    string.byte_at(value, 19) == 90
+    let spaced = n == 19 && string.byte_at(value, 10) == 32
+    if ! iso && !spaced { return false }
+    if string.byte_at(value, 4) != 45 || string.byte_at(value, 7) != 45 ||
+    string.byte_at(value, 13) != 58 || string.byte_at(value, 16) != 58 {
+        return false
+    }
+    let year = dt_parse_digits(value, 0, 4)
+    let month = dt_parse_digits(value, 5, 2)
+    let day = dt_parse_digits(value, 8, 2)
+    let hour = dt_parse_digits(value, 11, 2)
+    let minute = dt_parse_digits(value, 14, 2)
+    let second = dt_parse_digits(value, 17, 2)
+    if year < 0 || month < 0 || day < 0 || hour < 0 ||
+    minute < 0 || second < 0 {
+        return false
+    }
+    return datetime_to_epoch_ms(year, month, day, hour, minute,
+    second, 0, out_ms)
+}
+
+fn datetime_iso8601(ms: i64) -> string {
+    return string.slice(datetime_format(ms), 0, 19) + "Z"
+}
+
+fn datetime_year(ms: i64) -> i64 {
+    return dt_parse_digits(datetime_format(ms), 0, 4)
+}
+
+fn datetime_month(ms: i64) -> i64 {
+    return dt_parse_digits(datetime_format(ms), 5, 2)
+}
+
+fn datetime_day(ms: i64) -> i64 {
+    return dt_parse_digits(datetime_format(ms), 8, 2)
+}
+
+fn datetime_hour(ms: i64) -> i64 {
+    return dt_parse_digits(datetime_format(ms), 11, 2)
+}
+
+fn datetime_minute(ms: i64) -> i64 {
+    return dt_parse_digits(datetime_format(ms), 14, 2)
+}
+
+fn datetime_second(ms: i64) -> i64 {
+    return dt_parse_digits(datetime_format(ms), 17, 2)
+}
+
+fn datetime_millisecond(ms: i64) -> i64 {
+    return ms - dt_floor_div(ms, 1000) * 1000
+}

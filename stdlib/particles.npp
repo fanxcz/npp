@@ -1,0 +1,22 @@
+// Helpers over the optional SDL/OpenGL particle runtime.
+// Particle lifetime and motion are updated in seconds.
+
+fn particles_create(x: f64, y: f64, velocity_x: f64, velocity_y: f64,
+lifetime_seconds: f64, size: f64,
+red: f64, green: f64, blue: f64, alpha: f64) -> i64 {
+    return gfx_particle_create(x, y, velocity_x, velocity_y,
+    lifetime_seconds, size,
+    red, green, blue, alpha)
+}
+
+fn particles_alive(particle: i64) -> bool {
+    return gfx_particle_alive(particle)
+}
+
+fn particles_update(delta_seconds: f64) {
+    gfx_particles_update(delta_seconds)
+}
+
+fn particles_draw() { gfx_particles_draw() }
+fn particles_destroy(particle: i64) { gfx_particle_destroy(particle) }
+fn particles_clear() { gfx_particles_clear() }

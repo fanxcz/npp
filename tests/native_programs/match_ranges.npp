@@ -1,0 +1,39 @@
+fn band(value: i64) -> i64 {
+    match value {
+        0..10 => { return 1 }
+        10..20 => { return 2 }
+        -5..0 => { return 3 }
+        _ => { return 0 }
+    }
+}
+
+fn main() {
+    print(band(-7))
+    print(band(-5))
+    print(band(0))
+    print(band(10))
+    print(band(11))
+    print(band(20))
+    print(band(21))
+    print(band(100))
+
+    let lo: i64 = 30
+    let hi: i64 = 40
+    let mid: i64 = 35
+    let out: i64 = 50
+    match mid {
+        lo..hi => { print("in") }
+        _ => { print("out") }
+    }
+    match out {
+        lo..hi => { print("in") }
+        _ => { print("out") }
+    }
+
+    let u: u64 = 4000000000
+    match u {
+        0..100 => { print("small") }
+        3999999999..4000000001 => { print("big") }
+        _ => { print("other") }
+    }
+}

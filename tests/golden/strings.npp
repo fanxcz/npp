@@ -1,0 +1,6 @@
+fn main() {
+    print(string.len("Привет"))
+    print(string.chars("Привет"))
+    print("a" + "b")
+    print(string.slice("abcd", 1, 3))
+}

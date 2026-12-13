@@ -1,0 +1,12 @@
+fn add(a: i64, b: i64) -> i64 {
+    return a + b
+}
+
+fn tick(v: i64) -> i64 {
+    print(v)
+    return v
+}
+
+fn main() {
+    print(add(tick(1), tick(2)))
+}

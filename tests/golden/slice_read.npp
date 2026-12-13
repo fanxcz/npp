@@ -1,0 +1,7 @@
+fn main() {
+    let values = [10, 20, 30]
+    let view = values[1..3]
+    print(len(view))
+    print(view[0])
+    print(view[1])
+}

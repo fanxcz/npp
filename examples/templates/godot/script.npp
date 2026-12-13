@@ -1,0 +1,15 @@
+// Script loaded by NppScript from GDScript.
+// No host functions are registered by default; add them in npp_godot.cpp
+// next to the existing VM setup when the game needs engine callbacks.
+
+fn add(a: i64, b: i64) -> i64 {
+    return a + b
+}
+
+fn damage(base: i64, bonus: i64) -> i64 {
+    return base + bonus
+}
+
+fn main() {
+    print(add(20, 22))
+}

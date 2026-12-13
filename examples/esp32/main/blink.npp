@@ -1,0 +1,13 @@
+extern "C" fn npp_hal_ready()
+extern "C" fn npp_hal_gpio(level: bool)
+extern "C" fn npp_hal_delay_ms(milliseconds: u64)
+
+fn run() {
+    npp_hal_ready()
+    let mut level: bool = false
+    while true {
+        level = !level
+        npp_hal_gpio(level)
+        npp_hal_delay_ms(500)
+    }
+}

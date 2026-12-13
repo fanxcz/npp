@@ -1,0 +1,121 @@
+// Scalar math helpers shared by gameplay, animation and simulation modules.
+fn math_clamp(value: f64, minimum: f64, maximum: f64) -> f64 {
+    // Accept reversed bounds by normalizing them first.
+    if minimum <= maximum {
+        if value < minimum { return minimum }
+        if value > maximum { return maximum }
+        return value
+    }
+    if value < maximum { return maximum }
+    if value > minimum { return minimum }
+    return value
+}
+
+fn math_min(a: f64, b: f64) -> f64 {
+    if a < b { return a }
+    return b
+}
+
+fn math_max(a: f64, b: f64) -> f64 {
+    if a > b { return a }
+    return b
+}
+
+fn math_floor(value: f64) -> i64 {
+    // N++ to_i64 rounds, so correct values whose rounded integer is too high.
+    let mut whole = to_i64(value)
+    if to_f64(whole) > value {
+        whole = whole - 1
+    }
+    return whole
+}
+
+fn math_lerp(start: f64, finish: f64, amount: f64) -> f64 {
+    return start +(finish - start) * math_clamp(amount, 0.0, 1.0)
+}
+
+fn math_approach(value: f64, target: f64, amount: f64) -> f64 {
+    if amount < 0.0 { return value }
+    if value < target {
+        let next = value + amount
+        if next > target { return target }
+        return next
+    }
+    if value > target {
+        let next = value - amount
+        if next < target { return target }
+        return next
+    }
+    return target
+}
+
+fn math_sign(value: f64) -> f64 {
+    if value < 0.0 { return-1.0 }
+    if value > 0.0 { return 1.0 }
+    return 0.0
+}
+
+// Thin, discoverable namespaced wrappers around the core math built-ins.
+// Angles are measured in radians.
+fn math_sin(radians: f64) -> f64 { return sin(radians) }
+fn math_cos(radians: f64) -> f64 { return cos(radians) }
+fn math_tan(radians: f64) -> f64 { return tan(radians) }
+fn math_atan2(y: f64, x: f64) -> f64 { return atan2(y, x) }
+fn math_pow(base: f64, exponent: f64) -> f64 { return pow(base, exponent) }
+fn math_floor_f64(value: f64) -> f64 { return floor(value) }
+fn math_ceil_f64(value: f64) -> f64 { return ceil(value) }
+
+fn math_sqrt(value: f64) -> f64 { return sqrt(value) }
+fn math_abs(value: f64) -> f64 { return abs(value) }
+fn math_cbrt(value: f64) -> f64 { return cbrt(value) }
+fn math_exp(value: f64) -> f64 { return exp(value) }
+fn math_exp2(value: f64) -> f64 { return exp2(value) }
+fn math_log(value: f64) -> f64 { return ln(value) }
+fn math_ln(value: f64) -> f64 { return ln(value) }
+fn math_log2(value: f64) -> f64 { return log2(value) }
+fn math_log10(value: f64) -> f64 { return log10(value) }
+
+fn math_asin(radians: f64) -> f64 { return asin(radians) }
+fn math_acos(radians: f64) -> f64 { return acos(radians) }
+fn math_atan(radians: f64) -> f64 { return atan(radians) }
+fn math_sinh(value: f64) -> f64 { return sinh(value) }
+fn math_cosh(value: f64) -> f64 { return cosh(value) }
+fn math_tanh(value: f64) -> f64 { return tanh(value) }
+fn math_asinh(value: f64) -> f64 { return asinh(value) }
+fn math_acosh(value: f64) -> f64 { return acosh(value) }
+fn math_atanh(value: f64) -> f64 { return atanh(value) }
+
+fn math_trunc(value: f64) -> f64 { return trunc(value) }
+fn math_round(value: f64) -> f64 { return round(value) }
+fn math_fmod(a: f64, b: f64) -> f64 { return fmod(a, b) }
+fn math_remainder(a: f64, b: f64) -> f64 { return remainder(a, b) }
+fn math_hypot(x: f64, y: f64) -> f64 { return hypot(x, y) }
+fn math_copysign(value: f64, sign: f64) -> f64 { return copysign(value, sign) }
+fn math_nextafter(value: f64, direction: f64) -> f64 { return nextafter(value, direction) }
+fn math_fma(a: f64, b: f64, c: f64) -> f64 { return fma(a, b, c) }
+fn math_erf(value: f64) -> f64 { return erf(value) }
+fn math_erfc(value: f64) -> f64 { return erfc(value) }
+fn math_gamma(value: f64) -> f64 { return tgamma(value) }
+fn math_lgamma(value: f64) -> f64 { return lgamma(value) }
+fn math_square(value: f64) -> f64 { return square(value) }
+fn math_cube(value: f64) -> f64 { return cube(value) }
+fn math_reciprocal(value: f64) -> f64 { return 1.0 / value }
+
+fn math_is_nan(value: f64) -> bool { return is_nan(value) }
+fn math_is_finite(value: f64) -> bool { return is_finite(value) }
+fn math_is_infinite(value: f64) -> bool { return is_infinite(value) }
+fn math_signbit(value: f64) -> bool { return signbit(value) }
+
+fn math_pi() -> f64 { return 3.14159265358979323846 }
+fn math_tau() -> f64 { return 6.28318530717958647692 }
+fn math_e() -> f64 { return 2.71828182845904523536 }
+fn math_ln2() -> f64 { return 0.69314718055994530942 }
+fn math_sqrt2() -> f64 { return 1.41421356237309504880 }
+
+fn math_radians(degrees: f64) -> f64 {
+    return degrees *(math_pi() / 180.0)
+}
+
+fn math_degrees(radians: f64) -> f64 {
+    return radians *(180.0 / math_pi())
+}

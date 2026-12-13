@@ -1,0 +1,58 @@
+// Money amounts in integer kopeks (1/100 of a ruble).
+//
+// Floating point is convenient at input boundaries but unsuitable for ledger
+// arithmetic. Convert once with money_from_rub, keep every intermediate value
+// as i64, and format only when producing a report.
+// The code avoids >, >=, !=, && and || so it runs on every N++ execution mode.
+
+fn money_abs(value: i64) -> i64 {
+    if value < 0 { return 0 - value }
+    return value
+}
+
+fn money_sign(value: i64) -> i64 {
+    if value < 0 { return 0 - 1 }
+    if value == 0 { return 0 }
+    return 1
+}
+
+// Format as "1234,56" or "-12,30" without locale-dependent grouping.
+fn money_format(value: i64) -> string {
+    let mut sign = ""
+    let mut amount = value
+    if amount < 0 {
+        sign = "-"
+        amount = 0 - amount
+    }
+    let rubles = amount / 100
+    let kopeks = amount - rubles * 100
+    let mut tail = str_i64(kopeks)
+    if kopeks < 10 { tail = "0" + tail }
+    return sign + str_i64(rubles) + "," + tail
+}
+
+// Add two amounts with an explicit overflow guard for the ledger range.
+fn money_add(a: i64, b: i64, out: *i64) -> bool {
+    let limit = 9000000000000000000
+    if 0 < b {
+        if limit - b < a { return false }
+    }
+    if b < 0 {
+        if a <(0 - limit) - b { return false }
+    }
+    *out = a + b
+    return true
+}
+
+// Apply an integer percentage without floating point, rounding half away
+// from zero. `rate` is in whole percent (20 means 20%).
+fn money_percent(value: i64, rate: i64) -> i64 {
+    let amount = money_abs(value)
+    let scaled = amount * rate
+    let whole = scaled / 100
+    let rest = scaled - whole * 100
+    if rest < 50 { return whole }
+    let rounded = whole + 1
+    if value < 0 { return 0 - rounded }
+    return rounded
+}

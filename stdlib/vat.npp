@@ -1,0 +1,220 @@
+// ============================================================================
+// std.vat - a small VAT (НДС) computation book
+// ============================================================================
+//
+// Honest scope: this module computes VAT amounts from taxable bases at the
+// Russian rates of 20%, 10% and 0%. It is NOT 1C and does not produce a VAT
+// declaration, track invoices, tax IDs, deduction rules or document workflow.
+// Amounts are i64 kopeks from std.money.
+//
+// Portability: integer arithmetic only, + - * / == < and !. Structs are passed
+// by value and returned; no pointer-to-struct field writes.
+// ============================================================================
+
+import std.money
+
+// VAT rates in whole percent. Top-level constants are not part of N++, so the
+// values are exposed through accessor functions.
+fn vat_rate_20() -> i64 { return 20 }
+fn vat_rate_10() -> i64 { return 10 }
+fn vat_rate_0() -> i64 { return 0 }
+fn vat_max() -> i64 { return 128 }
+
+struct vat_Line {
+    base: i64
+    rate: i64
+    input: bool
+    period: i64
+}
+
+struct vat_Book {
+    lines: [vat_Line; 128]
+    count: i64
+}
+
+fn vat_empty_line() -> vat_Line {
+    return vat_Line { base: 0, rate: 0, input: false, period: 0 }
+}
+
+fn vat_new() -> vat_Book {
+    let blank = vat_empty_line()
+    return vat_Book {
+        lines: [
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
+        ],
+        count: 0
+    }
+}
+
+fn vat_rate_valid(rate: i64) -> bool {
+    if rate == vat_rate_20() { return true }
+    if rate == vat_rate_10() { return true }
+    if rate == vat_rate_0() { return true }
+    return false
+}
+
+// VAT for one base, rounded half away from zero by std.money.
+fn vat_amount(base: i64, rate: i64) -> i64 {
+    if vat_rate_valid(rate) == false { return 0 }
+    return money_percent(base, rate)
+}
+
+fn vat_append(book: vat_Book, base: i64, rate: i64, input: bool, period: i64) -> vat_Book {
+    if vat_rate_valid(rate) == false { return book }
+    if !(0 < base) { return book }
+    if !(book.count < vat_max()) { return book }
+    let mut out = book
+    out.lines[out.count] = vat_Line { base: base, rate: rate, input: input, period: period }
+    out.count = out.count + 1
+    return out
+}
+
+fn vat_output(book: vat_Book, base: i64, rate: i64, period: i64) -> vat_Book {
+    return vat_append(book, base, rate, false, period)
+}
+
+fn vat_input(book: vat_Book, base: i64, rate: i64, period: i64) -> vat_Book {
+    return vat_append(book, base, rate, true, period)
+}
+
+fn vat_count(book: vat_Book) -> i64 {
+    return book.count
+}
+
+fn vat_line(book: vat_Book, index: i64) -> vat_Line {
+    if index < 0 { return vat_empty_line() }
+    if !(index < book.count) { return vat_empty_line() }
+    return book.lines[index]
+}
+
+fn vat_output_total(book: vat_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        let line = book.lines[i]
+        if line.input == false { total = total + vat_amount(line.base, line.rate) }
+        i = i + 1
+    }
+    return total
+}
+
+fn vat_input_total(book: vat_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        let line = book.lines[i]
+        if line.input { total = total + vat_amount(line.base, line.rate) }
+        i = i + 1
+    }
+    return total
+}
+
+fn vat_due(book: vat_Book) -> i64 {
+    return vat_output_total(book) - vat_input_total(book)
+}
+
+fn vat_base_total(book: vat_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        total = total + book.lines[i].base
+        i = i + 1
+    }
+    return total
+}
+
+fn vat_base_output(book: vat_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        if book.lines[i].input == false { total = total + book.lines[i].base }
+        i = i + 1
+    }
+    return total
+}
+
+fn vat_period_sum(book: vat_Book, period: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        if book.lines[i].period == period {
+            total = total + vat_amount(book.lines[i].base, book.lines[i].rate)
+        }
+        i = i + 1
+    }
+    return total
+}
+
+fn vat_has_rate(book: vat_Book, rate: i64) -> bool {
+    let mut i: i64 = 0
+    while i < book.count {
+        if book.lines[i].rate == rate { return true }
+        i = i + 1
+    }
+    return false
+}
+
+fn vat_validate(book: vat_Book) -> bool {
+    if book.count < 0 { return false }
+    if vat_max() < book.count { return false }
+    let mut i: i64 = 0
+    while i < book.count {
+        let line = book.lines[i]
+        if vat_rate_valid(line.rate) == false { return false }
+        if !(0 < line.base) { return false }
+        i = i + 1
+    }
+    return true
+}
+
+fn vat_clear(book: vat_Book) -> vat_Book {
+    let mut out = book
+    out.count = 0
+    return out
+}
+
+fn vat_csv_header() -> string {
+    return "base,rate,input,period,vat"
+}
+
+fn vat_csv_row(line: vat_Line) -> string {
+    let mut text: string = str_i64(line.base) + ","
+    text = text + str_i64(line.rate) + ","
+    text = text + str_bool(line.input) + ","
+    text = text + str_i64(line.period) + ","
+    text = text + str_i64(vat_amount(line.base, line.rate))
+    return text
+}
+
+fn vat_csv(book: vat_Book) -> string {
+    let mut text: string = vat_csv_header()
+    let mut i: i64 = 0
+    while i < book.count {
+        text = text + "\n" + vat_csv_row(book.lines[i])
+        i = i + 1
+    }
+    return text
+}
+
+// A human-readable summary line for console reports.
+fn vat_summary(book: vat_Book) -> string {
+    let mut text: string = "output " + money_format(vat_output_total(book))
+    text = text + " input " + money_format(vat_input_total(book))
+    text = text + " due " + money_format(vat_due(book))
+    return text
+}

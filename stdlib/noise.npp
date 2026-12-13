@@ -1,0 +1,98 @@
+// Deterministic seeded gradient noise.
+//
+// noise2d_perlin is classic 2D gradient Perlin noise. noise2d_value is
+// interpolated value noise. Both are pure N++ and need no runtime library.
+
+import std.math
+
+fn noise_hash2d(x: i64, y: i64, seed: i64) -> i64 {
+    let a = x & 65535
+    let b = y & 65535
+    let s = seed & 65535
+    let mut h =(a * 374761393 + b * 668265263 +
+    s * 1442695041 + 1013904223) & 2147483647
+    h =(h ^(h >> 13)) & 2147483647
+    h =(h * 1274126177 + 1013904223) & 2147483647
+    return(h ^(h >> 16)) & 2147483647
+}
+
+fn noise_lattice_value(x: i64, y: i64, seed: i64) -> f64 {
+    return to_f64(noise_hash2d(x, y, seed)) / 2147483647.0
+}
+
+fn noise_fade(t: f64) -> f64 {
+    return t * t * t *(t *(t * 6.0 - 15.0) + 10.0)
+}
+
+fn noise_gradient_dot(ix: i64, iy: i64, dx: f64, dy: f64,
+seed: i64) -> f64 {
+    let gradient = noise_hash2d(ix, iy, seed) % 8
+    if gradient == 0 { return dx }
+    if gradient == 1 { return-dx }
+    if gradient == 2 { return dy }
+    if gradient == 3 { return-dy }
+    if gradient == 4 { return(dx + dy) * 0.7071067811865476 }
+    if gradient == 5 { return(-dx + dy) * 0.7071067811865476 }
+    if gradient == 6 { return(dx - dy) * 0.7071067811865476 }
+    return(-dx - dy) * 0.7071067811865476
+}
+
+fn noise1d_value(x: f64, seed: i64) -> f64 {
+    let left = math_floor(x)
+    let fraction = x - to_f64(left)
+    let smooth = noise_fade(fraction)
+    return math_lerp(noise_lattice_value(left, 0, seed),
+    noise_lattice_value(left + 1, 0, seed), smooth)
+}
+
+fn noise2d_value(x: f64, y: f64, seed: i64) -> f64 {
+    let ix = math_floor(x)
+    let iy = math_floor(y)
+    let fx = x - to_f64(ix)
+    let fy = y - to_f64(iy)
+    let u = noise_fade(fx)
+    let v = noise_fade(fy)
+    let top = math_lerp(noise_lattice_value(ix, iy, seed),
+    noise_lattice_value(ix + 1, iy, seed), u)
+    let bottom = math_lerp(noise_lattice_value(ix, iy + 1, seed),
+    noise_lattice_value(ix + 1, iy + 1, seed), u)
+    return math_lerp(top, bottom, v)
+}
+
+fn noise2d_perlin(x: f64, y: f64, seed: i64) -> f64 {
+    let ix = math_floor(x)
+    let iy = math_floor(y)
+    let fx = x - to_f64(ix)
+    let fy = y - to_f64(iy)
+    let u = noise_fade(fx)
+    let v = noise_fade(fy)
+
+    let n00 = noise_gradient_dot(ix, iy, fx, fy, seed)
+    let n10 = noise_gradient_dot(ix + 1, iy, fx - 1.0, fy, seed)
+    let n01 = noise_gradient_dot(ix, iy + 1, fx, fy - 1.0, seed)
+    let n11 = noise_gradient_dot(ix + 1, iy + 1, fx - 1.0, fy - 1.0, seed)
+
+    let top = math_lerp(n00, n10, u)
+    let bottom = math_lerp(n01, n11, u)
+    return math_clamp(0.5 + math_lerp(top, bottom, v) * 0.5, 0.0, 1.0)
+}
+
+// Fractional Brownian motion. Octaves are clamped to 1..12.
+fn noise2d_fbm(x: f64, y: f64, seed: i64, octaves: i64,
+frequency: f64, lacunarity: f64, gain: f64) -> f64 {
+    let count = math_clamp(to_f64(octaves), 1.0, 12.0)
+    let mut octave = 0
+    let mut scale = frequency
+    let mut amplitude = 1.0
+    let mut sum = 0.0
+    let mut amplitude_sum = 0.0
+    while to_f64(octave) < count {
+        sum += noise2d_perlin(x * scale, y * scale, seed + octave * 1013) * amplitude
+        amplitude_sum += amplitude
+        scale *= lacunarity
+        amplitude *= gain
+        octave += 1
+    }
+    if amplitude_sum <= 0.0 { return 0.5 }
+    return math_clamp(sum / amplitude_sum, 0.0, 1.0)
+}

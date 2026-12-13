@@ -1,0 +1,22 @@
+// String interpolation is lowered to normal concatenation, so all modes agree.
+fn double(value: i64) -> i64 {
+    return value * 2
+}
+
+fn main() {
+    let score = 42
+    let name = "Peter"
+    if "Score {score}" != "Score 42" { return }
+    if "{name} has {score + 8} points" != "Peter has 50 points" { return }
+    if "flag={true} pi={3.5}" != "flag=true pi=3.5" { return }
+    if "{double(score)}" != "84" { return }
+    if "{name}: {score}%" != "Peter: 42%" { return }
+    if "brace \{x\}" != "brace " + "\{" + "x" + "\}" { return }
+    // JSON objects put '{' before an escaped quote; that brace stays literal
+    // because no expression can start with a backslash.
+    if "{\"name\":\"N++\",\"n\":42}" != "\{\"name\":\"N++\",\"n\":42\}" { return }
+    if "{\"a\":{\"b\":2}}" != "\{\"a\":\{\"b\":2\}\}" { return }
+    if "[{\"k\":\"v\"},7]" != "[\{\"k\":\"v\"\},7]" { return }
+    if "unicode \u{00A9} {score}" != "unicode \u{00A9} 42" { return }
+    print("N++ string interpolation: PASS")
+}

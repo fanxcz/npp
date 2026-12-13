@@ -1,0 +1,9 @@
+fn mark(text: string) {
+    print(text)
+}
+
+fn main() {
+    defer mark("one")
+    defer mark("two")
+    print("body")
+}

@@ -1,0 +1,92 @@
+// Lightweight projectile simulation helpers for native 2D games.
+// Projectile values are immutable snapshots: step returns the next state.
+import std.math
+import std.collision2d
+
+struct Projectile2D {
+    x: f64
+    y: f64
+    velocity_x: f64
+    velocity_y: f64
+    radius: f64
+    damage: i64
+    remaining: f64
+    active: bool
+}
+
+fn projectile2d_create(x: f64, y: f64, velocity_x: f64, velocity_y: f64,
+radius: f64, damage: i64, lifetime: f64) -> Projectile2D {
+    let valid_circle = collision2d_circle(x, y, radius, x, y, 0.0)
+    if ! valid_circle || damage <= 0 || lifetime <= 0.0 {
+        return Projectile2D {
+            x: x, y: y, velocity_x: velocity_x, velocity_y: velocity_y,
+            radius: radius, damage: 0, remaining: 0.0, active: false
+        }
+    }
+    return Projectile2D {
+        x: x, y: y, velocity_x: velocity_x, velocity_y: velocity_y,
+        radius: radius, damage: damage, remaining: lifetime, active: true
+    }
+}
+
+// Advances by at most 50 ms per call to keep a long frame from tunnelling.
+// Acceleration is supplied in world units/second^2 (positive Y is downward).
+// The final step is shortened to the remaining lifetime, then the projectile expires.
+fn projectile2d_step(projectile: Projectile2D, dt: f64,
+acceleration_x: f64, acceleration_y: f64) -> Projectile2D {
+    if ! projectile.active || dt <= 0.0 {
+        return projectile
+    }
+    let frame_time = math_clamp(dt, 0.0, 0.05)
+    let step_time = math_min(frame_time, projectile.remaining)
+    if step_time <= 0.0 {
+        return Projectile2D {
+            x: projectile.x, y: projectile.y,
+            velocity_x: projectile.velocity_x, velocity_y: projectile.velocity_y,
+            radius: projectile.radius, damage: projectile.damage,
+            remaining: 0.0, active: false
+        }
+    }
+
+    let next_x = projectile.x + projectile.velocity_x * step_time +
+    0.5 * acceleration_x * step_time * step_time
+    let next_y = projectile.y + projectile.velocity_y * step_time +
+    0.5 * acceleration_y * step_time * step_time
+    let next_vx = projectile.velocity_x + acceleration_x * step_time
+    let next_vy = projectile.velocity_y + acceleration_y * step_time
+    let next_remaining = projectile.remaining - step_time
+    return Projectile2D {
+        x: next_x, y: next_y,
+        velocity_x: next_vx, velocity_y: next_vy,
+        radius: projectile.radius, damage: projectile.damage,
+        remaining: next_remaining, active: next_remaining > 0.0000001
+    }
+}
+
+fn projectile2d_is_active(projectile: Projectile2D) -> bool {
+    return projectile.active && projectile.remaining > 0.0
+}
+
+fn projectile2d_hits_circle(projectile: Projectile2D,
+target_x: f64, target_y: f64, target_radius: f64) -> bool {
+    if ! projectile2d_is_active(projectile) { return false }
+    return collision2d_circle(projectile.x, projectile.y, projectile.radius,
+    target_x, target_y, target_radius)
+}
+
+fn projectile2d_hits_aabb(projectile: Projectile2D,
+x: f64, y: f64, width: f64, height: f64) -> bool {
+    if ! projectile2d_is_active(projectile) { return false }
+    return collision2d_circle_aabb(projectile.x, projectile.y, projectile.radius,
+    x, y, width, height)
+}
+
+// Returns a copy marked inactive after a collision. Call after applying damage.
+fn projectile2d_consume(projectile: Projectile2D) -> Projectile2D {
+    return Projectile2D {
+        x: projectile.x, y: projectile.y,
+        velocity_x: projectile.velocity_x, velocity_y: projectile.velocity_y,
+        radius: projectile.radius, damage: projectile.damage,
+        remaining: 0.0, active: false
+    }
+}

@@ -1,0 +1,36 @@
+// Convenience API for the built-in 2D entity store.
+//
+// Entities expose a fixed set of transform, velocity, size, tint and texture
+// fields. This is a lightweight runtime ECS facade, not a generic component
+// registry with user-defined component types.
+
+fn ecs2d_create() -> i64 { return ecs_create() }
+fn ecs2d_destroy(entity: i64) { ecs_destroy(entity) }
+fn ecs2d_alive(entity: i64) -> bool { return ecs_alive(entity) }
+
+fn ecs2d_set_position(entity: i64, x: f64, y: f64) {
+    ecs_set_position(entity, x, y)
+}
+
+fn ecs2d_set_velocity(entity: i64, vx: f64, vy: f64) {
+    ecs_set_velocity(entity, vx, vy)
+}
+
+fn ecs2d_set_size(entity: i64, width: f64, height: f64) {
+    ecs_set_size(entity, width, height)
+}
+
+fn ecs2d_set_color(entity: i64, red: f64, green: f64, blue: f64, alpha: f64) {
+    ecs_set_color(entity, red, green, blue, alpha)
+}
+
+fn ecs2d_set_texture(entity: i64, texture: i64) {
+    ecs_set_texture(entity, texture)
+}
+
+fn ecs2d_update(delta_seconds: f64) { ecs_update(delta_seconds) }
+fn ecs2d_draw() { ecs_draw() }
+fn ecs2d_collides(a: i64, b: i64) -> bool { return ecs_collides(a, b) }
+fn ecs2d_x(entity: i64) -> f64 { return ecs_x(entity) }
+fn ecs2d_y(entity: i64) -> f64 { return ecs_y(entity) }
+fn ecs2d_count() -> i64 { return ecs_count() }

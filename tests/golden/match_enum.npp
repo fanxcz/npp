@@ -1,0 +1,12 @@
+enum State {
+    Idle
+    Busy(i64)
+}
+
+fn main() {
+    let s = State::Busy(3)
+    match s {
+        State::Idle => { print("idle") }
+        State::Busy(v) => { print(v) }
+    }
+}

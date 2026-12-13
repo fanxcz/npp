@@ -1,0 +1,224 @@
+// ============================================================================
+// std.assets - fixed assets and depreciation building blocks
+// ============================================================================
+//
+// Honest scope: register assets and compute straight-line or declining-balance
+// depreciation in integer kopeks. This is NOT 1C: no tax depreciation groups,
+// revaluation acts, disposal gains, regulatory forms or document workflow.
+//
+// Portability: integer arithmetic only, no pointer-to-struct field writes,
+// structs passed by value and returned.
+// ============================================================================
+
+import std.money
+
+fn asset_max() -> i64 { return 64 }
+
+struct asset_Asset {
+    id: i64
+    name: string
+    cost: i64
+    residual: i64
+    months: i64
+    elapsed: i64
+}
+
+struct asset_Book {
+    items: [asset_Asset; 64]
+    count: i64
+}
+
+fn asset_empty() -> asset_Asset {
+    return asset_Asset { id: 0, name: "", cost: 0, residual: 0, months: 0, elapsed: 0 }
+}
+
+fn asset_new() -> asset_Book {
+    let blank = asset_empty()
+    return asset_Book {
+        items: [
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
+        ],
+        count: 0
+    }
+}
+
+fn asset_find(book: asset_Book, id: i64) -> i64 {
+    let mut i: i64 = 0
+    while i < book.count {
+        if book.items[i].id == id { return i }
+        i = i + 1
+    }
+    return 0 - 1
+}
+
+fn asset_get(book: asset_Book, id: i64) -> asset_Asset {
+    let pos = asset_find(book, id)
+    if pos < 0 { return asset_empty() }
+    return book.items[pos]
+}
+
+fn asset_add(book: asset_Book, id: i64, name: string, cost: i64, months: i64) -> asset_Book {
+    if !(0 < id) { return book }
+    if !(0 < cost) { return book }
+    if !(0 < months) { return book }
+    if !(book.count < asset_max()) { return book }
+    if string.len(name) < 1 { return book }
+    if !(asset_find(book, id) < 0) { return book }
+    let mut out = book
+    out.items[out.count] = asset_Asset {
+        id: id, name: name, cost: cost, residual: cost, months: months, elapsed: 0
+    }
+    out.count = out.count + 1
+    return out
+}
+
+// Monthly straight-line charge. The last month takes the remainder so the
+// residual reaches exactly zero without a fractional kopek.
+fn asset_straight_line(a: asset_Asset) -> i64 {
+    if !(0 < a.months) { return 0 }
+    if a.residual < 1 { return 0 }
+    let monthly = a.cost / a.months
+    let remaining_months = a.months - a.elapsed
+    if remaining_months < 1 { return 0 }
+    if remaining_months == 1 { return a.residual }
+    if monthly < a.residual { return monthly }
+    return a.residual
+}
+
+// Declining balance: apply `rate_percent` of the current residual each month,
+// with a floor of one kopek while value remains.
+fn asset_declining(a: asset_Asset, rate_percent: i64) -> i64 {
+    if a.residual < 1 { return 0 }
+    if !(0 < rate_percent) { return 0 }
+    let charge = money_percent(a.residual, rate_percent)
+    if charge < 1 { return 1 }
+    if charge < a.residual { return charge }
+    return a.residual
+}
+
+fn asset_depreciate(book: asset_Book, id: i64) -> asset_Book {
+    let pos = asset_find(book, id)
+    if pos < 0 { return book }
+    let mut out = book
+    let a = out.items[pos]
+    let charge = asset_straight_line(a)
+    if charge < 1 { return book }
+    out.items[pos].residual = a.residual - charge
+    out.items[pos].elapsed = a.elapsed + 1
+    return out
+}
+
+fn asset_depreciate_declining(book: asset_Book, id: i64, rate: i64) -> asset_Book {
+    let pos = asset_find(book, id)
+    if pos < 0 { return book }
+    let mut out = book
+    let a = out.items[pos]
+    let charge = asset_declining(a, rate)
+    if charge < 1 { return book }
+    out.items[pos].residual = a.residual - charge
+    out.items[pos].elapsed = a.elapsed + 1
+    return out
+}
+
+fn asset_book_value(book: asset_Book, id: i64) -> i64 {
+    let a = asset_get(book, id)
+    return a.residual
+}
+
+fn asset_total_cost(book: asset_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        total = total + book.items[i].cost
+        i = i + 1
+    }
+    return total
+}
+
+fn asset_total_value(book: asset_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        total = total + book.items[i].residual
+        i = i + 1
+    }
+    return total
+}
+
+fn asset_total_charged(book: asset_Book) -> i64 {
+    return asset_total_cost(book) - asset_total_value(book)
+}
+
+fn asset_count(book: asset_Book) -> i64 {
+    return book.count
+}
+
+fn asset_is_done(a: asset_Asset) -> bool {
+    if a.residual < 1 { return true }
+    return false
+}
+
+fn asset_validate(book: asset_Book) -> bool {
+    if book.count < 0 { return false }
+    if asset_max() < book.count { return false }
+    let mut i: i64 = 0
+    while i < book.count {
+        let a = book.items[i]
+        if !(0 < a.id) { return false }
+        if !(0 < a.cost) { return false }
+        if a.residual < 0 { return false }
+        if a.cost < a.residual { return false }
+        if !(0 < a.months) { return false }
+        let mut j: i64 = 0
+        while j < i {
+            if book.items[j].id == a.id { return false }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn asset_clear(book: asset_Book) -> asset_Book {
+    let mut out = book
+    out.count = 0
+    return out
+}
+
+fn asset_csv_header() -> string {
+    return "id,name,cost,residual,months,elapsed"
+}
+
+fn asset_csv_row(a: asset_Asset) -> string {
+    let mut text: string = str_i64(a.id) + ","
+    text = text + a.name + ","
+    text = text + str_i64(a.cost) + ","
+    text = text + str_i64(a.residual) + ","
+    text = text + str_i64(a.months) + ","
+    text = text + str_i64(a.elapsed)
+    return text
+}
+
+fn asset_csv(book: asset_Book) -> string {
+    let mut text: string = asset_csv_header()
+    let mut i: i64 = 0
+    while i < book.count {
+        text = text + "\n" + asset_csv_row(book.items[i])
+        i = i + 1
+    }
+    return text
+}
+
+fn asset_summary(book: asset_Book) -> string {
+    let mut text: string = "assets " + str_i64(asset_count(book))
+    text = text + " cost " + money_format(asset_total_cost(book))
+    text = text + " value " + money_format(asset_total_value(book))
+    return text
+}

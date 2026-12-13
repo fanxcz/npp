@@ -1,0 +1,39 @@
+// Optional zlib compression for UTF-8 text.
+//
+// Compressed bytes are returned as lowercase hexadecimal because N++ strings
+// are NUL-terminated UTF-8 text and cannot carry arbitrary binary buffers.
+// These runtime calls require the LLVM backend and a compatible system zlib.
+
+fn compress_available() -> bool {
+    return zlib_available()
+}
+
+fn compress_zlib_text(text: string, level: i64) -> string {
+    return zlib_compress_hex(text, level)
+}
+
+fn decompress_zlib_text(encoded_hex: string, max_output_bytes: i64) -> string {
+    return zlib_decompress_hex(encoded_hex, max_output_bytes)
+}
+
+fn decompress_zlib_text_checked(encoded_hex: string, max_output_bytes: i64,
+out: *string) -> bool {
+    return zlib_decompress_hex_checked(encoded_hex, max_output_bytes, out)
+}
+
+fn compress_gzip_available() -> bool {
+    return gzip_available()
+}
+
+fn compress_gzip_text(text: string, level: i64) -> string {
+    return gzip_compress_hex(text, level)
+}
+
+fn decompress_gzip_text(encoded_hex: string, max_output_bytes: i64) -> string {
+    return gzip_decompress_hex(encoded_hex, max_output_bytes)
+}
+
+fn decompress_gzip_text_checked(encoded_hex: string, max_output_bytes: i64,
+out: *string) -> bool {
+    return gzip_decompress_hex_checked(encoded_hex, max_output_bytes, out)
+}

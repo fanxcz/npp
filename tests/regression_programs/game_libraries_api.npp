@@ -1,0 +1,269 @@
+import std.engine2d
+import std.math
+import std.tilemap
+import std.collision2d
+import std.tilemap_render
+import std.animation2d
+import std.sprite2d
+import std.camera2d
+import std.audio2d
+import std.physics2d
+import std.pathfinding2d
+import std.projectile2d
+import std.ecs
+import std.image
+import std.audio
+import std.input
+import std.navigation
+import std.noise
+import std.random
+import std.particles
+
+fn main() {
+    if math_floor(-0.2) != -1 || math_floor(1.9) != 1 {
+        print("N++ game libraries: FAIL floor")
+        return
+    }
+    if math_clamp(9.0, 1.0, 4.0) != 4.0 {
+        print("N++ game libraries: FAIL clamp")
+        return
+    }
+    if math_clamp(2.0, 4.0, 1.0) != 2.0 {
+        print("N++ game libraries: FAIL reversed clamp")
+        return
+    }
+    if animation2d_frame_at(0.0, 4, 10.0, true) != 0 {
+        print("N++ game libraries: FAIL animation start")
+        return
+    }
+    if animation2d_frame_at(0.29, 4, 10.0, true) != 2 {
+        print("N++ game libraries: FAIL animation time")
+        return
+    }
+    if animation2d_frame_at(100.0, 4, 10.0, false) != 3 {
+        print("N++ game libraries: FAIL animation clamp")
+        return
+    }
+    if animation2d_next_frame(3, 4, true) != 0 || animation2d_next_frame(3, 4, false) != 3 {
+        print("N++ game libraries: FAIL animation advance")
+        return
+    }
+
+    let map = tilemap_create(4, 4)
+    if map <= 0 {
+        print("N++ game libraries: FAIL tilemap create")
+        return
+    }
+    tilemap_set(map, 4, 4, 1, 2, 1)
+    if ! tilemap_fill_rect(map, 4, 4, 0, 0, 2, 2, 3) {
+        print("N++ game libraries: FAIL tilemap fill rect")
+        return
+    }
+    if tilemap_count(map, 4, 4, 3) != 4 {
+        print("N++ game libraries: FAIL tilemap count")
+        return
+    }
+    if ! tilemap_fill(map, 4, 4, 2) || tilemap_count(map, 4, 4, 2) != 16 {
+        print("N++ game libraries: FAIL tilemap fill")
+        return
+    }
+    tilemap_set(map, 4, 4, 1, 2, 1)
+    if ! collision2d_aabb(0.0, 0.0, 10.0, 10.0, 5.0, 5.0, 10.0, 10.0) {
+        print("N++ game libraries: FAIL AABB")
+        return
+    }
+    if ! collision2d_circle(0.0, 0.0, 10.0, 15.0, 0.0, 6.0) {
+        print("N++ game libraries: FAIL circle")
+        return
+    }
+    if ! collision2d_point_aabb(5.0, 5.0, 0.0, 0.0, 10.0, 10.0) ||
+    collision2d_point_aabb(11.0, 5.0, 0.0, 0.0, 10.0, 10.0) {
+        print("N++ game libraries: FAIL point AABB")
+        return
+    }
+    if ! collision2d_circle_aabb(5.0, 5.0, 2.0, 0.0, 0.0, 10.0, 10.0) ||
+    collision2d_circle_aabb(13.0, 5.0, 2.0, 0.0, 0.0, 10.0, 10.0) {
+        print("N++ game libraries: FAIL circle AABB")
+        return
+    }
+    if collision2d_aabb_overlap_area(0.0, 0.0, 10.0, 10.0, 10.0, 0.0, 5.0, 5.0) != 0.0 ||
+    collision2d_aabb_overlap_area(0.0, 0.0, 10.0, 10.0, 5.0, 5.0, 10.0, 10.0) != 25.0 {
+        print("N++ game libraries: FAIL overlap area")
+        return
+    }
+    if collision2d_map_overlaps(map, 4, 4, 32.0, 32.0, 64.0, 0.0, 24.0) {
+        print("N++ game libraries: FAIL zero-width map overlap")
+        return
+    }
+    if collision2d_move_x(map, 4, 4, 0.0, 32.0, 64.0, 24.0, 24.0, 12.0) != 32.0 ||
+    collision2d_move_y(map, 4, 4, 0.0, 32.0, 64.0, 24.0, 24.0, 12.0) != 64.0 {
+        print("N++ game libraries: FAIL invalid movement input")
+        return
+    }
+    if ! collision2d_map_overlaps(map, 4, 4, 32.0, 32.0, 64.0, 24.0, 24.0) {
+        print("N++ game libraries: FAIL tile collision")
+        return
+    }
+    if physics2d_on_ground(map, 4, 4, 0.0, 32.0, 64.0, 24.0, 24.0) {
+        print("N++ game libraries: FAIL ground check invalid tile size")
+        return
+    }
+    if physics2d_on_ground(map, 4, 4, 32.0, 32.0, 64.0, 0.0, 24.0) {
+        print("N++ game libraries: FAIL ground check zero-width box")
+        return
+    }
+    if physics2d_on_ground(map, 4, 4, 32.0, 1.0e308, 64.0, 1.0e308, 24.0) {
+        print("N++ game libraries: FAIL ground check overflowing bounds")
+        return
+    }
+
+    if physics2d_jump_velocity(800.0, 64.0) != -320.0 {
+        print("N++ game libraries: FAIL jump velocity")
+        return
+    }
+    if physics2d_apply_friction(50.0, 100.0, 1.0) != 0.0 ||
+    physics2d_apply_friction(-80.0, 20.0, 2.0) != -40.0 {
+        print("N++ game libraries: FAIL friction")
+        return
+    }
+    if physics2d_clamp_vertical(-600.0, 300.0, 500.0) != -300.0 ||
+    physics2d_clamp_vertical(800.0, 300.0, 500.0) != 500.0 {
+        print("N++ game libraries: FAIL vertical clamp")
+        return
+    }
+    if animation2d_progress(1.25, 1.0, true) != 0.25 ||
+    animation2d_progress(2.0, 1.0, false) != 1.0 {
+        print("N++ game libraries: FAIL animation progress")
+        return
+    }
+    let nav = tilemap_create(5, 3)
+    if nav <= 0 {
+        print("N++ game libraries: FAIL path map create")
+        return
+    }
+    let _ = tilemap_fill(nav, 5, 3, 1)
+    tilemap_set(nav, 5, 3, 0, 1, 2)
+    tilemap_set(nav, 5, 3, 1, 1, 2)
+    tilemap_set(nav, 5, 3, 1, 0, 2)
+    tilemap_set(nav, 5, 3, 2, 0, 2)
+    tilemap_set(nav, 5, 3, 3, 0, 2)
+    tilemap_set(nav, 5, 3, 3, 1, 2)
+    tilemap_set(nav, 5, 3, 4, 1, 2)
+    let route = navigation_find_path(nav, 5, 3, 0, 1, 4, 1, 1)
+    if route <= 0 || navigation_path_length(route) != 7 {
+        print("N++ game libraries: FAIL pathfinding route")
+        if route > 0 { navigation_destroy(route) }
+        let _ = tilemap_destroy(nav)
+        return
+    }
+    if navigation_cell_x(route, 5, 0) != 0 ||
+    navigation_cell_y(route, 5, 0) != 1 ||
+    navigation_cell_x(route, 5, 6) != 4 ||
+    navigation_cell_y(route, 5, 6) != 1 {
+        print("N++ game libraries: FAIL pathfinding coordinates")
+        pathfinding2d_destroy(route)
+        let _ = tilemap_destroy(nav)
+        return
+    }
+    pathfinding2d_destroy(route)
+    tilemap_set(nav, 5, 3, 3, 1, 1)
+    if navigation_can_reach(nav, 5, 3, 0, 1, 4, 1, 1) {
+        print("N++ game libraries: FAIL pathfinding blocked corridor")
+        let _ = tilemap_destroy(nav)
+        return
+    }
+    let _ = tilemap_destroy(nav)
+
+    let projectile = projectile2d_create(0.0, 0.0, 100.0, 0.0, 3.0, 7, 1.0)
+    let moved_projectile = projectile2d_step(projectile, 0.05, 0.0, 0.0)
+    if ! projectile2d_is_active(moved_projectile) ||
+    moved_projectile.damage != 7 ||
+    moved_projectile.x < 4.99 || moved_projectile.x > 5.01 ||
+    !projectile2d_hits_circle(moved_projectile, 10.0, 0.0, 2.0) {
+        print("N++ game libraries: FAIL projectile integration")
+        return
+    }
+    let expired_projectile = projectile2d_step(
+    projectile2d_create(0.0, 0.0, 100.0, 0.0, 1.0, 1, 0.02),
+    0.05, 0.0, 0.0)
+    if projectile2d_is_active(expired_projectile) {
+        print("N++ game libraries: FAIL projectile lifetime")
+        return
+    }
+
+
+    // Particle handles are updated and expire without requiring a window.
+    let particle = particles_create(0.0, 0.0, 10.0, 0.0, 1.0, 2.0,
+    1.0, 0.5, 0.25, 1.0)
+    if ! particles_alive(particle) {
+        print("N++ game libraries: FAIL particle create")
+        return
+    }
+    particles_update(0.5)
+    if ! particles_alive(particle) {
+        print("N++ game libraries: FAIL particle update")
+        return
+    }
+    particles_update(0.6)
+    if particles_alive(particle) {
+        print("N++ game libraries: FAIL particle lifetime")
+        return
+    }
+    particles_destroy(particle)
+    particles_clear()
+
+    // The seeded random API is deterministic for each (seed, counter) pair.
+    let seeded_a = rand_seeded_range(1234, 99, 1, 100)
+    let seeded_b = rand_seeded_range(1234, 99, 1, 100)
+    if seeded_a != seeded_b || seeded_a < 1 || seeded_a > 100 {
+        print("N++ game libraries: FAIL seeded random range")
+        return
+    }
+    let seeded_float = rand_seeded_f64(7, 42)
+    if seeded_float < 0.0 || seeded_float >= 1.0 {
+        print("N++ game libraries: FAIL seeded random float")
+        return
+    }
+
+    // Gradient noise is deterministic and normalized for terrain generation.
+    let perlin_a = noise2d_perlin(2.25,-4.75, 77)
+    let perlin_b = noise2d_perlin(2.25,-4.75, 77)
+    let fbm = noise2d_fbm(1.25, 3.5, 17, 4, 1.0, 2.0, 0.5)
+    let value_noise = noise2d_value(-1.5, 2.25, 12)
+    if perlin_a != perlin_b || perlin_a < 0.0 || perlin_a > 1.0 ||
+    fbm < 0.0 || fbm > 1.0 || value_noise < 0.0 || value_noise > 1.0 {
+        print("N++ game libraries: FAIL seeded noise")
+        return
+    }
+
+    // Runtime ECS movement, collision and entity lifetime.
+    let entity_a = ecs2d_create()
+    let entity_b = ecs2d_create()
+    if ! ecs2d_alive(entity_a) || !ecs2d_alive(entity_b) || ecs2d_count() < 2 {
+        print("N++ game libraries: FAIL ECS create")
+        return
+    }
+    ecs2d_set_position(entity_a, 0.0, 0.0)
+    ecs2d_set_velocity(entity_a, 10.0, 4.0)
+    ecs2d_set_size(entity_a, 10.0, 10.0)
+    ecs2d_set_position(entity_b, 5.0, 5.0)
+    ecs2d_set_size(entity_b, 10.0, 10.0)
+    if ! ecs2d_collides(entity_a, entity_b) {
+        print("N++ game libraries: FAIL ECS overlap")
+        return
+    }
+    ecs2d_update(0.5)
+    if ecs2d_x(entity_a) != 5.0 || ecs2d_y(entity_a) != 2.0 {
+        print("N++ game libraries: FAIL ECS movement")
+        return
+    }
+    ecs2d_destroy(entity_b)
+    ecs2d_destroy(entity_a)
+    if ecs2d_alive(entity_a) || ecs2d_alive(entity_b) {
+        print("N++ game libraries: FAIL ECS destroy")
+        return
+    }
+
+    print("N++ game libraries: PASS")
+}
+

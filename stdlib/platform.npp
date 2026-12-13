@@ -1,0 +1,124 @@
+// Cross-platform detection and path helpers.
+//
+// Every function here is plain N++ built on the portable `env` and `os.args_*`
+// builtins plus `fs_exists`. No C++ runtime additions and no Windows-only APIs
+// are required, so a program that imports std.platform keeps working with the
+// native, LLVM, interpreter and VM execution modes on Windows, Linux and macOS.
+//
+// Detection order: explicit environment hints first, then well-known host
+// filesystem markers. `platform_os()` returns "windows", "linux", "macos" or
+// "unknown"; callers should always handle the last value.
+
+import std.fs
+
+fn platform_env_or(name: string, fallback: string) -> string {
+    let value = string.trim(env(name))
+    if string.len(value) == 0 { return fallback }
+    return value
+}
+
+fn platform_os() -> string {
+    let raw = string.lower(string.trim(env("OS")))
+    if string.contains(raw, "windows") { return "windows" }
+    let shell_type = string.lower(string.trim(env("OSTYPE")))
+    if string.contains(shell_type, "darwin") { return "macos" }
+    if string.contains(shell_type, "linux") { return "linux" }
+    if string.len(string.trim(env("APPDATA"))) > 0 { return "windows" }
+    if fs_exists("/System/Library") { return "macos" }
+    if fs_exists("/proc") { return "linux" }
+    return "unknown"
+}
+
+fn platform_is_windows() -> bool { return platform_os() == "windows" }
+fn platform_is_linux() -> bool { return platform_os() == "linux" }
+fn platform_is_macos() -> bool { return platform_os() == "macos" }
+fn platform_is_unix() -> bool {
+    let os = platform_os()
+    return os == "linux" || os == "macos"
+}
+
+fn platform_arch() -> string {
+    let raw = string.lower(string.trim(env("PROCESSOR_ARCHITECTURE")))
+    if string.contains(raw, "arm64") { return "arm64" }
+    if string.contains(raw, "amd64") { return "x86_64" }
+    let mach = string.lower(string.trim(env("MACHTYPE")))
+    if string.contains(mach, "aarch64") || string.contains(mach, "arm64") {
+        return "arm64"
+    }
+    if string.contains(mach, "x86_64") { return "x86_64" }
+    return "unknown"
+}
+
+fn platform_path_sep() -> string {
+    if platform_is_windows() { return string.from_char(92) }
+    return string.from_char(47)
+}
+
+fn platform_newline() -> string {
+    if platform_is_windows() { return string.from_char(13) + string.from_char(10) }
+    return string.from_char(10)
+}
+
+// Joins two path fragments without doubling separators. Both '/' and '\\'
+// are accepted as existing separators on every host.
+fn platform_join(a: string, b: string) -> string {
+    if string.len(a) == 0 { return b }
+    if string.len(b) == 0 { return a }
+    let last = string.byte_at(a, string.len(a) - 1)
+    let first = string.byte_at(b, 0)
+    if last == 47 || last == 92 || first == 47 || first == 92 { return a + b }
+    return a + platform_path_sep() + b
+}
+
+// Returns paths with forward slashes, which SDL and the N++ runtime accept on
+// every supported host. Useful for asset paths authored once in a shared file.
+fn platform_normalize_path(path: string) -> string {
+    let n = string.len(path)
+    let mut out = ""
+    let mut i = 0
+    while i < n {
+        if string.byte_at(path, i) == 92 {
+            out = out + "/"
+        } else {
+            out = out + string.slice(path, i, i + 1)
+        }
+        i = i + 1
+    }
+    return out
+}
+
+fn platform_asset_path(root: string, relative: string) -> string {
+    return platform_join(root, platform_normalize_path(relative))
+}
+
+fn platform_home() -> string {
+    let home = platform_env_or("HOME", "")
+    if string.len(home) > 0 { return home }
+    return platform_env_or("USERPROFILE", "")
+}
+
+// A writable base directory for per-user files. It may be empty on unusual
+// hosts; callers should fall back to a relative path in that case.
+fn platform_data_dir() -> string {
+    if platform_is_windows() { return platform_env_or("APPDATA", "") }
+    let xdg = platform_env_or("XDG_DATA_HOME", "")
+    if string.len(xdg) > 0 { return xdg }
+    let home = platform_home()
+    if string.len(home) == 0 { return "" }
+    return platform_join(home, ".local/share")
+}
+
+// Flat per-application save path. Using a prefix instead of a subdirectory
+// means the caller does not have to create a directory before writing.
+fn platform_save_path(app: string, file: string) -> string {
+    let base = platform_data_dir()
+    if string.len(base) == 0 { return app + "-" + file }
+    return platform_join(base, app + "-" + file)
+}
+
+// Single-file variant for apps that do not need an application prefix.
+fn platform_data_file(file: string) -> string {
+    let base = platform_data_dir()
+    if string.len(base) == 0 { return file }
+    return platform_join(base, file)
+}

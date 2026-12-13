@@ -1,0 +1,10 @@
+// Direct json_* builtin calls are lowered to pure-N++ std.json helpers
+// when the builtin native backend is selected.
+fn main() {
+    let data = "{\"name\":\"N++\",\"items\":[\"first\",\"second\"],\"active\":true}"
+    print(json_valid(data))
+    print(json_get(data, "name"))
+    print(json_type(data, "items"))
+    print(json_array_len(data, "items"))
+    print(json_array_get(data, "items", 1))
+}

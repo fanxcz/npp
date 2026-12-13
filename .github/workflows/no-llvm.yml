@@ -1,0 +1,52 @@
+name: no LLVM toolchain
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native-only:
+    name: compiler without LLVM (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install toolchain (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
+
+      - name: Install Ninja (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ninja -y
+
+      - name: Set up MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=ON
+
+      - name: Configure (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -G Ninja -DNPP_BUILD_TESTS=ON
+
+      - name: Build compiler
+        run: cmake --build build --target npp
+
+      - name: Version and self-test
+        shell: bash
+        run: |
+          ./build/npp --version || ./build/Release/npp.exe --version
+          ./build/npp self-test || ./build/Release/npp.exe self-test
+
+      - name: Native smoke
+        shell: bash
+        run: ctest --test-dir build -C Release --output-on-failure -R npp_native_smoke

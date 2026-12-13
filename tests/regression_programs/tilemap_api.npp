@@ -1,0 +1,89 @@
+import std.tilemap
+import std.collision2d
+import std.math
+
+fn main() {
+    let map = tilemap_create(4, 4)
+    if map <= 0 {
+        print("N++ tilemap: FAIL create")
+        return
+    }
+    defer tilemap_dispose(map)
+
+    if ! tilemap_try_set(map, 4, 4, 1, 2, 1) {
+        print("N++ tilemap: FAIL checked set")
+        return
+    }
+    if tilemap_try_set(map, 4, 4,-1, 2, 1) {
+        print("N++ tilemap: FAIL invalid checked set")
+        return
+    }
+    if tilemap_get(map, 4, 4, 1, 2) != 1 {
+        print("N++ tilemap: FAIL get/set")
+        return
+    }
+    if tilemap_get(map, 4, 4,-1, 2) != 0 {
+        print("N++ tilemap: FAIL out-of-bounds read")
+        return
+    }
+    if ! collision2d_map_overlaps(map, 4, 4, 32.0, 32.0, 64.0, 24.0, 24.0) {
+        print("N++ tilemap: FAIL overlap")
+        return
+    }
+    if collision2d_map_overlaps(map, 4, 4, 32.0, 0.0, 0.0, 20.0, 20.0) {
+        print("N++ tilemap: FAIL empty-cell overlap")
+        return
+    }
+    if collision2d_map_overlaps(map, 4, 4, 32.0,-100000.0, 0.0, 1.0, 100000000.0) {
+        print("N++ tilemap: FAIL out-of-map overlap")
+        return
+    }
+
+    let hit_x = collision2d_move_x(map, 4, 4, 32.0, 0.0, 64.0, 24.0, 24.0, 64.0)
+    if hit_x < 7.8 || hit_x > 8.1 {
+        print("N++ tilemap: FAIL horizontal resolution " + hit_x)
+        return
+    }
+
+    let hit_y = collision2d_move_y(map, 4, 4, 32.0, 32.0, 0.0, 24.0, 24.0, 64.0)
+    if hit_y < 39.8 || hit_y > 40.1 {
+        print("N++ tilemap: FAIL vertical resolution " + hit_y)
+        return
+    }
+
+    let outside = collision2d_move_x(map, 4, 4, 32.0, 64.0, 64.0, 24.0, 24.0, 16.0)
+    if outside < 79.9 || outside > 80.1 {
+        print("N++ tilemap: FAIL empty-space movement " + outside)
+        return
+    }
+    let left_hit = collision2d_move_x(map, 4, 4, 32.0, 80.0, 64.0, 24.0, 24.0,-32.0)
+    if left_hit < 63.9 || left_hit > 64.1 {
+        print("N++ tilemap: FAIL negative horizontal resolution " + left_hit)
+        return
+    }
+    let up_hit = collision2d_move_y(map, 4, 4, 32.0, 32.0, 100.0, 24.0, 24.0,-32.0)
+    if up_hit < 95.9 || up_hit > 96.1 {
+        print("N++ tilemap: FAIL negative vertical resolution " + up_hit)
+        return
+    }
+    if tilemap_create(1000000, 2) != 0 {
+        print("N++ tilemap: FAIL oversized map guard")
+        return
+    }
+    if math_floor(-0.2) != -1 || math_floor(1.9) != 1 {
+        print("N++ tilemap: FAIL floor helper")
+        return
+    }
+
+    let disposable = tilemap_create(1, 1)
+    if disposable <= 0 || !tilemap_destroy(disposable) {
+        print("N++ tilemap: FAIL destroy")
+        return
+    }
+    if tilemap_destroy(disposable) {
+        print("N++ tilemap: FAIL repeated destroy")
+        return
+    }
+
+    print("N++ tilemap: PASS")
+}

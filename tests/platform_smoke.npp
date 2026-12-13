@@ -1,0 +1,48 @@
+// Verifies std.platform helpers on every host that runs the N++ test suite.
+import std.platform
+import std.sys
+
+fn expect(ok: bool, label: string) {
+    if ! ok {
+        print("FAIL: " + label)
+        sys_exit(1)
+    }
+}
+
+fn main() {
+    let os = platform_os()
+    expect(os == "windows" || os == "linux" || os == "macos" || os == "unknown",
+    "platform_os returns a documented value")
+    expect(platform_is_windows() ==(os == "windows"), "windows flag matches os")
+    expect(platform_is_linux() ==(os == "linux"), "linux flag matches os")
+    expect(platform_is_macos() ==(os == "macos"), "macos flag matches os")
+    expect(platform_is_unix() ==(os == "linux" || os == "macos"), "unix flag matches os")
+
+    let arch = platform_arch()
+    expect(arch == "x86_64" || arch == "arm64" || arch == "unknown",
+    "platform_arch returns a documented value")
+
+    let sep = platform_path_sep()
+    let slash = string.from_char(47)
+    let backslash = string.from_char(92)
+    expect(sep == slash || sep == backslash, "path separator is a slash")
+    expect((sep == backslash) == platform_is_windows(), "separator matches host")
+
+    expect(platform_join("", "b") == "b", "join handles empty left side")
+    expect(platform_join("a", "") == "a", "join handles empty right side")
+    expect(platform_join("a", "b") == "a" + sep + "b", "join adds one separator")
+    expect(platform_join("a/", "b") == "a/b", "join keeps existing slash")
+    expect(platform_join("a\\", "b") == "a\\b", "join keeps existing backslash")
+
+    expect(platform_normalize_path("a\\b\\c") == "a/b/c", "normalize converts backslashes")
+    expect(platform_asset_path("assets", "gfx\\hero.png") ==
+    platform_join("assets", "gfx/hero.png"), "asset path is normalized")
+
+    expect(string.len(platform_save_path("smoke", "save.dat")) > 0,
+    "save path is not empty")
+    expect(string.len(platform_newline()) > 0, "newline is not empty")
+    expect(platform_env_or("NPP_PLATFORM_MISSING_VAR", "fallback") == "fallback",
+    "missing environment variables use the fallback")
+
+    print("N++ platform helpers: PASS " + os + " " + arch)
+}

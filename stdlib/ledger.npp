@@ -1,0 +1,410 @@
+// Double-entry journal: the financial reporting foundation of the N++ stdlib.
+// All money is i64 kopeks from std.money; no floating point is used here.
+// This is a small in-memory posting journal, not 1C: no regulatory forms, no
+// tax calendar, no document workflow, no approvals and no persistence.
+// State is passed and returned by value: j = led_post(j, ...) is the mutation
+// pattern. Struct fields are never written through a pointer.
+// Portability: only + - * / == < and ! with < are used, so this module runs in
+// every N++ mode, including the VM.
+import std.money
+
+// One posting line. Each successful led_post creates exactly two entries:
+// one debit line and one credit line at the same period and amount.
+struct led_Entry {
+    period: i64
+    code: i64
+    debit: i64
+    credit: i64
+    amount: i64
+    comment: string
+}
+
+// Fixed-capacity journal. A post writes two lines, so 256 slots hold 128
+// balanced postings. The array has a complete literal initializer because N++
+// fixed arrays do not have a repeat syntax.
+struct led_Journal {
+    items: [led_Entry; 256]
+    count: i64
+}
+
+// Return an empty journal. Every slot is present and explicitly initialized;
+// count is the number of live entries at the front of items.
+fn led_new() -> led_Journal {
+    return led_Journal {
+        items: [
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" }, led_Entry { period: 0, code: 0, debit: 0, credit: 0, amount: 0, comment: "" },
+        ],
+        count: 0,
+    }
+}
+
+// A neutral line used for out-of-range reads and as the base for new lines.
+fn led_empty_entry() -> led_Entry {
+    return led_Entry {
+        period: 0,
+        code: 0,
+        debit: 0,
+        credit: 0,
+        amount: 0,
+        comment: "",
+    }
+}
+
+// Record a balanced pair of lines. The journal is returned unchanged when the
+// amount is not positive, the two accounts are the same, there is no room for
+// a complete pair, or the comment is empty. Comments are required so that a
+// posting always carries a human-readable reason.
+fn led_post(journal: led_Journal, period: i64, debit_code: i64, credit_code: i64, amount: i64, comment: string) -> led_Journal {
+    if !(0 < amount) { return journal }
+    if debit_code == credit_code { return journal }
+    if !(journal.count < 255) { return journal }
+    if comment == "" { return journal }
+
+    let mut j = journal
+
+    let mut debit = led_empty_entry()
+    debit.period = period
+    debit.code = debit_code
+    debit.debit = amount
+    debit.amount = amount
+    debit.comment = comment
+    j.items[j.count] = debit
+    j.count = j.count + 1
+
+    let mut credit = led_empty_entry()
+    credit.period = period
+    credit.code = credit_code
+    credit.credit = amount
+    credit.amount = amount
+    credit.comment = comment
+    j.items[j.count] = credit
+    j.count = j.count + 1
+
+    return j
+}
+
+// Number of live lines in the journal.
+fn led_count(j: led_Journal) -> i64 {
+    return j.count
+}
+
+// Read a live line. Out-of-range reads return a neutral entry instead of
+// depending on backend-specific out-of-bounds behaviour.
+fn led_get(j: led_Journal, index: i64) -> led_Entry {
+    if index < 0 { return led_empty_entry() }
+    if !(index < j.count) { return led_empty_entry() }
+    return j.items[index]
+}
+
+// Sum of the amount field over all live lines. Because a posting writes its
+// amount twice, this equals twice the posted value of all pairs.
+fn led_total(j: led_Journal) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        total = total + j.items[i].amount
+        i = i + 1
+    }
+    return total
+}
+
+// Total debits booked to one account code.
+fn led_debit_sum(j: led_Journal, code: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        if j.items[i].code == code {
+            total = total + j.items[i].debit
+        }
+        i = i + 1
+    }
+    return total
+}
+
+// Total credits booked to one account code.
+fn led_credit_sum(j: led_Journal, code: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        if j.items[i].code == code {
+            total = total + j.items[i].credit
+        }
+        i = i + 1
+    }
+    return total
+}
+
+// Net balance of one account in the debit-minus-credit convention.
+fn led_balance(j: led_Journal, code: i64) -> i64 {
+    let mut balance: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        if j.items[i].code == code {
+            balance = balance + j.items[i].debit
+            balance = balance - j.items[i].credit
+        }
+        i = i + 1
+    }
+    return balance
+}
+
+// Debit and credit turnover of one account in a single pass. Both outputs are
+// written even when the account has no postings; the result is true because
+// the query itself cannot fail.
+fn led_turnover(j: led_Journal, code: i64, out_debit: *i64, out_credit: *i64) -> bool {
+    let mut debit: i64 = 0
+    let mut credit: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        if j.items[i].code == code {
+            debit = debit + j.items[i].debit
+            credit = credit + j.items[i].credit
+        }
+        i = i + 1
+    }
+    *out_debit = debit
+    *out_credit = credit
+    return true
+}
+
+// Every posted pair debits and credits the same amount, so the whole journal
+// is balanced when its debit sum equals its credit sum.
+fn led_is_balanced(j: led_Journal) -> bool {
+    let mut debits: i64 = 0
+    let mut credits: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        debits = debits + j.items[i].debit
+        credits = credits + j.items[i].credit
+        i = i + 1
+    }
+    return debits == credits
+}
+
+// First live index of an account code, or -1 when the account is absent.
+fn led_find(j: led_Journal, code: i64) -> i64 {
+    let mut i: i64 = 0
+    while i < j.count {
+        if j.items[i].code == code { return i }
+        i = i + 1
+    }
+    return 0 - 1
+}
+
+// Posted amount recorded in one period. This sums the amount field of each
+// line, so a pair in that period contributes twice its value.
+fn led_sum_period(j: led_Journal, period: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        if j.items[i].period == period {
+            total = total + j.items[i].amount
+        }
+        i = i + 1
+    }
+    return total
+}
+
+// Return a fresh empty journal. The old value is left untouched because
+// journals are values; assign the result to replace it.
+fn led_clear(j: led_Journal) -> led_Journal {
+    return led_new()
+}
+
+// Check structural invariants: count in range, positive amount, non-negative
+// period and code, a non-empty comment, exactly one side of each line nonzero,
+// line amount equal to that side, and a balanced journal overall.
+fn led_validate(j: led_Journal) -> bool {
+    if j.count < 0 { return false }
+    if !(j.count < 257) { return false }
+
+    let mut debits: i64 = 0
+    let mut credits: i64 = 0
+    let mut i: i64 = 0
+    while i < j.count {
+        let e = j.items[i]
+        if !(0 < e.amount) { return false }
+        if e.period < 0 { return false }
+        if e.code < 0 { return false }
+        if e.comment == "" { return false }
+        if e.debit < 0 { return false }
+        if e.credit < 0 { return false }
+
+        if !(e.debit == 0) {
+            if !(e.credit == 0) { return false }
+        }
+        if !(e.debit + e.credit == e.amount) { return false }
+
+        debits = debits + e.debit
+        credits = credits + e.credit
+        i = i + 1
+    }
+    if !(debits == credits) { return false }
+    return true
+}
+
+// True when the journal has no live lines. An empty journal is balanced and
+// validates cleanly; callers still need at least one post before reporting.
+fn led_is_empty(j: led_Journal) -> bool {
+    if j.count < 1 { return true }
+    return false
+}
+
+// True when no further balanced posting can fit. Two slots are needed for a
+// pair, so the last usable count before a post is 254.
+fn led_is_full(j: led_Journal) -> bool {
+    if !(j.count < 255) { return true }
+    return false
+}
+
+// True when the code appears on at least one live line. This is a presence
+// test only; use led_debit_sum, led_credit_sum or led_turnover for values.
+fn led_has_account(j: led_Journal, code: i64) -> bool {
+    if led_find(j, code) < 0 { return false }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Notes for callers
+// ---------------------------------------------------------------------------
+// A typical posting session:
+//   let mut j = led_new()
+//   j = led_post(j, 202601, 10, 20, 12500, "cash sale")
+//   j = led_post(j, 202601, 20, 10, 300, "refund")
+//   if led_validate(j) { print(led_balance(j, 10)) }
+//
+// Every mutating function returns a NEW journal. Assigning the result back is
+// required; calling led_post and ignoring its result leaves j untouched.
+// Amounts are i64 kopeks, so 12500 means 125 rubles 00 kopeks. Use std.money
+// only at the input and report boundaries, never inside ledger arithmetic.
+//
+// The period field is an integer label supplied by the caller. std.periods can
+// produce "YYYY-MM" labels, but this module intentionally keeps periods as
+// opaque i64 values so that it does not depend on a particular calendar.

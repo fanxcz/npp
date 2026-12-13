@@ -1,0 +1,12 @@
+import std.json
+
+fn main() {
+    let data = "{\"name\":\"N++\",\"items\":[\"first\",\"second\"],\"active\":true,\"n\":42}"
+    print(json_is_valid(data))
+    print(json_field(data, "name"))
+    print(json_value_type(data, "items"))
+    print(json_array_length(data, "items"))
+    print(json_array_item(data, "items", 1))
+    print(json_field(data, "active"))
+    print(json_value_type(data, "n"))
+}

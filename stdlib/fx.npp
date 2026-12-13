@@ -1,0 +1,206 @@
+// ============================================================================
+// std.fx - currency conversion with caller-supplied integer rates
+// ============================================================================
+//
+// Honest scope: this module converts kopeks between currencies using rates in
+// basis points (10000 = 1.0000) supplied by the caller. It does NOT fetch
+// market data, maintain cross rates, or implement an accounting policy for
+// translation differences. It is not part of 1C or any tax reporting stack.
+//
+// Portability: integer-only arithmetic, + - * / == < and !. Structs are passed
+// by value and returned; no pointer-to-struct field writes.
+// ============================================================================
+
+import std.money
+
+fn fx_par() -> i64 { return 10000 }
+fn fx_max() -> i64 { return 32 }
+
+struct fx_Currency {
+    code: string
+    rate: i64
+}
+
+struct fx_Book {
+    items: [fx_Currency; 32]
+    count: i64
+}
+
+fn fx_empty() -> fx_Currency {
+    return fx_Currency { code: "", rate: fx_par() }
+}
+
+fn fx_new() -> fx_Book {
+    let blank = fx_empty()
+    return fx_Book {
+        items: [
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
+        ],
+        count: 0
+    }
+}
+
+fn fx_has(book: fx_Book, code: string) -> bool {
+    let mut i: i64 = 0
+    while i < book.count {
+        if book.items[i].code == code { return true }
+        i = i + 1
+    }
+    return false
+}
+
+fn fx_find(book: fx_Book, code: string) -> i64 {
+    let mut i: i64 = 0
+    while i < book.count {
+        if book.items[i].code == code { return i }
+        i = i + 1
+    }
+    return 0 - 1
+}
+
+fn fx_put(book: fx_Book, code: string, rate: i64) -> fx_Book {
+    if string.len(code) < 1 { return book }
+    if !(0 < rate) { return book }
+    let pos = fx_find(book, code)
+    if !(pos < 0) {
+        let mut updated = book
+        updated.items[pos].rate = rate
+        return updated
+    }
+    if !(book.count < fx_max()) { return book }
+    let mut out = book
+    out.items[out.count] = fx_Currency { code: code, rate: rate }
+    out.count = out.count + 1
+    return out
+}
+
+fn fx_rate(book: fx_Book, code: string) -> i64 {
+    let pos = fx_find(book, code)
+    if pos < 0 { return fx_par() }
+    return book.items[pos].rate
+}
+
+fn fx_get(book: fx_Book, index: i64) -> fx_Currency {
+    if index < 0 { return fx_empty() }
+    if !(index < book.count) { return fx_empty() }
+    return book.items[index]
+}
+
+fn fx_code(book: fx_Book, index: i64) -> string {
+    let c = fx_get(book, index)
+    return c.code
+}
+
+fn fx_count(book: fx_Book) -> i64 {
+    return book.count
+}
+
+// Convert an amount by a basis-point rate with integer half-up rounding.
+// No floating point and no to_i64/to_f64 builtins are used.
+fn fx_convert(amount: i64, rate: i64) -> i64 {
+    let scaled = amount * rate
+    let whole = scaled / fx_par()
+    let rest = scaled - whole * fx_par()
+    if rest < 0 {
+        return whole - 1
+    }
+    if rest < 5000 { return whole }
+    return whole + 1
+}
+
+fn fx_revalue(amount: i64, old_rate: i64, new_rate: i64) -> i64 {
+    return fx_convert(amount, new_rate) - fx_convert(amount, old_rate)
+}
+
+fn fx_is_par(rate: i64) -> bool {
+    if rate == fx_par() { return true }
+    return false
+}
+
+fn fx_valid_code(code: string) -> bool {
+    let n = string.len(code)
+    if n < 1 { return false }
+    if 3 < n { return false }
+    let mut i: i64 = 0
+    while i < n {
+        let byte = string.byte_at(code, i)
+        if byte < 65 { return false }
+        if 90 < byte { return false }
+        i = i + 1
+    }
+    return true
+}
+
+fn fx_validate(book: fx_Book) -> bool {
+    if book.count < 0 { return false }
+    if fx_max() < book.count { return false }
+    let mut i: i64 = 0
+    while i < book.count {
+        let c = book.items[i]
+        if fx_valid_code(c.code) == false { return false }
+        if !(0 < c.rate) { return false }
+        let mut j: i64 = 0
+        while j < i {
+            if book.items[j].code == c.code { return false }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn fx_clear(book: fx_Book) -> fx_Book {
+    let mut out = book
+    out.count = 0
+    return out
+}
+
+fn fx_remove(book: fx_Book, code: string) -> fx_Book {
+    let pos = fx_find(book, code)
+    if pos < 0 { return book }
+    let mut out = book
+    let mut i = pos
+    while i + 1 < out.count {
+        out.items[i] = out.items[i + 1]
+        i = i + 1
+    }
+    out.count = out.count - 1
+    return out
+}
+
+fn fx_sum_rate(book: fx_Book) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < book.count {
+        total = total + book.items[i].rate
+        i = i + 1
+    }
+    return total
+}
+
+fn fx_csv_header() -> string {
+    return "code,rate"
+}
+
+fn fx_csv_row(c: fx_Currency) -> string {
+    return c.code + "," + str_i64(c.rate)
+}
+
+fn fx_csv(book: fx_Book) -> string {
+    let mut text: string = fx_csv_header()
+    let mut i: i64 = 0
+    while i < book.count {
+        text = text + "\n" + fx_csv_row(book.items[i])
+        i = i + 1
+    }
+    return text
+}
+
+fn fx_summary(book: fx_Book) -> string {
+    let mut text: string = "currencies " + str_i64(fx_count(book))
+    text = text + " par " + str_i64(fx_par())
+    return text
+}

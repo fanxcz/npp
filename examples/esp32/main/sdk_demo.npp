@@ -1,0 +1,18 @@
+extern "C" fn npp_hal_ready()
+extern "C" fn npp_hal_delay_ms(milliseconds: u64)
+extern "C" fn npp_hal_nvs_init() -> bool
+extern "C" fn npp_hal_load(key: u64, fallback: u64) -> u64
+extern "C" fn npp_hal_store(key: u64, value: u64) -> bool
+extern "C" fn npp_hal_micros() -> u64
+
+fn run() {
+    npp_hal_ready()
+    let ready: bool = npp_hal_nvs_init()
+    if ready {
+        let boots: u64 = npp_hal_load(0, 0)
+        let saved: bool = npp_hal_store(0, boots + 1)
+    }
+    while true {
+        npp_hal_delay_ms(1000)
+    }
+}

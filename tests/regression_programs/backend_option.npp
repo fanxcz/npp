@@ -1,0 +1,8 @@
+fn main() {
+    let remainder = 17 % 5
+    if remainder == 2 && 9 >= 4 && !(3 > 8) {
+        print("backend option: PASS")
+    } else {
+        print("backend option: FAIL")
+    }
+}

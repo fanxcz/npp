@@ -1,0 +1,62 @@
+# Example modes
+
+`yes` means build and run with matching output. `start` means the program opened and did not crash but waits for input. `build` means compile only. `check` means semantic check only. `no` means unsupported.
+
+| example | x86-64 | LLVM | tree | VM | JIT |
+|---|---|---|---|---|---|
+| arrays | yes | yes | yes | yes | yes |
+| break_continue | yes | yes | yes | yes | yes |
+| control_flow | yes | yes | yes | yes | yes |
+| else_if | yes | yes | yes | yes | yes |
+| enums_match | yes | yes | yes | yes | yes |
+| factorial | yes | yes | yes | yes | yes |
+| float | yes | yes | yes | yes | yes |
+| hello | yes | yes | yes | yes | yes |
+| imports | yes | yes | yes | yes | yes |
+| lists_demo | yes | yes | yes | yes | yes |
+| memory | yes | yes | yes | yes | yes |
+| npp_arena | yes | yes | yes | yes | yes |
+| pointers | yes | yes | yes | yes | yes |
+| structs | yes | yes | yes | yes | yes |
+| sys_demo | yes | yes | yes | yes | yes |
+| text_tools | yes | yes | yes | yes | yes |
+| audio_demo | no | start | start | start | start |
+| fonts_demo | no | start | start | start | start |
+| game2d_platformer | no | start | start | start | start |
+| game2d_starter | no | start | start | start | start |
+| interactive_cli | no | start | start | start | start |
+| native_app | no | start | start | start | start |
+| native_graphics_game | no | start | start | start | start |
+| neon_survivor | no | start | start | start | start |
+| npp_editor | no | start | start | start | start |
+| npp_focus | no | start | start | start | start |
+| npp_paint | no | start | start | start | start |
+| npp_showcase | no | start | start | start | start |
+| task_manager | no | start | start | start | start |
+| terminal_game | no | start | start | start | start |
+| ui_playground | no | start | start | start | start |
+| ultimate_showcase | no | start | start | start | start |
+| vector_lab | no | start | start | start | start |
+| model_demo | no | build | no | no | no |
+| native_3d | no | build | no | no | no |
+| particles_demo | no | build | no | no | no |
+| cheat_engine | check | check | no | no | no |
+| collections_demo | check | check | no | no | no |
+| env_shell_demo | check | check | no | no | no |
+| ffi | check | check | no | no | no |
+| new_features_demo | check | check | no | no | no |
+| terminal_menu | check | check | no | no | no |
+| npp_v1_full_stack | check | check | no | no | no |
+| random_demo | check | check | no | no | no |
+| timer_demo | check | check | no | no | no |
+| utility | check | check | no | no | no |
+| v080_game_framework | check | check | no | no | no |
+| v080_runtime_showcase | check | check | no | no | no |
+| 3d | check | check | no | no | no |
+| app | check | check | no | no | no |
+| cli | check | check | no | no | no |
+| editor | check | check | no | no | no |
+| game | check | check | no | no | no |
+| library | check | check | no | no | no |
+| paint | check | check | no | no | no |
+| server | check | check | no | no | no |

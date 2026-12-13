@@ -1,0 +1,68 @@
+import std.projectile2d
+
+fn near(actual: f64, expected: f64, epsilon: f64) -> bool {
+    return actual >= expected - epsilon && actual <= expected + epsilon
+}
+
+fn main() {
+    let shell = projectile2d_create(0.0, 0.0, 100.0, 0.0, 3.0, 7, 1.0)
+    if ! projectile2d_is_active(shell) || shell.damage != 7 {
+        print("N++ projectile2d: FAIL create")
+        return
+    }
+
+    let moved = projectile2d_step(shell, 0.05, 0.0, 0.0)
+    if ! near(moved.x, 5.0, 0.0001) ||
+    !near(moved.y, 0.0, 0.0001) ||
+    !near(moved.velocity_x, 100.0, 0.0001) ||
+    !near(moved.remaining, 0.95, 0.0001) {
+        print("N++ projectile2d: FAIL linear step")
+        return
+    }
+    if ! projectile2d_hits_circle(moved, 10.0, 0.0, 2.0) {
+        print("N++ projectile2d: FAIL circle hit")
+        return
+    }
+    if projectile2d_hits_circle(moved, 20.0, 0.0, 2.0) {
+        print("N++ projectile2d: FAIL circle miss")
+        return
+    }
+    if ! projectile2d_hits_aabb(moved, 7.0,-1.0, 2.0, 2.0) {
+        print("N++ projectile2d: FAIL AABB hit")
+        return
+    }
+
+    let arc = projectile2d_create(2.0, 3.0, 10.0, 0.0, 1.0, 2, 1.0)
+    let arc_next = projectile2d_step(arc, 0.05, 0.0, 100.0)
+    if ! near(arc_next.x, 2.5, 0.0001) ||
+    !near(arc_next.y, 3.125, 0.0001) ||
+    !near(arc_next.velocity_y, 5.0, 0.0001) {
+        print("N++ projectile2d: FAIL acceleration")
+        return
+    }
+
+    let clamped = projectile2d_step(shell, 1.0, 0.0, 0.0)
+    if ! near(clamped.x, 5.0, 0.0001) {
+        print("N++ projectile2d: FAIL delta clamp")
+        return
+    }
+
+    let short_lived = projectile2d_create(0.0, 0.0, 100.0, 0.0, 1.0, 1, 0.02)
+    let expired = projectile2d_step(short_lived, 0.05, 0.0, 0.0)
+    if projectile2d_is_active(expired) || !near(expired.x, 2.0, 0.0001) {
+        print("N++ projectile2d: FAIL lifetime")
+        return
+    }
+    if projectile2d_is_active(projectile2d_consume(moved)) {
+        print("N++ projectile2d: FAIL consume")
+        return
+    }
+    if projectile2d_is_active(projectile2d_create(0.0, 0.0, 1.0, 1.0,-1.0, 1, 1.0)) ||
+    projectile2d_is_active(projectile2d_create(0.0, 0.0, 1.0, 1.0, 1.0, 0, 1.0)) ||
+    projectile2d_is_active(projectile2d_create(0.0, 0.0, 1.0, 1.0, 1.0, 1, 0.0)) {
+        print("N++ projectile2d: FAIL invalid create")
+        return
+    }
+
+    print("N++ projectile2d: PASS")
+}

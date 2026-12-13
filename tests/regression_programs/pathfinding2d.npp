@@ -1,0 +1,79 @@
+import std.tilemap
+import std.pathfinding2d
+
+fn main() {
+    let map = tilemap_create(5, 3)
+    if map <= 0 {
+        print("N++ pathfinding2d: FAIL map allocation")
+        return
+    }
+    let _ = tilemap_fill(map, 5, 3, 1)
+
+    // One deterministic corridor with a single bend.
+    tilemap_set(map, 5, 3, 0, 1, 2)
+    tilemap_set(map, 5, 3, 1, 1, 2)
+    tilemap_set(map, 5, 3, 1, 0, 2)
+    tilemap_set(map, 5, 3, 2, 0, 2)
+    tilemap_set(map, 5, 3, 3, 0, 2)
+    tilemap_set(map, 5, 3, 3, 1, 2)
+    tilemap_set(map, 5, 3, 4, 1, 2)
+
+    let route = pathfinding2d_find(map, 5, 3, 0, 1, 4, 1, 1)
+    if route <= 0 {
+        print("N++ pathfinding2d: FAIL route not found")
+        let _ = tilemap_destroy(map)
+        return
+    }
+    if pathfinding2d_length(route) != 7 {
+        print("N++ pathfinding2d: FAIL route length")
+        pathfinding2d_destroy(route)
+        let _ = tilemap_destroy(map)
+        return
+    }
+    if pathfinding2d_cell_x(route, 5, 0) != 0 ||
+    pathfinding2d_cell_y(route, 5, 0) != 1 ||
+    pathfinding2d_cell_x(route, 5, 6) != 4 ||
+    pathfinding2d_cell_y(route, 5, 6) != 1 {
+        print("N++ pathfinding2d: FAIL endpoints")
+        pathfinding2d_destroy(route)
+        let _ = tilemap_destroy(map)
+        return
+    }
+    if pathfinding2d_cell_x(route, 5,-1) != -1 ||
+    pathfinding2d_cell_y(route, 5, 7) != -1 ||
+    pathfinding2d_cell_x(route, 0, 0) != -1 {
+        print("N++ pathfinding2d: FAIL bounds")
+        pathfinding2d_destroy(route)
+        let _ = tilemap_destroy(map)
+        return
+    }
+    pathfinding2d_destroy(route)
+
+    if ! pathfinding2d_can_reach(map, 5, 3, 0, 1, 4, 1, 1) {
+        print("N++ pathfinding2d: FAIL reachability")
+        let _ = tilemap_destroy(map)
+        return
+    }
+    tilemap_set(map, 5, 3, 3, 1, 1)
+    if pathfinding2d_can_reach(map, 5, 3, 0, 1, 4, 1, 1) {
+        print("N++ pathfinding2d: FAIL blocked route")
+        let _ = tilemap_destroy(map)
+        return
+    }
+    if pathfinding2d_find(map, 5, 3,-1, 1, 4, 1, 1) != 0 ||
+    pathfinding2d_find(map, 5, 3, 0, 1, 4, 1, 2) != 0 {
+        print("N++ pathfinding2d: FAIL invalid endpoints")
+        let _ = tilemap_destroy(map)
+        return
+    }
+    let same = pathfinding2d_find(map, 5, 3, 2, 0, 2, 0, 1)
+    if same <= 0 || pathfinding2d_length(same) != 1 {
+        print("N++ pathfinding2d: FAIL same-cell route")
+        if same > 0 { pathfinding2d_destroy(same) }
+        let _ = tilemap_destroy(map)
+        return
+    }
+    pathfinding2d_destroy(same)
+    let _ = tilemap_destroy(map)
+    print("N++ pathfinding2d: PASS")
+}

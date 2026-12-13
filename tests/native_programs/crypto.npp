@@ -1,0 +1,6 @@
+import std.crypto
+
+fn main() {
+    print(hash_sha256("abc"))
+    print(hash_sha256(""))
+}

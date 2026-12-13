@@ -1,0 +1,31 @@
+// Game logic for the raylib host. The host registers these extern functions:
+//   input_right() -> i64   1 while the right arrow is held
+//   input_left()  -> i64   1 while the left arrow is held
+//   log(text)     -> i64   writes to the host console
+//
+// N++ scripts have no global variables, so the host owns player_x and score.
+// The script only decides the direction change for the current frame.
+
+extern "C" fn input_right() -> i64
+extern "C" fn input_left() -> i64
+extern "C" fn log(text: string) -> i64
+
+fn init() -> i64 {
+    log("raylib script loaded")
+    return 0
+}
+
+fn update(direction: i64) -> i64 {
+    let mut dx: i64 = direction
+    if dx == 0 {
+        if input_right() == 1 { dx = 1 }
+    }
+    if dx == 0 {
+        if input_left() == 1 { dx = 0 - 1 }
+    }
+    return dx
+}
+
+fn main() {
+    log("raylib script loaded")
+}

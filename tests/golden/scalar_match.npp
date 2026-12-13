@@ -1,0 +1,22 @@
+fn classify(value: i64) -> i64 {
+    match value {
+        1 => { return 10 }
+        2 => { return 20 }
+        _ => { return 0 }
+    }
+}
+
+fn flag(value: bool) -> i64 {
+    match value {
+        true => { return 1 }
+        false => { return 0 }
+    }
+}
+
+fn main() {
+    print(classify(1))
+    print(classify(2))
+    print(classify(9))
+    print(flag(true))
+    print(flag(false))
+}

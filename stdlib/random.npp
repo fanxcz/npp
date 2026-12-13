@@ -1,0 +1,51 @@
+// Random number helpers on top of the runtime random_i64 builtin.
+// rand_range is inclusive on both ends; rand_f64 returns [0.0, 1.0).
+
+fn rand_range(min: i64, max: i64) -> i64 { return random_i64(min, max) }
+
+fn rand_int(max: i64) -> i64 { return random_i64(0, max) }
+
+fn rand_f64() -> f64 {
+    return to_f64(random_i64(0, 1000000)) / 1000000.0
+}
+
+fn rand_bool() -> bool { return random_i64(0, 1) == 1 }
+
+fn rand_chance(percent: i64) -> bool { return random_i64(1, 100) <= percent }
+
+// Deterministic stateless PRNG helpers. For the same seed and counter these
+// functions always return the same result. This generator is for repeatable
+// gameplay and tests, not cryptographic or adversarial use.
+fn rand_seeded_hash(seed: i64, counter: i64) -> i64 {
+    let a = seed & 65535
+    let b = counter & 65535
+    let mut value =(a * 374761393 + b * 668265263 +
+    1442695041) & 2147483647
+    value =(value ^(value >> 13)) & 2147483647
+    value =(value * 1274126177 + 1013904223) & 2147483647
+    return(value ^(value >> 16)) & 2147483647
+}
+
+fn rand_seeded_f64(seed: i64, counter: i64) -> f64 {
+    return to_f64(rand_seeded_hash(seed, counter)) / 2147483648.0
+}
+
+fn rand_seeded_bool(seed: i64, counter: i64) -> bool {
+    return(rand_seeded_hash(seed, counter) & 1) == 1
+}
+
+// Inclusive range. The requested span must fit in a positive i64; modulo
+// reduction has a small bias for spans that do not divide 2^31.
+fn rand_seeded_range(seed: i64, counter: i64,
+minimum: i64, maximum: i64) -> i64 {
+    let mut low = minimum
+    let mut high = maximum
+    if low > high {
+        let swap = low
+        low = high
+        high = swap
+    }
+    let span = high - low + 1
+    if span <= 0 { return low }
+    return low + rand_seeded_hash(seed, counter) % span
+}

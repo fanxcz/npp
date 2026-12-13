@@ -1,0 +1,67 @@
+import std.compress
+import std.test
+
+fn main() {
+    if ! compress_available() {
+        print("zlib unavailable: skipped")
+        return
+    }
+
+    let mut source = ""
+    let phrase = "N++ zlib text compression checks UTF-8 and safe output limits. "
+    let mut i = 0
+    while i < 80 {
+        source += phrase
+        i += 1
+    }
+    source += " Привет — N++."
+
+    let compressed = compress_zlib_text(source, 6)
+    if string.len(compressed) == 0 {
+        print("zlib tests: FAIL compression output empty")
+        exit(1)
+    }
+
+    let mut decoded = ""
+    if ! decompress_zlib_text_checked(compressed, 1024 * 1024,&decoded) {
+        print("zlib tests: FAIL checked decompression")
+        exit(1)
+    }
+    if ! test_assert_string(decoded, source, "zlib roundtrip UTF-8 text") {
+        exit(1)
+    }
+
+    if ! test_assert_false(decompress_zlib_text_checked(compressed, 8,&decoded),
+    "zlib max output bound") {
+        exit(1)
+    }
+    if ! test_assert_false(decompress_zlib_text_checked("not-hex", 1024,&decoded),
+    "zlib malformed hex") {
+        exit(1)
+    }
+    if ! test_assert_string(decompress_zlib_text("not-a-zlib-stream", 1024), "",
+    "zlib unchecked failure fallback") {
+        exit(1)
+    }
+
+
+    if compress_gzip_available() {
+        let gzip_data = compress_gzip_text(source, 6)
+        if string.len(gzip_data) == 0 {
+            print("gzip tests: FAIL compression output empty")
+            exit(1)
+        }
+        let mut gzip_decoded = ""
+        if ! decompress_gzip_text_checked(gzip_data, 1024 * 1024,&gzip_decoded) ||
+        gzip_decoded != source {
+            print("gzip tests: FAIL roundtrip")
+            exit(1)
+        }
+        if ! test_assert_false(decompress_gzip_text_checked(gzip_data, 8,&gzip_decoded),
+        "gzip max output bound") {
+            exit(1)
+        }
+    }
+
+    print("zlib tests: PASS")
+}

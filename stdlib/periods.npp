@@ -1,0 +1,281 @@
+// ============================================================================
+// std.periods - fiscal periods and closing-order building blocks
+// ============================================================================
+//
+// Honest scope: this module models calendar months as fiscal periods and
+// provides a bounded list with ordering helpers. It is NOT a replacement for
+// 1C or an accounting package: there is no posting, no tax or regulatory
+// reporting, no ledger, no audit trail and no actual closing procedure here.
+// It only supplies the small, predictable pieces you would build on.
+//
+// Portability: all arithmetic is integer-only. The VM understands + - * / ==
+// < on integers, so this file never uses > >= <= != && or ||. "a >= b" is
+// written "!(a < b)" and conjunctions use nested if statements. Structs are
+// passed by value and returned; no pointer-to-struct member access and no
+// compound assignment on struct fields are used.
+// ============================================================================
+
+import std.money
+
+// ---------------------------------------------------------------------------
+// Limits
+// ---------------------------------------------------------------------------
+// Four years of monthly periods fit exactly: 4 * 12 = 48.
+// N++ modules cannot declare top-level constants, so limits are accessors.
+fn per_max() -> i64 { return 48 }
+fn per_min_year() -> i64 { return 1 }
+fn per_max_year() -> i64 { return 9999 }
+
+// A fiscal period: a year, a month in 1..12, and a cached "YYYY-MM" label.
+struct Period {
+    year: i64
+    month: i64
+    label: string
+}
+
+// A bounded period list. `count` is the number of live entries; the rest of
+// `items` are blank placeholders created by per_new.
+struct PeriodList {
+    items: [Period; 48]
+    count: i64
+}
+
+// ---------------------------------------------------------------------------
+// Construction and formatting
+// ---------------------------------------------------------------------------
+
+// Build an empty period list with a complete array literal.
+fn per_new() -> PeriodList {
+    let blank = Period { year: 0, month: 0, label: "" }
+    let items: [Period; 48] = [
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank
+    ]
+    return PeriodList { items: items, count: 0 }
+}
+
+// Canonical label "YYYY-MM" with a zero-padded month. The year is printed as
+//-is so labels stay sortable lexicographically for positive years.
+fn per_label(p: Period) -> string {
+    let mut tail = str_i64(p.month)
+    if p.month < 10 { tail = "0" + tail }
+    return str_i64(p.year) + "-" + tail
+}
+
+// Create a period and fill in its cached label. Callers should prefer this
+// over building a Period literal by hand.
+fn per_make(year: i64, month: i64) -> Period {
+    let stub = Period { year: year, month: month, label: "" }
+    let label: string = per_label(stub)
+    return Period { year: year, month: month, label: label }
+}
+
+// January of a given year, the natural starting point of a fiscal year.
+fn per_year_start(year: i64) -> Period {
+    return per_make(year, 1)
+}
+
+// A period is valid when the year is in range and the month is 1..12.
+fn per_valid(p: Period) -> bool {
+    if p.year < per_min_year() { return false }
+    if per_max_year() < p.year { return false }
+    if p.month < 1 { return false }
+    if 12 < p.month { return false }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Navigation
+// ---------------------------------------------------------------------------
+
+// The month following p, rolling over into the next year after December.
+fn per_next(p: Period) -> Period {
+    let mut year = p.year
+    let mut month = p.month + 1
+    if 12 < month {
+        month = 1
+        year = year + 1
+    }
+    return per_make(year, month)
+}
+
+// The month preceding p, borrowing from the previous year in January.
+fn per_prev(p: Period) -> Period {
+    let mut year = p.year
+    let mut month = p.month - 1
+    if month < 1 {
+        month = 12
+        year = year - 1
+    }
+    return per_make(year, month)
+}
+
+// Quarter of the month: 1 for Jan-Mar, 2 for Apr-Jun, and so on.
+fn per_quarter(p: Period) -> i64 {
+    if p.month < 4 { return 1 }
+    if p.month < 7 { return 2 }
+    if p.month < 10 { return 3 }
+    return 4
+}
+
+// ---------------------------------------------------------------------------
+// Ordering
+// ---------------------------------------------------------------------------
+
+// Lexicographic (year, month) comparison. The cache label is not consulted.
+fn per_is_before(a: Period, b: Period) -> bool {
+    if a.year < b.year { return true }
+    if b.year < a.year { return false }
+    if a.month < b.month { return true }
+    return false
+}
+
+// The reverse relation, expressed without > by swapping the arguments.
+fn per_is_after(a: Period, b: Period) -> bool {
+    return per_is_before(b, a)
+}
+
+// True when two periods denote the same year and month.
+fn per_same(a: Period, b: Period) -> bool {
+    if a.year == b.year {
+        if a.month == b.month { return true }
+    }
+    return false
+}
+
+// ---------------------------------------------------------------------------
+// List operations (pass by value, return the modified list)
+// ---------------------------------------------------------------------------
+
+// Locate a (year, month) pair. Returns its index, or -1 when absent.
+fn per_find(list: PeriodList, year: i64, month: i64) -> i64 {
+    let mut i: i64 = 0
+    while i < list.count {
+        let p = list.items[i]
+        if p.year == year {
+            if p.month == month { return i }
+        }
+        i = i + 1
+    }
+    return 0 - 1
+}
+
+// Index of the entry immediately before `index`, or -1 for the first entry
+// or an out-of-range index.
+fn per_index_before(list: PeriodList, index: i64) -> i64 {
+    if index < 1 { return 0 - 1 }
+    if !(index < list.count) { return 0 - 1 }
+    return index - 1
+}
+
+// Append a period. Unchanged input is returned when the list is full, the
+// period is invalid, or the same (year, month) is already present.
+fn per_add(list: PeriodList, year: i64, month: i64) -> PeriodList {
+    if !(list.count < per_max()) { return list }
+    let p = per_make(year, month)
+    if per_valid(p) == false { return list }
+    let pos = per_find(list, year, month)
+    if !(pos < 0) { return list }
+    let mut out = list
+    out.items[list.count] = p
+    out.count = out.count + 1
+    return out
+}
+
+// Number of live periods in the list.
+fn per_count(list: PeriodList) -> i64 {
+    return list.count
+}
+
+// Safe read of a live entry. Out-of-range indices yield a blank period.
+fn per_get(list: PeriodList, index: i64) -> Period {
+    if index < 0 { return Period { year: 0, month: 0, label: "" } }
+    if !(index < list.count) { return Period { year: 0, month: 0, label: "" } }
+    return list.items[index]
+}
+
+// Sort the live entries with a straight insertion sort. The list is copied,
+// so the caller's original binding is unchanged until it is assigned back.
+fn per_sort(list: PeriodList) -> PeriodList {
+    let mut out = list
+    let mut i: i64 = 1
+    while i < out.count {
+        let key = out.items[i]
+        let mut j = i - 1
+        while !(j < 0) {
+            let cur = out.items[j]
+            let moving = per_is_before(key, cur)
+            if moving {
+                out.items[j + 1] = cur
+                j = j - 1
+            }
+            if !(moving) { j = 0 - 1 }
+        }
+        out.items[j + 1] = key
+        i = i + 1
+    }
+    return out
+}
+
+// Remove every period while keeping the allocated storage.
+fn per_clear(list: PeriodList) -> PeriodList {
+    let mut out = list
+    out.count = 0
+    return out
+}
+
+// True when the list has no live periods.
+fn per_is_empty(list: PeriodList) -> bool {
+    if list.count < 1 { return true }
+    return false
+}
+
+// True when the list cannot accept another period.
+fn per_is_full(list: PeriodList) -> bool {
+    if list.count < per_max() { return false }
+    return true
+}
+
+// Count the periods that fall in one calendar year.
+fn per_count_year(list: PeriodList, year: i64) -> i64 {
+    let mut total: i64 = 0
+    let mut i: i64 = 0
+    while i < list.count {
+        if list.items[i].year == year { total = total + 1 }
+        i = i + 1
+    }
+    return total
+}
+
+// First live period in the list, or a blank period when it is empty.
+fn per_first(list: PeriodList) -> Period {
+    if per_is_empty(list) { return Period { year: 0, month: 0, label: "" } }
+    return list.items[0]
+}
+
+// Last live period in the list, or a blank period when it is empty.
+fn per_last(list: PeriodList) -> Period {
+    if per_is_empty(list) { return Period { year: 0, month: 0, label: "" } }
+    return list.items[list.count - 1]
+}
+
+// ---------------------------------------------------------------------------
+// Notes for callers
+// ---------------------------------------------------------------------------
+// A typical closing-order session:
+//   let list = per_new()
+//   list = per_add(list, 2026, 3)
+//   list = per_add(list, 2026, 1)
+//   list = per_sort(list)
+//   let p = per_get(list, 0)
+//
+// Every mutating function returns a NEW PeriodList. Assign the result back;
+// ignoring it leaves the original list untouched. per_max() is deliberately
+// small so the whole list is a value type that runs on the VM as well as on
+// the LLVM backend.

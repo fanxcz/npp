@@ -1,0 +1,13 @@
+fn main() {
+    let mut values: [i64; 4] = [1, 2, 3, 4]
+    if true {
+        let mut view: mut[]i64 = mut values[0..3]
+        view[0] = 9
+        view[2] = view[2] + 10
+        print(view[0])
+        print(view[1])
+        print(view[2])
+        print(len(view))
+    }
+    print(values[3])
+}

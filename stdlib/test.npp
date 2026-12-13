@@ -1,0 +1,33 @@
+// Lightweight assertion helpers for executable N++ test programs.
+// Each assertion returns true on success and prints one failure line otherwise.
+
+fn test_assert(condition: bool, label: string) -> bool {
+    if condition { return true }
+    print("[FAIL] " + label)
+    return false
+}
+
+fn test_assert_true(actual: bool, label: string) -> bool {
+    if actual { return true }
+    print("[FAIL] " + label + ": expected true")
+    return false
+}
+
+fn test_assert_false(actual: bool, label: string) -> bool {
+    if ! actual { return true }
+    print("[FAIL] " + label + ": expected false")
+    return false
+}
+
+fn test_assert_i64(actual: i64, expected: i64, label: string) -> bool {
+    if actual == expected { return true }
+    print("[FAIL] " + label + ": expected " + str_i64(expected) +
+    ", got " + str_i64(actual))
+    return false
+}
+
+fn test_assert_string(actual: string, expected: string, label: string) -> bool {
+    if actual == expected { return true }
+    print("[FAIL] " + label + ": string values differ")
+    return false
+}

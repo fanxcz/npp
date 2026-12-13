@@ -1,0 +1,10 @@
+// Negative test: T cannot be inferred when no argument carries the type.
+fn uninferable < T >() -> i64 {
+    return 0
+}
+
+fn main() -> i64 {
+    let value = uninferable()
+    print(value)
+    return 0
+}

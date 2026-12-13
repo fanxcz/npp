@@ -1,0 +1,80 @@
+// Command-line argument helpers built on the cross-platform OS argument API.
+
+fn cli_args_count() -> i64 { return os.args_count() }
+
+fn cli_arg(index: i64, fallback: string) -> string {
+    if index < 0 || index >= os.args_count() { return fallback }
+    return os.args_get(index)
+}
+
+fn cli_has_flag(flag: string) -> bool {
+    let count = os.args_count()
+    let mut i = 0
+    while i < count {
+        if os.args_get(i) == flag { return true }
+        i += 1
+    }
+    return false
+}
+
+// Reads both --name value and --name=value forms.
+fn cli_get_option(name: string, fallback: string) -> string {
+    let count = os.args_count()
+    let prefix = name + "="
+    let prefix_len = string.len(prefix)
+    let mut i = 0
+    while i < count {
+        let arg = os.args_get(i)
+        if arg == name {
+            if i + 1 < count { return os.args_get(i + 1) }
+            return fallback
+        }
+        if string.len(arg) >= prefix_len &&
+        string.slice(arg, 0, prefix_len) == prefix {
+            return string.slice(arg, prefix_len, string.len(arg))
+        }
+        i += 1
+    }
+    return fallback
+}
+
+fn cli_parse_i64(value: string, fallback: i64) -> i64 {
+    let n = string.len(value)
+    if n == 0 { return fallback }
+    let mut i = 0
+    let mut sign = 1
+    if string.byte_at(value, 0) == 45 {
+        sign = -1
+        i = 1
+    } else if string.byte_at(value, 0) == 43 {
+        i = 1
+    }
+    if i >= n { return fallback }
+    let mut number = 0
+    while i < n {
+        let c = string.byte_at(value, i)
+        if c < 48 || c > 57 { return fallback }
+        let digit = c - 48
+        if number > 922337203685477580 ||
+        (number == 922337203685477580 && digit > 7) {
+            return fallback
+        }
+        number = number * 10 + digit
+        i += 1
+    }
+    return number * sign
+}
+
+fn cli_get_int_option(name: string, fallback: i64) -> i64 {
+    let value = cli_get_option(name, "")
+    if value == "" { return fallback }
+    return cli_parse_i64(value, fallback)
+}
+
+fn cli_print_usage(program: string, usage: string) {
+    print("Usage: " + program + " " + usage)
+}
+
+fn cli_print_error(message: string) {
+    print("error: " + message)
+}

@@ -1,0 +1,29 @@
+// Audio and music wrappers over the optional SDL audio runtime.
+import std.math
+
+fn audio_load_sound(path: string) -> i64 { return gfx_sound_load(path) }
+fn audio_unload_sound(sound: i64) { gfx_sound_unload(sound) }
+fn audio_play_sound(sound: i64, looped: bool) { gfx_sound_play(sound, looped) }
+fn audio_stop_sound() { gfx_sound_stop() }
+
+fn audio_set_volume(volume: f64) {
+    gfx_sound_volume(math_clamp(volume, 0.0, 1.0))
+}
+
+fn audio_is_playing() -> bool { return gfx_sound_playing() }
+fn audio_available() -> bool { return gfx_audio_available() != 0 }
+fn audio_error() -> string { return gfx_audio_error() }
+
+fn audio_play_tone(frequency: f64, duration_ms: i64, volume: f64) {
+    gfx_sound_tone(frequency, duration_ms, math_clamp(volume, 0.0, 1.0))
+}
+
+fn audio_load_music(path: string) -> i64 { return gfx_music_load(path) }
+fn audio_play_music(track: i64, looped: bool) -> bool {
+    return gfx_music_play(track, looped)
+}
+fn audio_stop_music() { gfx_music_stop() }
+
+fn audio_set_music_volume(volume: f64) {
+    gfx_music_volume(math_clamp(volume, 0.0, 1.0))
+}

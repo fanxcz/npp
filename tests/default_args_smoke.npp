@@ -1,0 +1,23 @@
+// Regression test for trailing default parameter values.
+fn greet(name: string, suffix: string = "!") -> string {
+    return "Hi " + name + suffix
+}
+
+fn add(a: i64, b: i64 = 5, c: i64 = 10) -> i64 {
+    return a + b + c
+}
+
+fn label(prefix: string, value: i64, unit: string = "px") -> string {
+    return prefix + str_i64(value) + unit
+}
+
+fn main() {
+    if greet("N++") != "Hi N++!" { return }
+    if greet("N++", "?") != "Hi N++?" { return }
+    if add(1) != 16 { return }
+    if add(1, 2) != 13 { return }
+    if add(1, 2, 3) != 6 { return }
+    if label("w=", 42) != "w=42px" { return }
+    if label("w=", 42, "%") != "w=42%" { return }
+    print("N++ default arguments: PASS")
+}

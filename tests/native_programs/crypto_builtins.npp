@@ -1,0 +1,4 @@
+// Direct sha256 builtin calls are lowered to the pure-N++ std.crypto helper.
+fn main() {
+    print(sha256("abc"))
+}

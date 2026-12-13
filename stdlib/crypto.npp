@@ -1,0 +1,349 @@
+// Pure N++ SHA-256 implementation.
+//
+// Uses only integer and string builtins available on both code generators, so
+// `import std.crypto` works without the LLVM runtime helper. All values are
+// kept as i64 and explicitly masked to 32 bits after every operation.
+
+fn crypto_mask(x: i64) -> i64 { return x & 4294967295 }
+
+fn crypto_rotr(x: i64, n: i64) -> i64 {
+    return((x >> n) |(x <<(32 - n))) & 4294967295
+}
+
+fn crypto_shr(x: i64, n: i64) -> i64 {
+    return(x >> n) & 4294967295
+}
+
+fn crypto_s0(x: i64) -> i64 {
+    return crypto_rotr(x, 7) ^ crypto_rotr(x, 18) ^ crypto_shr(x, 3)
+}
+
+fn crypto_s1(x: i64) -> i64 {
+    return crypto_rotr(x, 17) ^ crypto_rotr(x, 19) ^ crypto_shr(x, 10)
+}
+
+fn crypto_capital_s0(x: i64) -> i64 {
+    return crypto_rotr(x, 2) ^ crypto_rotr(x, 13) ^ crypto_rotr(x, 22)
+}
+
+fn crypto_capital_s1(x: i64) -> i64 {
+    return crypto_rotr(x, 6) ^ crypto_rotr(x, 11) ^ crypto_rotr(x, 25)
+}
+
+fn crypto_ch(x: i64, y: i64, z: i64) -> i64 {
+    return(x & y) ^((4294967295 ^ x) & z)
+}
+
+fn crypto_maj(x: i64, y: i64, z: i64) -> i64 {
+    return(x & y) ^(x & z) ^(y & z)
+}
+
+fn crypto_byte(text: string, length: i64, index: i64) -> i64 {
+    if index < length { return string.byte_at(text, index) }
+    if index == length { return 128 }
+    return 0
+}
+
+fn crypto_word(text: string, length: i64, index: i64) -> i64 {
+    let b0 = crypto_byte(text, length, index)
+    let b1 = crypto_byte(text, length, index + 1)
+    let b2 = crypto_byte(text, length, index + 2)
+    let b3 = crypto_byte(text, length, index + 3)
+    return((b0 << 24) |(b1 << 16) |(b2 << 8) | b3) & 4294967295
+}
+
+fn crypto_hex_digit(value: i64) -> string {
+    if value == 0 { return "0" }
+    if value == 1 { return "1" }
+    if value == 2 { return "2" }
+    if value == 3 { return "3" }
+    if value == 4 { return "4" }
+    if value == 5 { return "5" }
+    if value == 6 { return "6" }
+    if value == 7 { return "7" }
+    if value == 8 { return "8" }
+    if value == 9 { return "9" }
+    if value == 10 { return "a" }
+    if value == 11 { return "b" }
+    if value == 12 { return "c" }
+    if value == 13 { return "d" }
+    if value == 14 { return "e" }
+    return "f"
+}
+
+fn crypto_hex_word(value: i64) -> string {
+    let mut out = ""
+    let mut shift = 28
+    while shift >= 0 {
+        out += crypto_hex_digit((value >> shift) & 15)
+        shift -= 4
+    }
+    return out
+}
+
+fn crypto_sha256(text: string) -> string {
+    let k: [i64; 64] = [
+    1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993,
+    2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987,
+    1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774,
+    264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986,
+    2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711,
+    113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291,
+    1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411,
+    3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344,
+    430227734, 506948616, 659060556, 883997877, 958139571, 1322822218,
+    1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424,
+    2428436474, 2756734187, 3204031479, 3329325298]
+    let mut h0 = 1779033703
+    let mut h1 = 3144134277
+    let mut h2 = 1013904242
+    let mut h3 = 2773480762
+    let mut h4 = 1359893119
+    let mut h5 = 2600822924
+    let mut h6 = 528734635
+    let mut h7 = 1541459225
+
+    let length = string.len(text)
+    let bitLength = length * 8
+    let padded =((length + 9 + 63) / 64) * 64
+    let chunks = padded / 64
+    let mut w: [i64; 64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    let mut chunk = 0
+    while chunk < chunks {
+        let mut j = 0
+        while j < 16 {
+            if chunk == chunks - 1 && j == 14 {
+                w[j] =(bitLength >> 32) & 4294967295
+            } else if chunk == chunks - 1 && j == 15 {
+                w[j] = bitLength & 4294967295
+            } else {
+                w[j] = crypto_word(text, length, chunk * 64 + j * 4)
+            }
+            j += 1
+        }
+        j = 16
+        while j < 64 {
+            w[j] = crypto_mask(crypto_mask(w[j - 16]) + crypto_s0(w[j - 15]) +
+            crypto_mask(w[j - 7]) + crypto_s1(w[j - 2]))
+            j += 1
+        }
+
+        let mut a = h0
+        let mut b = h1
+        let mut c = h2
+        let mut d = h3
+        let mut e = h4
+        let mut f = h5
+        let mut g = h6
+        let mut h = h7
+        let mut round = 0
+        while round < 64 {
+            let t1 = crypto_mask(h + crypto_capital_s1(e) + crypto_ch(e, f, g) +
+            k[round] + w[round])
+            let t2 = crypto_mask(crypto_capital_s0(a) + crypto_maj(a, b, c))
+            h = g
+            g = f
+            f = e
+            e = crypto_mask(d + t1)
+            d = c
+            c = b
+            b = a
+            a = crypto_mask(t1 + t2)
+            round += 1
+        }
+        h0 = crypto_mask(h0 + a)
+        h1 = crypto_mask(h1 + b)
+        h2 = crypto_mask(h2 + c)
+        h3 = crypto_mask(h3 + d)
+        h4 = crypto_mask(h4 + e)
+        h5 = crypto_mask(h5 + f)
+        h6 = crypto_mask(h6 + g)
+        h7 = crypto_mask(h7 + h)
+        chunk += 1
+    }
+
+    return crypto_hex_word(h0) + crypto_hex_word(h1) + crypto_hex_word(h2) +
+    crypto_hex_word(h3) + crypto_hex_word(h4) + crypto_hex_word(h5) +
+    crypto_hex_word(h6) + crypto_hex_word(h7)
+}
+
+
+// Hexadecimal byte-stream helpers let HMAC process all byte values, including
+// zero bytes, without placing binary data inside N++'s NUL-terminated strings.
+fn crypto_parse_hex_digit(value: i64) -> i64 {
+    if value >= 48 && value <= 57 { return value - 48 }
+    if value >= 97 && value <= 102 { return value - 87 }
+    if value >= 65 && value <= 70 { return value - 55 }
+    return-1
+}
+
+fn crypto_hex_byte_at(hex_text: string, byte_index: i64) -> i64 {
+    let high = crypto_parse_hex_digit(string.byte_at(hex_text, byte_index * 2))
+    let low = crypto_parse_hex_digit(string.byte_at(hex_text, byte_index * 2 + 1))
+    if high < 0 || low < 0 { return-1 }
+    return(high << 4) | low
+}
+
+fn crypto_hex_word_at(hex_text: string, length: i64, index: i64) -> i64 {
+    let mut x0 = 0
+    let mut x1 = 0
+    let mut x2 = 0
+    let mut x3 = 0
+    if index < length { x0 = crypto_hex_byte_at(hex_text, index) }
+    else if index == length { x0 = 128 }
+    if index + 1 < length { x1 = crypto_hex_byte_at(hex_text, index + 1) }
+    else if index + 1 == length { x1 = 128 }
+    if index + 2 < length { x2 = crypto_hex_byte_at(hex_text, index + 2) }
+    else if index + 2 == length { x2 = 128 }
+    if index + 3 < length { x3 = crypto_hex_byte_at(hex_text, index + 3) }
+    else if index + 3 == length { x3 = 128 }
+    return((x0 << 24) |(x1 << 16) |(x2 << 8) | x3) & 4294967295
+}
+
+fn crypto_hex_encode_byte(value: i64) -> string {
+    return crypto_hex_digit((value >> 4) & 15) +
+    crypto_hex_digit(value & 15)
+}
+
+fn crypto_hex_encode(text: string) -> string {
+    let mut out = ""
+    let mut i = 0
+    while i < string.len(text) {
+        out += crypto_hex_encode_byte(string.byte_at(text, i))
+        i += 1
+    }
+    return out
+}
+
+fn crypto_sha256_hex_bytes(hex_text: string) -> string {
+    let k: [i64; 64] = [
+    1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993,
+    2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987,
+    1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774,
+    264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986,
+    2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711,
+    113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291,
+    1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411,
+    3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344,
+    430227734, 506948616, 659060556, 883997877, 958139571, 1322822218,
+    1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424,
+    2428436474, 2756734187, 3204031479, 3329325298]
+    let mut h0 = 1779033703
+    let mut h1 = 3144134277
+    let mut h2 = 1013904242
+    let mut h3 = 2773480762
+    let mut h4 = 1359893119
+    let mut h5 = 2600822924
+    let mut h6 = 528734635
+    let mut h7 = 1541459225
+
+    let hex_length = string.len(hex_text)
+    if hex_length % 2 != 0 { return "" }
+    let length = hex_length / 2
+    let bitLength = length * 8
+    let padded =((length + 9 + 63) / 64) * 64
+    let chunks = padded / 64
+    let mut w: [i64; 64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    let mut chunk = 0
+    while chunk < chunks {
+        let mut j = 0
+        while j < 16 {
+            if chunk == chunks - 1 && j == 14 {
+                w[j] =(bitLength >> 32) & 4294967295
+            } else if chunk == chunks - 1 && j == 15 {
+                w[j] = bitLength & 4294967295
+            } else {
+                w[j] = crypto_hex_word_at(hex_text, length, chunk * 64 + j * 4)
+            }
+            j += 1
+        }
+        j = 16
+        while j < 64 {
+            w[j] = crypto_mask(crypto_mask(w[j - 16]) + crypto_s0(w[j - 15]) +
+            crypto_mask(w[j - 7]) + crypto_s1(w[j - 2]))
+            j += 1
+        }
+
+        let mut a = h0
+        let mut b = h1
+        let mut c = h2
+        let mut d = h3
+        let mut e = h4
+        let mut f = h5
+        let mut g = h6
+        let mut h = h7
+        let mut round = 0
+        while round < 64 {
+            let t1 = crypto_mask(h + crypto_capital_s1(e) + crypto_ch(e, f, g) +
+            k[round] + w[round])
+            let t2 = crypto_mask(crypto_capital_s0(a) + crypto_maj(a, b, c))
+            h = g
+            g = f
+            f = e
+            e = crypto_mask(d + t1)
+            d = c
+            c = b
+            b = a
+            a = crypto_mask(t1 + t2)
+            round += 1
+        }
+        h0 = crypto_mask(h0 + a)
+        h1 = crypto_mask(h1 + b)
+        h2 = crypto_mask(h2 + c)
+        h3 = crypto_mask(h3 + d)
+        h4 = crypto_mask(h4 + e)
+        h5 = crypto_mask(h5 + f)
+        h6 = crypto_mask(h6 + g)
+        h7 = crypto_mask(h7 + h)
+        chunk += 1
+    }
+
+    return crypto_hex_word(h0) + crypto_hex_word(h1) + crypto_hex_word(h2) +
+    crypto_hex_word(h3) + crypto_hex_word(h4) + crypto_hex_word(h5) +
+    crypto_hex_word(h6) + crypto_hex_word(h7)
+}
+
+
+// RFC 2104 HMAC-SHA-256. Input and key are UTF-8 strings; bytes are converted
+// to hexadecimal internally so the implementation can safely represent
+// zero-valued and high-bit padding bytes.
+fn crypto_hmac_sha256(key: string, message: string) -> string {
+    let mut key_hex = ""
+    if string.len(key) > 64 {
+        key_hex = crypto_sha256(key)
+    } else {
+        key_hex = crypto_hex_encode(key)
+    }
+    while string.len(key_hex) < 128 {
+        key_hex += "00"
+    }
+
+    let mut inner_pad = ""
+    let mut outer_pad = ""
+    let mut i = 0
+    while i < 64 {
+        let key_byte = crypto_hex_byte_at(key_hex, i)
+        inner_pad += crypto_hex_encode_byte(key_byte ^ 54)
+        outer_pad += crypto_hex_encode_byte(key_byte ^ 92)
+        i += 1
+    }
+
+    let inner_digest = crypto_sha256_hex_bytes(inner_pad + crypto_hex_encode(message))
+    return crypto_sha256_hex_bytes(outer_pad + inner_digest)
+}
+
+fn hmac_sha256(key: string, message: string) -> string {
+    return crypto_hmac_sha256(key, message)
+}
+
+fn hash_sha256(text: string) -> string {
+    return crypto_sha256(text)
+}

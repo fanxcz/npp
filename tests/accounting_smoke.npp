@@ -1,0 +1,46 @@
+import std.money
+import std.accounts
+import std.periods
+import std.ledger
+import std.statements
+import std.vat
+import std.assets
+import std.fx
+
+fn main() {
+    print(money_format(123456))
+
+    let mut chart = acc_chart_new()
+    chart = acc_add(chart, "50", "Cash", acc_kind_asset())
+    chart = acc_add(chart, "90", "Sales", acc_kind_revenue())
+    print(str_i64(acc_count(chart)))
+    print(acc_name(chart, "90"))
+
+    let p = per_make(2026, 1)
+    print(per_label(p))
+
+    let mut j = led_new()
+    j = led_post(j, 1, 50, 90, 10000, "sale")
+    print(str_i64(led_count(j)))
+    print(str_bool(led_is_balanced(j)))
+
+    let t = stmt_trial(j, chart)
+    print(str_i64(stmt_count(t)))
+    print(stmt_format_row(stmt_get(t, 0)))
+    print(str_i64(stmt_net_profit(j, chart)))
+
+    let mut vb = vat_new()
+    vb = vat_output(vb, 100000, vat_rate_20(), 1)
+    vb = vat_input(vb, 40000, vat_rate_20(), 1)
+    print(money_format(vat_due(vb)))
+
+    let mut ab = asset_new()
+    ab = asset_add(ab, 1, "Laptop", 120000, 12)
+    ab = asset_depreciate(ab, 1)
+    print(money_format(asset_book_value(ab, 1)))
+
+    let mut fb = fx_new()
+    fb = fx_put(fb, "USD", 9250)
+    print(money_format(fx_convert(10000, fx_rate(fb, "USD"))))
+    print(fx_csv_row(fx_get(fb, 0)))
+}

@@ -1,0 +1,18 @@
+[package]
+name = "npp-jit"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+cranelift = "0.138"
+cranelift-codegen = "0.138"
+cranelift-frontend = "0.138"
+cranelift-jit = "0.138"
+cranelift-module = "0.138"
+
+[profile.release]
+opt-level = 2
+lto = true

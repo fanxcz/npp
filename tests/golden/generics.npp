@@ -1,0 +1,8 @@
+fn identity < T >(value: T) -> T {
+    return value
+}
+
+fn main() {
+    print(identity(7))
+    print(identity("npp"))
+}

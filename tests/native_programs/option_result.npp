@@ -1,0 +1,17 @@
+import std.option
+import std.result
+
+fn main() {
+    let some = option_some(42)
+    print(option_is_some(some))
+    print(option_unwrap(some))
+    print(option_unwrap_or(option_none(), 7))
+
+    let ok = result_ok(9)
+    print(result_is_ok(ok))
+    print(result_unwrap(ok))
+
+    let err = result_err("bad")
+    print(result_is_ok(err))
+    print(result_unwrap_or(err, 11))
+}

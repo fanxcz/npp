@@ -1,0 +1,15 @@
+// Console logging helpers. File sinks and configurable global filters are
+// intentionally not exposed until the runtime provides append-safe file I/O.
+
+fn log_format(level: string, message: string) -> string {
+    return "[" + level + "] " + message
+}
+
+fn log_write(level: string, message: string) {
+    print(log_format(level, message))
+}
+
+fn log_debug(message: string) { log_write("DEBUG", message) }
+fn log_info(message: string) { log_write("INFO", message) }
+fn log_warn(message: string) { log_write("WARN", message) }
+fn log_error(message: string) { log_write("ERROR", message) }

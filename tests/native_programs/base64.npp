@@ -1,0 +1,21 @@
+import std.base64
+import std.test
+
+fn main() {
+    let mut ok = true
+    let encoded = base64_encode("hello")
+    if ! test_assert_string(encoded, "aGVsbG8=", "Base64 RFC 4648 example") { ok = false }
+    if ! test_assert_string(base64_decode(encoded), "hello", "Base64 ASCII roundtrip") { ok = false }
+    if ! test_assert_string(base64_decode(base64_encode("Привет")), "Привет", "Base64 UTF-8 roundtrip") { ok = false }
+    if ! test_assert_true(base64_valid(""), "Base64 empty text") { ok = false }
+    if ! test_assert_true(base64_valid("Zg=="), "Base64 valid one-byte padding") { ok = false }
+    if ! test_assert_true(base64_valid("Zm8="), "Base64 valid two-byte padding") { ok = false }
+    if ! test_assert_false(base64_valid("Zg="), "Base64 rejects invalid length") { ok = false }
+    if ! test_assert_false(base64_valid("Zh=="), "Base64 rejects noncanonical padding bits") { ok = false }
+    if ! test_assert_false(base64_valid("Zg==AAAA"), "Base64 rejects data after padding") { ok = false }
+    if ! test_assert_false(base64_valid("wyg="), "Base64 rejects invalid UTF-8") { ok = false }
+    if ! test_assert_false(base64_valid("AA=="), "Base64 rejects embedded NUL") { ok = false }
+    if ! test_assert_string(base64_decode("!@#$"), "", "Base64 invalid decode fallback") { ok = false }
+    if ok { print("Base64 tests: PASS") }
+    else { print("Base64 tests: FAIL") }
+}

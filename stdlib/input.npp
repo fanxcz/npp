@@ -1,0 +1,20 @@
+// Keyboard, mouse and window-event helpers for the SDL graphics runtime.
+
+fn input_poll() { gfx_poll() }
+
+fn input_key_down(key: string) -> bool { return gfx_key_down(key) }
+fn input_key_pressed(key: string) -> bool { return gfx_key_pressed(key) }
+
+fn input_mouse_x() -> f64 { return gfx_mouse_x() }
+fn input_mouse_y() -> f64 { return gfx_mouse_y() }
+fn input_mouse_down(button: i64) -> bool { return gfx_mouse_down(button) }
+fn input_mouse_clicked(button: i64) -> bool { return gfx_mouse_clicked(button) }
+
+fn input_event_type() -> i64 { return gfx_event_type() }
+fn input_event_key() -> i64 { return gfx_event_key() }
+fn input_event_mouse_button() -> i64 { return gfx_event_mouse_button() }
+fn input_event_x() -> i64 { return gfx_event_x() }
+fn input_event_y() -> i64 { return gfx_event_y() }
+fn input_event_is(name: string) -> bool { return gfx_event_is(name) }
+
+fn input_cursor_visible(visible: bool) { gfx_cursor_visible(visible) }

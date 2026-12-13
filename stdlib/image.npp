@@ -1,0 +1,32 @@
+// Texture loading and drawing helpers from the optional SDL/OpenGL runtime.
+
+fn image_load(path: string) -> i64 { return gfx_texture_load(path) }
+fn image_unload(texture: i64) { gfx_texture_unload(texture) }
+
+fn image_width(texture: i64) -> i64 {
+    return gfx_texture_width(texture)
+}
+
+fn image_height(texture: i64) -> i64 {
+    return gfx_texture_height(texture)
+}
+
+fn image_ready(texture: i64) -> bool {
+    return image_width(texture) > 0 && image_height(texture) > 0
+}
+
+fn image_draw(texture: i64, x: f64, y: f64, width: f64, height: f64) {
+    gfx_texture_draw(texture, x, y, width, height, 1.0, 1.0, 1.0, 1.0)
+}
+
+fn image_draw_tinted(texture: i64, x: f64, y: f64, width: f64, height: f64,
+red: f64, green: f64, blue: f64, alpha: f64) {
+    gfx_texture_draw(texture, x, y, width, height, red, green, blue, alpha)
+}
+
+// nearest=true selects nearest-neighbour filtering (useful for pixel art).
+fn image_set_nearest_filter(texture: i64, nearest: bool) {
+    gfx_texture_filter(texture, nearest)
+}
+
+fn image_loader_backend() -> string { return gfx_image_type() }

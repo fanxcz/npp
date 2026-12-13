@@ -1,0 +1,9 @@
+fn set_value(out: *i64, value: i64) {
+    *out = value
+}
+
+fn main() {
+    let mut x = 0
+    set_value(&x, 42)
+    print(x)
+}

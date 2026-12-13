@@ -1,0 +1,5 @@
+fn main() {
+    print(1e15)
+    print(0.1 + 0.2)
+    print(1.5)
+}

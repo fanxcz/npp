@@ -1,0 +1,38 @@
+import std.crypto
+import std.test
+
+fn main() {
+    let mut ok = true
+    let rfc_key = string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11) +
+    string.from_char(11) + string.from_char(11)
+
+    if ! test_assert_string(hmac_sha256(rfc_key, "Hi There"),
+    "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+    "HMAC-SHA-256 RFC 4231 test case 1") { ok = false }
+
+    if ! test_assert_string(hmac_sha256("key",
+    "The quick brown fox jumps over the lazy dog"),
+    "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8",
+    "HMAC-SHA-256 short key") { ok = false }
+
+    if ! test_assert_string(hmac_sha256("",
+    ""),
+    "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad",
+    "HMAC-SHA-256 empty key and message") { ok = false }
+
+    let long_key = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    if ! test_assert_string(hmac_sha256(long_key, "long key test"),
+    "1f4cc38fff61af1504bbcf24bd1d5debb4a14c96ed6ec43f2198e567e4e52f24",
+    "HMAC-SHA-256 key longer than block size") { ok = false }
+
+    if ok { print("HMAC-SHA-256 tests: PASS") }
+    else { print("HMAC-SHA-256 tests: FAIL") }
+}
