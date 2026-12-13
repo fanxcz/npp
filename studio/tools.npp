@@ -61,10 +61,25 @@ fn studio_status(action: string, code: i64) -> string {
     return action + ": failed (" + str_i64(code) + "). See terminal."
 }
 
+fn studio_python() -> string {
+    let path = env("NPP_STUDIO_PYTHON")
+    if path != "" {
+        return studio_argument(path)
+    }
+    if platform_is_windows() {
+        return "python"
+    }
+    return "python3"
+}
+
+fn studio_esptool() -> string {
+    return studio_python() + " -m esptool"
+}
+
 fn studio_scan() -> string {
-    let output = process_capture("arduino-cli board list")
+    let output = process_capture(studio_python() + " -m serial.tools.list_ports -q")
     if output == "" {
-        return "No listing. Install Arduino CLI or check the terminal."
+        return "No ports found. Check USB or install pyserial."
     }
     return output
 }
@@ -74,19 +89,66 @@ fn studio_idf_command(chip: string, source: string) -> string {
     let project = platform_join(root, "examples/esp32")
     let build = platform_join(project, "build-studio-" + chip)
     let absolute_source = source
-    return "idf.py -C " + studio_argument(project) + " -B " + studio_argument(build) + " " + studio_argument("-DIDF_TARGET=" + chip) + " " + studio_argument("-DNPP_SOURCE=" + absolute_source)
+    let idf_path = env("IDF_PATH")
+    if idf_path == "" {
+        return ""
+    }
+    let idf = platform_join(idf_path, "tools/idf.py")
+    return studio_python() + " " + studio_argument(idf) + " -C " + studio_argument(project) + " -B " + studio_argument(build) + " " + studio_argument("-DIDF_TARGET=" + chip) + " " + studio_argument("-DNPP_SOURCE=" + absolute_source)
 }
 
 fn studio_firmware_build(chip: string, source: string) -> i64 {
-    if !studio_supported_chip(chip) {
+    if !studio_supported_chip(chip) || env("IDF_PATH") == "" {
         return 2
     }
     return process_run(studio_idf_command(chip, source) + " build")
 }
 
 fn studio_firmware_flash(chip: string, source: string, port: string) -> i64 {
-    if !studio_supported_chip(chip) || !studio_port_valid(port) {
+    if !studio_supported_chip(chip) || !studio_port_valid(port) || env("IDF_PATH") == "" {
         return 2
     }
     return process_run(studio_idf_command(chip, source) + " -p " + studio_argument(port) + " flash")
+}
+
+fn studio_single_port(listing: string) -> string {
+    let mut found = ""
+    for i in 0..string.split_count(listing, "\n") {
+        let line = string.trim(string.split_at(listing, "\n", i))
+        if studio_port_valid(line) {
+            if found != "" {
+                return ""
+            }
+            found = line
+        }
+    }
+    return found
+}
+
+fn studio_probe_chip(output: string) -> string {
+    let value = string.lower(output)
+    if string.contains(value, "esp32-s3") {
+        return "esp32s3"
+    }
+    if string.contains(value, "esp32-s2") {
+        return "esp32s2"
+    }
+    if string.contains(value, "esp32-c3") {
+        return "esp32c3"
+    }
+    if string.contains(value, "esp32-c6") {
+        return "esp32c6"
+    }
+    // Avoid mistaking an unsupported ESP32-C5/H2/P4 for classic ESP32.
+    if string.contains(value, "chip type:") && string.contains(value, "esp32 (") {
+        return "esp32"
+    }
+    return ""
+}
+
+fn studio_probe(port: string) -> string {
+    if !studio_port_valid(port) {
+        return ""
+    }
+    return process_capture(studio_esptool() + " --port " + studio_argument(port) + " flash-id")
 }

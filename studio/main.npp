@@ -35,7 +35,7 @@ fn studio_code_line(font: i64, x: f64, y: f64, text: string) {
 }
 
 fn main() {
-    if !gfx_init(1280, 800, "N++ Studio 0.1") {
+    if !gfx_init(1280, 800, "N++ Studio 0.2") {
         print("Studio graphics unavailable: " + gfx_error())
         sys_exit(1)
     }
@@ -54,6 +54,9 @@ fn main() {
     let mut notice = "Open or edit a source file. Compiler output appears in the terminal."
     let mut devices = "Click Scan USB to list available ports."
     let mut confirm_flash = ""
+    let mut confirmed_port = ""
+    let mut confirmed_chip = ""
+    let mut last_scan = time_now_ms()
     let mut running = true
     let mut frame = 0
     while running && !gfx_should_close() {
@@ -63,7 +66,7 @@ fn main() {
         gfx_rect(0.0, 0.0, 1280.0, 60.0, 0.10, 0.14, 0.20, 1.0)
         gfx_rect(0.0, 60.0, 300.0, 702.0, 0.08, 0.11, 0.16, 1.0)
         gfx_rect(300.0, 60.0, 980.0, 560.0, 0.045, 0.06, 0.09, 1.0)
-        studio_label(22.0, 18.0, "N++ STUDIO / 0.1")
+        studio_label(22.0, 18.0, "N++ STUDIO / 0.2")
         if studio_button(300.0, 13.0, 90.0, "Open") {
             if source != saved {
                 notice = "Save your changes or Undo before opening another file."
@@ -103,7 +106,7 @@ fn main() {
                 notice = "Save As failed."
             }
         }
-        if studio_button(594.0, 13.0, 90.0, "Undo") {
+        if studio_button(594.0, 13.0, 90.0, "Undo") || (gfx_key_down("CTRL") && gfx_key_pressed("Z")) {
             let previous = source
             source = undo
             undo = previous
@@ -161,12 +164,29 @@ fn main() {
         studio_label(18.0, 238.0, "EMBEDDED / ESP32")
         chip = ui2d_text_field(ui2d_rect(18.0, 266.0, 264.0, 36.0), chip, "Target chip", 24)
         port = ui2d_text_field(ui2d_rect(18.0, 312.0, 264.0, 36.0), port, "COM3 or /dev/ttyUSB0", 160)
-        if studio_button(18.0, 358.0, 130.0, "Scan USB") {
+        if studio_button(18.0, 358.0, 130.0, "Scan USB") || (port == "" && time_elapsed_ms(last_scan) > 5000 && env("NPP_STUDIO_SMOKE") != "1") {
+            last_scan = time_now_ms()
             devices = studio_scan()
+            let detected = studio_single_port(devices)
+            if detected != "" {
+                port = detected
+                notice = "One serial port detected. Click Probe to identify chip."
+            }
         }
         if studio_button(156.0, 358.0, 126.0, "Probe") {
             if studio_port_valid(port) {
-                devices = process_capture("esptool --port " + studio_argument(port) + " flash-id")
+                devices = studio_probe(port)
+                let detected_chip = studio_probe_chip(devices)
+                if detected_chip != "" {
+                    chip = detected_chip
+                    confirmed_port = port
+                    confirmed_chip = chip
+                    notice = "Detected " + chip + " on " + port
+                } else {
+                    confirmed_port = ""
+                    confirmed_chip = ""
+                }
+                print(devices)
                 if devices == "" {
                     devices = "Probe unavailable. See terminal; enter ROM bootloader if needed."
                 }
@@ -184,22 +204,30 @@ fn main() {
         studio_label(18.0, 451.0, "FLASH MAY OVERWRITE DATA")
         confirm_flash = ui2d_text_field(ui2d_rect(18.0, 478.0, 264.0, 34.0), confirm_flash, "Type FLASH", 16)
         if studio_button(18.0, 522.0, 264.0, "Flash ESP firmware") {
-            if confirm_flash == "FLASH" && source == saved && path == opened_path && studio_supported_chip(chip) && studio_port_valid(port) {
+            if confirm_flash == "FLASH" && source == saved && path == opened_path && studio_supported_chip(chip) && studio_port_valid(port) && confirmed_port == port && confirmed_chip == chip {
                 let code = studio_firmware_build(chip, path)
-                if code == 0 {
+                if code == 0 && studio_probe_chip(studio_probe(port)) == chip {
                     notice = studio_status("ESP flash", studio_firmware_flash(chip, path, port))
                 } else {
-                    notice = studio_status("ESP build; not flashed", code)
+                    notice = "Build or chip verification failed; not flashed."
                 }
                 confirm_flash = ""
             } else {
-                notice = "Save, select chip/port, back up device, then type FLASH."
+                notice = "Save, Probe chip/port, back up device, then type FLASH."
             }
         }
         studio_label(18.0, 575.0, "Targets: ESP32 / S2 / S3")
         studio_label(18.0, 598.0, "C3 / C6 (experimental)")
-        studio_label(18.0, 630.0, "Requires ESP-IDF shell")
-        studio_label(18.0, 653.0, "and Arduino CLI / esptool")
+        if studio_button(18.0, 621.0, 264.0, "Serial monitor") {
+            if studio_port_valid(port) {
+                notice = "Monitor in terminal; Ctrl+] exits."
+                let code = process_run(studio_python() + " -m serial.tools.miniterm " + studio_argument(port) + " 115200")
+                notice = studio_status("Serial monitor", code)
+            } else {
+                notice = "Select a serial port first."
+            }
+        }
+        studio_label(18.0, 665.0, "ESP-IDF + esptool / pyserial")
 
         let count = studio_line_count(source)
         if selected >= count {
@@ -263,6 +291,20 @@ fn main() {
             source = studio_delete_line(source, selected)
         }
         studio_label(610.0, 715.0, "Line " + str_i64(selected + 1) + " / " + str_i64(studio_line_count(source)))
+        if studio_button(1080.0, 704.0, 174.0, "New document") {
+            if source == saved {
+                source = ""
+                saved = ""
+                undo = ""
+                path = platform_join(studio_root(), "studio/untitled.npp")
+                opened_path = ""
+                selected = 0
+                top = 0
+                notice = "New document. Choose a filename and Save As."
+            } else {
+                notice = "Save your changes first."
+            }
+        }
 
         gfx_rect(0.0, 762.0, 1280.0, 38.0, 0.10, 0.16, 0.23, 1.0)
         studio_label(18.0, 772.0, notice)

@@ -1,5 +1,6 @@
 import "document.npp"
 import std.sys
+import "tools.npp"
 
 fn require(condition: bool) {
     if !condition {
@@ -16,5 +17,9 @@ fn main() {
     require(studio_insert_line(source, 0) == "alpha\n\nbeta\ngamma\n")
     require(studio_delete_line(source, 1) == "alpha\ngamma\n")
     require(studio_find(source, "alpha", 1) == 0)
-    print("Studio document tests passed")
+    require(studio_probe_chip("Chip type: ESP32-S3 (QFN56)") == "esp32s3")
+    require(studio_probe_chip("Chip type: ESP32-C6") == "esp32c6")
+    require(studio_probe_chip("Chip type: ESP32-H2") == "")
+    require(studio_argument("a b") == "\"a b\"")
+    print("Studio document and device tests passed")
 }

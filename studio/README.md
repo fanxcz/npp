@@ -1,4 +1,4 @@
-# N++ Studio 0.1 (development)
+# N++ Studio 0.2 (development)
 
 A source editor and ESP32 development front end written in N++ itself.
 The compiler's existing native SDL runtime provides graphics and input;
@@ -21,15 +21,18 @@ It does not auto-save on exit.
 ## Embedded mode
 
 Open the ESP-IDF 5.5 environment shell before launching Studio. Install
-Arduino CLI for USB port listing and esptool for chip inspection. For a
+pyserial and esptool using SETUP-TOOLS.bat (Windows) or python3 -m pip
+install 'esptool>=5,<6' pyserial. Arduino is not required for this IDE. For a
 firmware source use an absolute path, e.g. examples/esp32/main/blink.npp
 resolved inside your checkout. The default editor example is a desktop app.
 The embedded build invokes the N++ C emitter through the existing SDK
 CMake project. Select a supported chip explicitly; USB-UART adapters cannot
-reliably identify the actual controller until probed in ROM mode. Scan USB
-lists ports, Probe runs esptool flash-id on a selected port.
+reliably identify the actual controller until probed in ROM mode. Scan USB lists ports and automatically fills a unique port; an empty selection
+is refreshed periodically. Probe identifies supported chips using esptool flash-id.
+Serial monitor runs in the launch terminal; Ctrl+] exits.
 
-The Flash button requires typing FLASH and a successful build. It writes
+The Flash button requires a matching probe, typing FLASH and a successful build.
+The chip is probed again before flashing. It writes
 the SDK's bootloader/partition table/application, not just an application
 update. This can invalidate existing firmware and filesystem layouts.
 Use a spare board or back up its entire flash using esptool first. Do not
@@ -39,6 +42,14 @@ flash, erase, OTA, or recovery is performed.
 ## Current limitations
 
 Synchronous compiler/device operations block the UI; errors appear in the
-launch terminal. No live serial monitor, editor caret/selection, full
+launch terminal. No integrated graphical serial monitor, editor caret/selection, full
 syntax tokenizer, LSP integration, debug adapter, or hardware emulator yet.
 The SDK backend uses C translation and native peripheral drivers.
+
+## Windows package
+
+Extract the complete ZIP, then run studio/START.bat. A prebuilt Studio executable
+and the matching compiler, runtime sources and SDL DLLs are packaged by CI.
+For desktop compilation you still need a working LLVM/Clang toolchain.
+For embedded compilation use an ESP-IDF 5.5 environment shell. Install the
+serial tools in the same Python environment that launches Studio.
