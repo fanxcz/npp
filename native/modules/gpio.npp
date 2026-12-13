@@ -1,0 +1,16 @@
+extern "C" fn npp_hal_gpio4_output()
+extern "C" fn npp_hal_gpio4_write(high: bool)
+extern "C" fn npp_hal_gpio4_read() -> bool
+
+fn gpio4_begin() {
+    npp_hal_gpio4_output()
+}
+
+fn gpio4_set(high: bool) {
+    npp_hal_gpio4_write(high)
+}
+
+fn gpio4_level() -> bool {
+    let high: bool = npp_hal_gpio4_read()
+    return high
+}

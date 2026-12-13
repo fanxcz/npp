@@ -1,0 +1,16 @@
+extern "C" fn npp_hal_cycles() -> u64
+
+fn elapsed_cycles(start: u64, now: u64) -> u64 {
+    if now < start { return 4294967296 - start + now }
+    return now - start
+}
+
+fn wait_cycles(count: u64) {
+    if count > 2147483647 { return }
+    let start: u64 = npp_hal_cycles()
+    let mut elapsed: u64 = 0
+    while elapsed < count {
+        let now: u64 = npp_hal_cycles()
+        elapsed = elapsed_cycles(start, now)
+    }
+}

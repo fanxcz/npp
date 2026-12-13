@@ -1,0 +1,12 @@
+// Blocking software pulse train on GPIO4. Durations are CPU cycles.
+fn pwm4(high: u64, low: u64, pulses: u64) {
+    if high > 2147483647 || low > 2147483647 { return }
+    let mut i: u64 = 0
+    while i < pulses {
+        gpio4_set(true)
+        wait_cycles(high)
+        gpio4_set(false)
+        wait_cycles(low)
+        i = i + 1
+    }
+}

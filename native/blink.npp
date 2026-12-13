@@ -1,0 +1,7 @@
+// External indicator on GPIO4. Check wiring before running.
+fn run() {
+    gpio4_begin()
+    while true {
+        pwm4(20000000, 20000000, 1)
+    }
+}
