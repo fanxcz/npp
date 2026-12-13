@@ -1,18 +1,14 @@
-# N++ Studio 0.4 — development
+# N++ Studio 1.0 Preview
+
+Windows source checkout — run START.bat at the repository root with Python 3.12 and Tk. The Windows Actions package includes a local Python runtime and Studio.exe. Extract the entire package before starting. On Linux and macOS use ./START.sh with Python 3.12 and Tk. Install serial support separately if needed.
+
+Use Native S3 → Install verified Xtensa GCC, open the GPIO4 example, then press S3. This builds a RAM-only experiment under build/s3 beside your source. Never flash this BIN. See native/README.md. The IDF buttons still require the existing IDF project environment.
+
+Files toggles the sidebar. Split opens a second view of the same buffer. Fold hides one brace block starting on the current line and restores it on the next press. Map toggles a clickable document overview. Use the primary pane for LSP navigation. Check uses system cc, c++, rustc, as or node for .c, .cpp, .rs, .s and .js. There is no integrated debugger or emulator.
+
+## Earlier desktop features
 
 New: N++ LSP integration (completion, diagnostics, hover, references, definition, signature, outline, formatting, restricted open-file rename), project commands, Git status/diff, serial send and single-channel plotter, explicit full-flash backup and same-device verified recovery, and native Espressif USB discovery. COM enumeration never probes/reset automatically; use Probe to verify the chip. A matching S3 with 4 MB flash and 2 MB PSRAM is labeled SuperMini-compatible, not uniquely identified by USB. Hardware functions remain unverified on physical boards. The editor uses Tkinter; Qt migration, debugger, emulator remain planned.
-
-## Desktop frontend
-
-The main Studio frontend uses Python 3.10+ and Tkinter for a multiline editor with system fonts, tabs, line numbers, source highlighting, light/dark themes, project browser, search, undo, build output and an integrated serial monitor. N++ remains the compiler and firmware language.
-
-## Run
-
-- Source checkout: run START-DESKTOP.bat in this directory on Windows, or `python3 studio/studio.py` from the repository root on Linux/macOS. Build N++ in build/ first or install it; NPP_COMPILER may point to a compatible compiler.
-- Windows ZIP: download the Studio desktop artifact from Actions, extract the inner ZIP, run START.bat. Python 3.10+ with Tcl/Tk is required; the package includes the compiler and SDK. No PowerShell scripts or SDL are needed for the editor.
-- Install serial tools from the UI; for firmware builds launch within an activated ESP-IDF 5.5 shell. See README-RU.txt for Russian instructions.
-
-The full firmware flash command is destructive to existing layouts. Use a spare board or first make a verified backup. No automatic flash is performed. Probe verifies the selected chip, not the exact board profile. Python and C/C++ text editing is supported; only N++ and Python have execution commands. Syntax highlighting is basic; LSP, a full debugger and physical-board validation are outstanding.
 
 ## Experimental N++-only interface (0.2)
 

@@ -1,9 +1,9 @@
 name: N++ Studio desktop
 on:
   push:
-    paths: ['studio/**', 'examples/esp32/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
+    paths: ['native/**', 'START.bat', 'studio/**', 'examples/esp32/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
   pull_request:
-    paths: ['studio/**', 'examples/esp32/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
+    paths: ['native/**', 'START.bat', 'studio/**', 'examples/esp32/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth
       - run: python3 -m compileall -q studio
       - run: python3 studio/test_ide.py
+      - run: python3 studio/test_workspace.py
       - run: xvfb-run -a python3 studio/studio.py --smoke
   windows:
     runs-on: windows-latest
@@ -41,7 +42,16 @@ jobs:
           Copy-Item studio/studio*.py package/
           python -m pip install --target package/vendor --no-deps pyserial==3.5
           if ($LASTEXITCODE -ne 0) { throw 'pyserial staging failed' }
-          Copy-Item studio/START-DESKTOP.bat package/START.bat
+          Copy-Item START.bat package/
+          Copy-Item native package/native -Recurse
+          Copy-Item studio/README.md package/
+          python -m pip install esptool==5.1.0
+          if ($LASTEXITCODE -ne 0) { throw 'esptool installation failed' }
+          Copy-Item $env:pythonLocation package/python -Recurse
+          cl /std:c++17 /EHsc /MT studio/launcher.cpp user32.lib /Fe:package/Studio.exe /link /SUBSYSTEM:WINDOWS
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed' }
+          package/python/python.exe -E -s package/studio.py --smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled Python smoke failed' }
           Copy-Item studio/README-RU.txt package/README-RU.txt
           Copy-Item LICENSE package/LICENSE
           New-Item -ItemType Directory -Force package/examples | Out-Null
@@ -50,10 +60,29 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Packaged editor smoke failed' }
           & package/bin/npp.exe check examples/esp32/main/blink.npp
           if ($LASTEXITCODE -ne 0) { throw 'Packaged compiler check failed' }
-          Compress-Archive -Path 'package/*' -DestinationPath NppStudio-0.4-Windows.zip
-          Get-FileHash NppStudio-0.4-Windows.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path 'package/*' -DestinationPath NppStudio-1.0-preview-Windows.zip
+          Get-FileHash NppStudio-1.0-preview-Windows.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
-          name: NppStudio-0.4-Windows
-          path: NppStudio-0.4-Windows.zip
+          name: NppStudio-1.0-preview-Windows
+          path: NppStudio-1.0-preview-Windows.zip
+          if-no-files-found: error
+
+  unix-package:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cmake -S . -B build -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target npp --parallel 2
+      - run: sh studio/package_unix.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio-preview-${{ matrix.os }}
+          path: NppStudio-preview-*.tar.gz
           if-no-files-found: error

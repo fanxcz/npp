@@ -1,4 +1,4 @@
-"""N++ Studio 0.4 — native Tk editor and ESP-IDF development frontend."""
+"""N++ Studio 1.0 Preview — native Tk editor and ESP-IDF development frontend."""
 from __future__ import annotations
 import glob
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog, font as tkfont
 
-from studio_ide import IdeFeatures
+from studio_workspace import Workspace, mark_pair
 from studio_devices import parse_probe, board_description, usb_candidates, flash_bytes, same_device, verified_backup
 
 ROOT = Path(__file__).resolve().parent
@@ -77,7 +77,7 @@ class Document(ttk.Frame):
         sy.pack(side='right', fill='y'); sx.pack(side='bottom', fill='x'); self.text.pack(expand=True, fill='both')
         self.text.insert('1.0', content); self.text.edit_reset(); self.text.edit_modified(False)
         self.text.bind('<<Modified>>', self.changed); self.text.bind('<Configure>', lambda e: self.draw_gutter())
-        self.text.bind('<KeyRelease>', lambda e: app.update_status()); self.text.bind('<ButtonRelease-1>', lambda e: app.update_status())
+        self.text.bind('<KeyRelease>', lambda e: (app.update_status(), mark_pair(self))); self.text.bind('<ButtonRelease-1>', lambda e: (app.update_status(), mark_pair(self)))
         self.text.bind('<Tab>', self.indent); self.text.bind('<Return>', self.newline)
         self.apply_theme(); self.highlight(); self.after_idle(self.draw_gutter)
     def content(self): return self.text.get('1.0','end-1c')
@@ -112,6 +112,7 @@ class Document(ttk.Frame):
         super().destroy()
     def highlight(self):
         self.pending=None
+        self.app.draw_map(self)
         for tag in ('comment','keyword','string','number'): self.text.tag_remove(tag,'1.0','end')
         source=self.content()
         if len(source)>500_000: return
@@ -123,9 +124,9 @@ class Document(ttk.Frame):
             elif word in KEYWORDS: tag='keyword'
             if tag: self.text.tag_add(tag,f'1.0+{m.start()}c',f'1.0+{m.end()}c')
 
-class Studio(IdeFeatures, tk.Tk):
+class Studio(Workspace, tk.Tk):
     def __init__(self):
-        super().__init__(); self.title('N++ Studio 0.4'); self.geometry('1320x860'); self.minsize(1100,760)
+        super().__init__(); self.title('N++ Studio 1.0 Preview'); self.geometry('1320x860'); self.minsize(1100,760)
         self.theme='Dark'; self.p=PALETTES[self.theme]; self.style=ttk.Style(self); self.style.theme_use('clam')
         families=set(tkfont.families(self)); ui=next((x for x in ('Segoe UI','Inter','DejaVu Sans','Arial') if x in families),'TkDefaultFont')
         code=next((x for x in ('Cascadia Mono','Consolas','DejaVu Sans Mono','Courier New') if x in families),'TkFixedFont')
@@ -134,7 +135,7 @@ class Studio(IdeFeatures, tk.Tk):
         self.port=tk.StringVar(); self.chip=tk.StringVar(value='esp32s3'); self.baud=tk.StringVar(value='115200'); self.search=tk.StringVar(); self.status=tk.StringVar(value='Ready'); self.board_status=tk.StringVar(value='No device probed'); self.workspace=ROOT
         self.port.trace_add('write',lambda *_: self.invalidate_probe()); self.chip.trace_add('write',lambda *_: self.invalidate_probe())
         self.make_ui(); self.apply_theme(); self.init_ide(find_compiler); self.restore_session(); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
-        self.log('N++ Studio 0.4 · compiler: '+str(find_compiler() or 'not found'))
+        self.log('N++ Studio 1.0 Preview · compiler: '+str(find_compiler() or 'not found'))
     def make_ui(self):
         menu=tk.Menu(self); self.config(menu=menu)
         file=tk.Menu(menu,tearoff=False); menu.add_cascade(label='File',menu=file)
@@ -146,6 +147,7 @@ class Studio(IdeFeatures, tk.Tk):
         ttk.Button(top,text='Theme',command=self.switch_theme,width=8).pack(side='right')
         pane=ttk.Panedwindow(self,orient='horizontal'); pane.pack(fill='both',expand=True,padx=10,pady=(0,8))
         sidebar=ttk.Frame(pane,padding=10,width=280); main=ttk.Panedwindow(pane,orient='vertical'); pane.add(sidebar,weight=0); pane.add(main,weight=1)
+        self.workspace_ui(menu,pane,sidebar,ROOT,find_compiler)
         ttk.Label(sidebar,text='WORKSPACE',style='Heading.TLabel').pack(anchor='w'); ttk.Button(sidebar,text='Open folder…',command=self.open_folder).pack(fill='x',pady=6)
         self.tree=ttk.Treeview(sidebar,show='tree',height=4); self.tree.pack(fill='both',expand=True); self.tree.bind('<Double-1>',self.tree_open)
         ttk.Separator(sidebar).pack(fill='x',pady=8); ttk.Label(sidebar,text='ESP32 DEVICE',style='Heading.TLabel').pack(anchor='w')
@@ -153,10 +155,12 @@ class Studio(IdeFeatures, tk.Tk):
         ttk.Label(sidebar,text='Serial port').pack(anchor='w'); self.ports=ttk.Combobox(sidebar,textvariable=self.port,state='readonly'); self.ports.pack(fill='x',pady=(3,8))
         ttk.Label(sidebar,text='Target chip').pack(anchor='w'); ttk.Combobox(sidebar,textvariable=self.chip,values=CHIPS,state='readonly').pack(fill='x',pady=(3,8))
         row=ttk.Frame(sidebar); row.pack(fill='x'); ttk.Button(row,text='Refresh',command=self.scan_ports).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Probe',command=self.probe).pack(side='left',fill='x',expand=True,padx=(5,0))
-        for label,cmd in [('Open blink.npp',lambda:self.open_file(ROOT/'examples/esp32/main/blink.npp')),('Build firmware',lambda:self.embedded(False)),('Flash firmware…',lambda:self.embedded(True)),('Install serial tools',self.install_tools)]: ttk.Button(sidebar,text=label,command=cmd).pack(fill='x',pady=(5,0))
+        for label,cmd in [('Open blink.npp',lambda:self.open_file(ROOT/'examples/esp32/main/blink.npp')),('Build IDF firmware',lambda:self.embedded(False)),('Flash IDF firmware…',lambda:self.embedded(True)),('Install serial tools',self.install_tools)]: ttk.Button(sidebar,text=label,command=cmd).pack(fill='x',pady=(5,0))
         ttk.Label(sidebar,text='Serial monitor baud').pack(anchor='w',pady=(10,0)); ttk.Combobox(sidebar,textvariable=self.baud,values=('9600','57600','115200','230400','460800'),state='readonly').pack(fill='x')
         row=ttk.Frame(sidebar); row.pack(fill='x',pady=6); ttk.Button(row,text='Connect',command=self.serial_connect).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Disconnect',command=self.serial_disconnect).pack(side='left',fill='x',expand=True,padx=(5,0))
         editor_area=ttk.Frame(main); main.add(editor_area,weight=4)
+        self.crumbs=ttk.Label(editor_area, padding=(12,4), style='Heading.TLabel')
+        self.crumbs.pack(fill='x')
         findbar=ttk.Frame(editor_area,padding=(8,5)); findbar.pack(fill='x'); ttk.Label(findbar,text='Find:').pack(side='left'); entry=ttk.Entry(findbar,textvariable=self.search,width=30); entry.pack(side='left',padx=6); entry.bind('<Return>',lambda e:self.find()); ttk.Button(findbar,text='Next',command=self.find).pack(side='left'); ttk.Button(findbar,text='Close tab',command=self.close_tab).pack(side='right')
         self.tabs=ttk.Notebook(editor_area); self.tabs.pack(expand=True,fill='both'); self.tabs.bind('<<NotebookTabChanged>>',lambda e:self.update_status())
         bottom=ttk.Frame(main,padding=5); main.add(bottom,weight=1)
@@ -225,6 +229,7 @@ class Studio(IdeFeatures, tk.Tk):
     def update_status(self):
         for d in self.documents(): self.tabs.tab(d,text=(d.path.name if d.path else 'Untitled.npp')+(' •' if d.dirty else ''))
         d=self.doc()
+        self.crumbs.configure(text='  ›  '.join(d.path.parts[-4:]) if d and d.path else 'Untitled')
         if d:
             row,col=d.text.index('insert').split('.'); self.status.set(f'{d.path or "Untitled"}   |   Ln {row}, Col {int(col)+1}   |   UTF-8   |   {len(d.content())} characters')
         else: self.status.set('Ready')
@@ -296,6 +301,13 @@ class Studio(IdeFeatures, tk.Tk):
             if action=='run':self.launch([sys.executable,d.path],cwd=d.path.parent)
             elif action=='check':self.launch([sys.executable,'-m','py_compile',d.path],cwd=d.path.parent)
             else:self.log('Python supports Check and Run here.')
+            return
+        suffix=d.path.suffix.lower()
+        checks={'.c':['cc','-fsyntax-only'],'.cpp':['c++','-fsyntax-only'],
+                '.js':['node','--check'],'.rs':['rustc','--emit=metadata','-o',os.devnull],
+                '.s':['as','-o',os.devnull]}
+        if suffix in checks and action=='check':
+            self.launch(checks[suffix]+[d.path],cwd=d.path.parent)
             return
         compiler=find_compiler()
         if not compiler:self.log('N++ compiler not found. Set NPP_COMPILER.');return
@@ -469,7 +481,11 @@ class Studio(IdeFeatures, tk.Tk):
 
 
 def smoke():
-    app=Studio();app.update();d=app.doc();assert d and 'Hello' in d.content(); d.text.insert('end','// smoke');app.update();assert d.dirty;d.text.edit_undo();assert not d.dirty;app.switch_theme();app.update();assert detect_chip('Chip type: ESP32-S3 (QFN56)')=='esp32s3';assert detect_chip('Chip type: ESP32-H2') is None;app.destroy();print('Studio GUI smoke: PASS')
+    app=Studio();app.update()
+    app.toggle_sidebar();app.toggle_sidebar()
+    app.split();app.minimap();app.update()
+    app.fold();app.fold();app.split();app.minimap()
+    d=app.doc();assert d and 'Hello' in d.content(); d.text.insert('end','// smoke');app.update();assert d.dirty;d.text.edit_undo();assert not d.dirty;app.switch_theme();app.update();assert detect_chip('Chip type: ESP32-S3 (QFN56)')=='esp32s3';assert detect_chip('Chip type: ESP32-H2') is None;app.destroy();print('Studio GUI smoke: PASS')
 
 if __name__=='__main__':
     if '--smoke' in sys.argv:smoke()
