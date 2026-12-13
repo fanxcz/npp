@@ -1,3 +1,4 @@
+#include "../runtime/math/cube_root.hpp"
 #include "vm/vm.hpp"
 #include "interp/string_ops.hpp"
 #include "jit/jit.hpp"
@@ -31,7 +32,7 @@ namespace npp::vm {
                 else if (name == "abs")
                     result = Value::f64(std::fabs(x));
                 else if (name == "cbrt")
-                    result = Value::f64(std::cbrt(x));
+                    result = Value::f64(npp_math::cubeRoot(x));
                 else if (name == "sin")
                     result = Value::f64(std::sin(x));
                 else if (name == "cos")

@@ -380,16 +380,25 @@ namespace npp {
             auto it = env.find(v->name);
             if (it == env.end())
                 throw std::runtime_error("unknown variable: " + v->name);
+            // Report the closest active borrower, independent of hash iteration order.
+            const std::string* conflict = nullptr;
+            std::size_t bestDepth = 0;
             for (const auto& [borrowName, borrowed] : env) {
-                if (borrowName != v->name && borrowed.mutableBorrow && borrowed.borrowedFrom &&
-                    (borrowed.borrowedFrom->binding == v->name ||
-                     std::find(borrowed.borrowAliases.begin(), borrowed.borrowAliases.end(),
-                               v->name) != borrowed.borrowAliases.end())) {
-                    throw std::runtime_error("cannot access '" + v->name +
-                                             "' while mutable slice '" + borrowName +
-                                             "' is active");
+                if (borrowName == v->name || !borrowed.mutableBorrow || !borrowed.borrowedFrom)
+                    continue;
+                const auto& chain = borrowed.borrowAliases;
+                if (borrowed.borrowedFrom->binding != v->name &&
+                    std::find(chain.begin(), chain.end(), v->name) == chain.end())
+                    continue;
+                if (!conflict || chain.size() < bestDepth ||
+                    (chain.size() == bestDepth && borrowName < *conflict)) {
+                    conflict = &borrowName;
+                    bestDepth = chain.size();
                 }
             }
+            if (conflict)
+                throw std::runtime_error("cannot access '" + v->name + "' while mutable slice '" +
+                                         *conflict + "' is active");
             return it->second.type;
         }
         if (auto* ev = dynamic_cast<EnumVariantExpr*>(e)) {
@@ -806,8 +815,8 @@ namespace npp {
             while (c->args.size() < f->params.size()) {
                 const auto& parameter = f->params[c->args.size()];
                 if (!parameter.defaultValue)
-                    throw std::runtime_error("missing argument for parameter '" +
-                                             parameter.name + "' of " + c->callee);
+                    throw std::runtime_error("missing argument for parameter '" + parameter.name +
+                                             "' of " + c->callee);
                 auto supplied = generics::cloneExpr(parameter.defaultValue.get());
                 if (!supplied)
                     throw std::runtime_error("unsupported default expression for parameter '" +

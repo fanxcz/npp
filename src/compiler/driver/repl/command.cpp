@@ -1,3 +1,4 @@
+#include "../runtime/math/cube_root.hpp"
 #include "driver/driver_internal.hpp"
 #include "interp/interp.hpp"
 
@@ -170,7 +171,7 @@ namespace npp {
                         if (name == "sqrt" || name == "math_sqrt")
                             result = std::sqrt(x);
                         else if (name == "cbrt" || name == "math_cbrt")
-                            result = std::cbrt(x);
+                            result = npp_math::cubeRoot(x);
                         else if (name == "abs" || name == "math_abs")
                             result = std::fabs(x);
                         else if (name == "sin" || name == "math_sin")

@@ -36,7 +36,7 @@ double npp_pow(double base, double exponent) {
 }
 
 double npp_abs(double x) { return std::fabs(x); }
-double npp_cbrt(double x) { return std::cbrt(x); }
+double npp_cbrt(double x) { return npp_math::cubeRoot(x); }
 double npp_exp(double x) { return std::exp(x); }
 double npp_exp2(double x) { return std::exp2(x); }
 double npp_log(double x) { return std::log(x); }

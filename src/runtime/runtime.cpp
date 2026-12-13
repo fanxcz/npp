@@ -5,6 +5,7 @@
 // is intentionally compiled as a single translation unit. Each part lives
 // in a small file under this directory and is textually included in order.
 #include "core/prelude.inc"
+#include "math/cube_root.hpp"
 
 namespace {
 #include "graphics/sdl_types.inc"

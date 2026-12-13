@@ -1,3 +1,4 @@
+#include "../runtime/math/cube_root.hpp"
 #include "interp/interp.hpp"
 #include "interp/string_ops.hpp"
 
@@ -417,7 +418,7 @@ namespace npp::interp {
             if (name == "sqrt")
                 return Value::f64(std::sqrt(x));
             if (name == "cbrt")
-                return Value::f64(std::cbrt(x));
+                return Value::f64(npp_math::cubeRoot(x));
             if (name == "abs")
                 return Value::f64(std::fabs(x));
             if (name == "sin")
