@@ -1,0 +1,342 @@
+"""N++ Studio 0.3 — native Tk editor and ESP-IDF development frontend."""
+from __future__ import annotations
+import glob
+import os
+import queue
+import re
+import subprocess
+import sys
+import threading
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox, simpledialog, font as tkfont
+
+ROOT = Path(__file__).resolve().parent
+# Work both from a source checkout (studio/studio.py) and a portable ZIP.
+if not (ROOT / 'examples' / 'esp32').is_dir() and (ROOT.parent / 'examples' / 'esp32').is_dir():
+    ROOT = ROOT.parent
+CHIPS = ('esp32s3', 'esp32s2', 'esp32c3', 'esp32c6', 'esp32')
+SAMPLE = 'fn main() {\n    print("Hello from N++ Studio")\n}\n'
+KEYWORDS = set('fn let mut const return if else while for in break continue import extern struct enum match true false bool string i64 u64 i32 u32 f64 f32 void as print'.split())
+TOKEN = re.compile(r'//[^\n]*|#[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|\b(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b|\b[A-Za-z_][A-Za-z_0-9]*\b')
+PALETTES = {
+    'Dark': dict(bg='#141922', panel='#1c2430', surface='#222d3b', editor='#111720', fg='#e1e8f2', muted='#91a2b9', border='#344357', accent='#387bd8', selected='#314d70', comment='#81a995', keyword='#c8a9ff', string='#abd69a', number='#f1c891'),
+    'Light': dict(bg='#e9eef5', panel='#f6f8fc', surface='#e0e7f0', editor='#ffffff', fg='#202c3b', muted='#55687d', border='#c5d0df', accent='#2869ba', selected='#cce2fb', comment='#387853', keyword='#7040ad', string='#246c29', number='#9d5808'),
+}
+
+def find_compiler():
+    import shutil
+    configured = os.environ.get('NPP_COMPILER')
+    if configured and Path(configured).is_file(): return configured
+    bundled = ROOT / 'bin' / ('npp.exe' if os.name == 'nt' else 'npp')
+    if bundled.is_file():
+        return str(bundled)
+    built = ROOT / 'build' / bundled.name
+    return str(built) if built.is_file() else shutil.which('npp')
+
+def detect_chip(text):
+    match = re.search(r'(?:Chip type:\s*|Chip is\s+)ESP32(?:-(S3|S2|C3|C6))?\b(?=\s|\(|$)', text, re.I)
+    return ('esp32' + (match.group(1) or '').lower()) if match else None
+
+def list_ports():
+    try:
+        from serial.tools import list_ports as serial_ports
+        return [(p.device, p.description, p.vid == 0x303A) for p in serial_ports.comports()]
+    except ImportError:
+        if os.name == 'nt':
+            import winreg
+            result = []
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'HARDWARE\DEVICEMAP\SERIALCOMM') as key:
+                    for i in range(winreg.QueryInfoKey(key)[1]):
+                        name, value, _ = winreg.EnumValue(key, i)
+                        result.append((value, name, False))
+            except OSError: pass
+            return result
+        return [(p, 'Serial port', False) for p in sorted(set(glob.glob('/dev/ttyACM*') + glob.glob('/dev/ttyUSB*') + glob.glob('/dev/cu.*')))]
+
+class Document(ttk.Frame):
+    def __init__(self, app, path=None, content=''):
+        super().__init__(app.tabs)
+        self.app, self.path, self.saved = app, path, content
+        self.pending = None
+        self.gutter = tk.Canvas(self, width=54, highlightthickness=0, takefocus=0)
+        self.gutter.pack(side='left', fill='y')
+        frame = ttk.Frame(self); frame.pack(side='left', expand=True, fill='both')
+        self.text = tk.Text(frame, undo=True, maxundo=100, autoseparators=True, wrap='none', font=app.codefont,
+                            relief='flat', borderwidth=0, padx=10, pady=10, tabs=(app.codefont.measure('    '),), insertwidth=2)
+        sy = ttk.Scrollbar(frame, orient='vertical', command=self.scroll); sx = ttk.Scrollbar(frame, orient='horizontal', command=self.text.xview)
+        self.text.configure(yscrollcommand=lambda a,b: (sy.set(a,b), self.draw_gutter()), xscrollcommand=sx.set)
+        sy.pack(side='right', fill='y'); sx.pack(side='bottom', fill='x'); self.text.pack(expand=True, fill='both')
+        self.text.insert('1.0', content); self.text.edit_reset(); self.text.edit_modified(False)
+        self.text.bind('<<Modified>>', self.changed); self.text.bind('<Configure>', lambda e: self.draw_gutter())
+        self.text.bind('<KeyRelease>', lambda e: app.update_status()); self.text.bind('<ButtonRelease-1>', lambda e: app.update_status())
+        self.text.bind('<Tab>', self.indent); self.text.bind('<Return>', self.newline)
+        self.apply_theme(); self.highlight(); self.after_idle(self.draw_gutter)
+    def content(self): return self.text.get('1.0','end-1c')
+    @property
+    def dirty(self): return self.content() != self.saved
+    def scroll(self,*args): self.text.yview(*args); self.draw_gutter()
+    def indent(self, _): self.text.insert('insert','    '); return 'break'
+    def newline(self, _):
+        line=self.text.get('insert linestart','insert'); indent=re.match(r'[ \t]*',line).group()
+        self.text.insert('insert','\n'+indent+('    ' if line.rstrip().endswith(('{',':')) else '')); return 'break'
+    def changed(self, _=None):
+        if not self.text.edit_modified(): return
+        self.text.edit_modified(False); self.app.update_status(); self.draw_gutter()
+        if self.pending: self.after_cancel(self.pending)
+        self.pending=self.after(180,self.highlight)
+    def apply_theme(self):
+        p=self.app.p
+        self.text.configure(bg=p['editor'],fg=p['fg'],insertbackground=p['fg'],selectbackground=p['selected'],selectforeground=p['fg'])
+        self.gutter.configure(bg=p['panel'])
+        for tag in ('comment','keyword','string','number'): self.text.tag_configure(tag,foreground=p[tag])
+        self.text.tag_configure('match',background=p['selected']); self.draw_gutter()
+    def draw_gutter(self):
+        if not self.winfo_exists(): return
+        self.gutter.delete('all'); line=int(self.text.index('@0,0').split('.')[0]); last=int(self.text.index('end-1c').split('.')[0]); p=self.app.p
+        while line<=last:
+            info=self.text.dlineinfo(f'{line}.0')
+            if info is None: break
+            self.gutter.create_text(43,info[1],anchor='ne',text=str(line),font=self.app.codefont,fill=p['muted']); line+=1
+    def destroy(self):
+        if self.pending:
+            self.after_cancel(self.pending); self.pending=None
+        super().destroy()
+    def highlight(self):
+        self.pending=None
+        for tag in ('comment','keyword','string','number'): self.text.tag_remove(tag,'1.0','end')
+        source=self.content()
+        if len(source)>500_000: return
+        for m in TOKEN.finditer(source):
+            word=m.group(); tag=None
+            if word.startswith(('//','/*','#')): tag='comment'
+            elif word.startswith('"'): tag='string'
+            elif word[0].isdigit(): tag='number'
+            elif word in KEYWORDS: tag='keyword'
+            if tag: self.text.tag_add(tag,f'1.0+{m.start()}c',f'1.0+{m.end()}c')
+
+class Studio(tk.Tk):
+    def __init__(self):
+        super().__init__(); self.title('N++ Studio 0.3'); self.geometry('1320x860'); self.minsize(1100,760)
+        self.theme='Dark'; self.p=PALETTES[self.theme]; self.style=ttk.Style(self); self.style.theme_use('clam')
+        families=set(tkfont.families(self)); ui=next((x for x in ('Segoe UI','Inter','DejaVu Sans','Arial') if x in families),'TkDefaultFont')
+        code=next((x for x in ('Cascadia Mono','Consolas','DejaVu Sans Mono','Courier New') if x in families),'TkFixedFont')
+        self.uifont=tkfont.Font(family=ui,size=11); self.codefont=tkfont.Font(family=code,size=12)
+        self.option_add('*Font', self.uifont); self.events=queue.Queue(); self.proc=None; self.busy=False; self.probed=None; self.serial_stop=threading.Event(); self.serial_thread=None
+        self.port=tk.StringVar(); self.chip=tk.StringVar(value='esp32s3'); self.baud=tk.StringVar(value='115200'); self.search=tk.StringVar(); self.status=tk.StringVar(value='Ready'); self.board_status=tk.StringVar(value='No device probed'); self.workspace=ROOT
+        self.port.trace_add('write',lambda *_: self.invalidate_probe()); self.chip.trace_add('write',lambda *_: self.invalidate_probe())
+        self.make_ui(); self.apply_theme(); self.new(SAMPLE); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
+        self.log('N++ Studio 0.3 · compiler: '+str(find_compiler() or 'not found'))
+    def make_ui(self):
+        menu=tk.Menu(self); self.config(menu=menu)
+        file=tk.Menu(menu,tearoff=False); menu.add_cascade(label='File',menu=file)
+        for label,cmd,key in [('New',self.new,'Ctrl+N'),('Open…',self.open_file,'Ctrl+O'),('Open folder…',self.open_folder,''),('Save',self.save,'Ctrl+S'),('Save as…',lambda:self.save(save_as=True),''),('Close tab',self.close_tab,'Ctrl+W'),('Exit',self.quit_studio,'')]: file.add_command(label=label,command=cmd,accelerator=key)
+        view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
+        top=ttk.Frame(self,padding=(14,10)); top.pack(fill='x'); ttk.Label(top,text='N++ STUDIO',style='Brand.TLabel').pack(side='left',padx=(0,22))
+        for label,cmd in [('New',self.new),('Open',self.open_file),('Save',self.save),('Check',lambda:self.desktop('check')),('Build',lambda:self.desktop('build')),('Run ▶',lambda:self.desktop('run')),('Format',lambda:self.desktop('fmt')),('Stop',self.stop_process)]: ttk.Button(top,text=label,command=cmd,width=8).pack(side='left',padx=3)
+        ttk.Button(top,text='Theme',command=self.switch_theme,width=8).pack(side='right')
+        pane=ttk.Panedwindow(self,orient='horizontal'); pane.pack(fill='both',expand=True,padx=10,pady=(0,8))
+        sidebar=ttk.Frame(pane,padding=10,width=280); main=ttk.Panedwindow(pane,orient='vertical'); pane.add(sidebar,weight=0); pane.add(main,weight=1)
+        ttk.Label(sidebar,text='WORKSPACE',style='Heading.TLabel').pack(anchor='w'); ttk.Button(sidebar,text='Open folder…',command=self.open_folder).pack(fill='x',pady=6)
+        self.tree=ttk.Treeview(sidebar,show='tree',height=4); self.tree.pack(fill='both',expand=True); self.tree.bind('<Double-1>',self.tree_open)
+        ttk.Separator(sidebar).pack(fill='x',pady=8); ttk.Label(sidebar,text='ESP32 DEVICE',style='Heading.TLabel').pack(anchor='w')
+        ttk.Label(sidebar,textvariable=self.board_status,wraplength=240).pack(anchor='w',pady=6)
+        ttk.Label(sidebar,text='Serial port').pack(anchor='w'); self.ports=ttk.Combobox(sidebar,textvariable=self.port,state='readonly'); self.ports.pack(fill='x',pady=(3,8))
+        ttk.Label(sidebar,text='Target chip').pack(anchor='w'); ttk.Combobox(sidebar,textvariable=self.chip,values=CHIPS,state='readonly').pack(fill='x',pady=(3,8))
+        row=ttk.Frame(sidebar); row.pack(fill='x'); ttk.Button(row,text='Refresh',command=self.scan_ports).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Probe',command=self.probe).pack(side='left',fill='x',expand=True,padx=(5,0))
+        for label,cmd in [('Open blink.npp',lambda:self.open_file(ROOT/'examples/esp32/main/blink.npp')),('Build firmware',lambda:self.embedded(False)),('Flash firmware…',lambda:self.embedded(True)),('Install serial tools',self.install_tools)]: ttk.Button(sidebar,text=label,command=cmd).pack(fill='x',pady=(5,0))
+        ttk.Label(sidebar,text='Serial monitor baud').pack(anchor='w',pady=(10,0)); ttk.Combobox(sidebar,textvariable=self.baud,values=('9600','57600','115200','230400','460800'),state='readonly').pack(fill='x')
+        row=ttk.Frame(sidebar); row.pack(fill='x',pady=6); ttk.Button(row,text='Connect',command=self.serial_connect).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Disconnect',command=self.serial_disconnect).pack(side='left',fill='x',expand=True,padx=(5,0))
+        editor_area=ttk.Frame(main); main.add(editor_area,weight=4)
+        findbar=ttk.Frame(editor_area,padding=(8,5)); findbar.pack(fill='x'); ttk.Label(findbar,text='Find:').pack(side='left'); entry=ttk.Entry(findbar,textvariable=self.search,width=30); entry.pack(side='left',padx=6); entry.bind('<Return>',lambda e:self.find()); ttk.Button(findbar,text='Next',command=self.find).pack(side='left'); ttk.Button(findbar,text='Close tab',command=self.close_tab).pack(side='right')
+        self.tabs=ttk.Notebook(editor_area); self.tabs.pack(expand=True,fill='both'); self.tabs.bind('<<NotebookTabChanged>>',lambda e:self.update_status())
+        bottom=ttk.Frame(main,padding=5); main.add(bottom,weight=1); bar=ttk.Frame(bottom); bar.pack(fill='x'); ttk.Label(bar,text='OUTPUT / SERIAL',style='Heading.TLabel').pack(side='left'); ttk.Button(bar,text='Clear',command=lambda:self.clear_log()).pack(side='right'); self.output=tk.Text(bottom,height=9,wrap='word',state='disabled',font=self.codefont,relief='flat',padx=8,pady=8); self.output.pack(fill='both',expand=True)
+        ttk.Label(self,textvariable=self.status,padding=(12,5)).pack(fill='x')
+        for key,cmd in [('n',self.new),('o',self.open_file),('s',self.save),('w',self.close_tab),('f',entry.focus_set)]: self.bind(f'<Control-{key}>',lambda e,fn=cmd:(fn(),'break')[1])
+        self.bind('<Control-plus>',lambda e:self.zoom(1)); self.bind('<Control-minus>',lambda e:self.zoom(-1)); self.bind('<F5>',lambda e:self.desktop('run'))
+    def apply_theme(self):
+        p=self.p; self.configure(bg=p['bg']); s=self.style
+        s.configure('.',font=self.uifont,background=p['bg'],foreground=p['fg'],fieldbackground=p['editor'],bordercolor=p['border'],lightcolor=p['border'],darkcolor=p['border'],troughcolor=p['panel'])
+        s.configure('TFrame',background=p['bg']); s.configure('TButton',background=p['surface'],foreground=p['fg'],padding=(8,4),borderwidth=1); s.map('TButton',background=[('active',p['selected']),('pressed',p['accent'])]); s.configure('Brand.TLabel',font=(self.uifont.actual('family'),15,'bold'),foreground=p['fg']); s.configure('Heading.TLabel',font=(self.uifont.actual('family'),10,'bold'),foreground=p['muted']); s.configure('TNotebook',background=p['panel'],borderwidth=0); s.configure('TNotebook.Tab',padding=(13,8),background=p['surface']); s.map('TNotebook.Tab',background=[('selected',p['editor'])]); s.configure('Treeview',background=p['editor'],fieldbackground=p['editor'],foreground=p['fg'],rowheight=25); s.map('Treeview',background=[('selected',p['selected'])]); s.map('TCombobox',fieldbackground=[('readonly',p['editor'])],foreground=[('readonly',p['fg'])]); self.output.configure(bg=p['editor'],fg=p['fg'],selectbackground=p['selected']);
+        for d in self.documents(): d.apply_theme()
+    def switch_theme(self): self.theme='Light' if self.theme=='Dark' else 'Dark'; self.p=PALETTES[self.theme]; self.apply_theme()
+    def zoom(self, delta): self.codefont.configure(size=max(9,min(24,self.codefont.cget('size')+delta))); [d.draw_gutter() for d in self.documents()]
+    def documents(self): return [self.nametowidget(t) for t in self.tabs.tabs()]
+    def doc(self): return self.nametowidget(self.tabs.select()) if self.tabs.select() else None
+    def new(self,content=''):
+        d=Document(self,content=content); self.tabs.add(d,text='Untitled.npp'); self.tabs.select(d); d.text.focus_set(); self.update_status(); return d
+    def open_file(self,path=None):
+        path=path or filedialog.askopenfilename(filetypes=[('Source / text','*.npp *.py *.c *.cpp *.h *.hpp *.txt *.md *.json *.toml *.yaml *.yml'),('All files','*')]);
+        if not path: return
+        try:
+            path=Path(path).resolve()
+            for d in self.documents():
+                if d.path==path: self.tabs.select(d); return
+            if path.stat().st_size>2_000_000: raise ValueError('File exceeds 2 MB editor limit.')
+            data=path.read_text(encoding='utf-8-sig'); d=Document(self,path,data); self.tabs.add(d,text=path.name); self.tabs.select(d); d.text.focus_set(); self.update_status()
+        except (OSError,UnicodeError,ValueError) as e: messagebox.showerror('Open file',str(e),parent=self)
+    def save(self,doc=None,save_as=False):
+        d=doc or self.doc()
+        if d is None: return False
+        path=d.path
+        if path is None or save_as:
+            chosen=filedialog.asksaveasfilename(defaultextension='.npp',initialfile=path.name if path else 'main.npp',filetypes=[('N++','*.npp'),('All files','*')]);
+            if not chosen: return False
+            path=Path(chosen).resolve()
+        try:
+            path.write_text(d.content(),encoding='utf-8',newline='\n'); d.path=path; d.saved=d.content(); self.update_status(); self.refresh_files(); return True
+        except OSError as e: messagebox.showerror('Save failed',str(e),parent=self); return False
+    def confirm_close(self,d):
+        if not d.dirty:return True
+        ans=messagebox.askyesnocancel('Unsaved changes','Save changes before closing?',parent=self)
+        return False if ans is None else self.save(d) if ans else True
+    def close_tab(self):
+        d=self.doc()
+        if d and self.confirm_close(d): self.tabs.forget(d); d.destroy(); self.update_status()
+    def destroy(self):
+        for timer in (getattr(self,"drain_timer",None),getattr(self,"scan_timer",None)):
+            if timer: self.after_cancel(timer)
+        super().destroy()
+    def quit_studio(self):
+        if not all(self.confirm_close(d) for d in self.documents()): return
+        self.serial_disconnect(); self.stop_process(); self.destroy()
+    def update_status(self):
+        for d in self.documents(): self.tabs.tab(d,text=(d.path.name if d.path else 'Untitled.npp')+(' •' if d.dirty else ''))
+        d=self.doc()
+        if d:
+            row,col=d.text.index('insert').split('.'); self.status.set(f'{d.path or "Untitled"}   |   Ln {row}, Col {int(col)+1}   |   UTF-8   |   {len(d.content())} characters')
+        else: self.status.set('Ready')
+    def open_folder(self):
+        path=filedialog.askdirectory(initialdir=self.workspace)
+        if path:self.workspace=Path(path);self.refresh_files()
+    def refresh_files(self):
+        self.tree.delete(*self.tree.get_children()); self.file_nodes={}; count=0
+        for base,dirs,files in os.walk(self.workspace):
+            dirs[:]=sorted(d for d in dirs if not d.startswith('.') and d not in {'build','dist','__pycache__','bin','lib','share','third-party','include','node_modules'})
+            for file in sorted(files):
+                p=Path(base)/file
+                if p.suffix.lower() not in {'.npp','.py','.c','.cpp','.h','.md','.txt','.json','.toml'}:continue
+                node=self.tree.insert('','end',text=str(p.relative_to(self.workspace))); self.file_nodes[node]=p; count+=1
+                if count>=350:return
+    def tree_open(self,_):
+        path=self.file_nodes.get(self.tree.focus());
+        if path:self.open_file(path)
+    def find(self):
+        d=self.doc(); q=self.search.get()
+        if not d or not q:return
+        d.text.tag_remove('match','1.0','end'); at=d.text.search(q,'insert+1c',stopindex='end',nocase=True) or d.text.search(q,'1.0',stopindex='end',nocase=True)
+        if at: d.text.tag_add('match',at,f'{at}+{len(q)}c'); d.text.mark_set('insert',at); d.text.see(at); d.text.focus_set()
+        else:self.log('Not found: '+q)
+    def log(self,line):
+        self.output.configure(state='normal'); self.output.insert('end',str(line).rstrip('\n')+'\n'); self.output.see('end'); self.output.configure(state='disabled')
+    def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
+    def launch(self,args,cwd=None,done=None,env=None):
+        if self.busy: self.log('Another task is running. Stop it first.');return
+        self.busy=True; self.log('> '+subprocess.list2cmdline([str(a) for a in args]))
+        def worker():
+            output=[]; rc=127
+            try:
+                self.proc=subprocess.Popen([str(a) for a in args],cwd=cwd or ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',bufsize=1,stdin=subprocess.DEVNULL)
+                for line in self.proc.stdout:
+                    output.append(line); self.events.put(('log',line))
+                rc=self.proc.wait()
+            except OSError as e:self.events.put(('log',str(e)))
+            finally:self.proc=None; self.events.put(('done',(rc,''.join(output),done)))
+        threading.Thread(target=worker,daemon=True).start()
+    def drain(self):
+        for _ in range(250):
+            try: kind,data=self.events.get_nowait()
+            except queue.Empty:break
+            if kind=='log':self.log(data)
+            elif kind=='done':
+                rc,out,fn=data;self.busy=False;self.log(f'Finished · exit code {rc}')
+                if fn:fn(rc,out)
+        self.drain_timer=self.after(80,self.drain)
+    def stop_process(self):
+        p=self.proc
+        if p and p.poll() is None:p.terminate()
+    def desktop(self,action):
+        d=self.doc()
+        if not d or not self.save(d):return
+        if d.path.suffix.lower()=='.py':
+            if action=='run':self.launch([sys.executable,d.path],cwd=d.path.parent)
+            elif action=='check':self.launch([sys.executable,'-m','py_compile',d.path],cwd=d.path.parent)
+            else:self.log('Python supports Check and Run here.')
+            return
+        compiler=find_compiler()
+        if not compiler:self.log('N++ compiler not found. Set NPP_COMPILER.');return
+        if d.path.suffix.lower()!='.npp':self.log('Select a .npp source file for this operation.');return
+        def done(rc,_):
+            if action=='fmt' and rc==0 and not d.dirty:
+                try:
+                    if not d.winfo_exists():return
+                    text=d.path.read_text(encoding='utf-8-sig');d.text.delete('1.0','end');d.text.insert('1.0',text);d.saved=text;self.update_status()
+                except (OSError,tk.TclError):pass
+        self.launch([compiler,action,d.path],cwd=d.path.parent,done=done)
+    def invalidate_probe(self):self.probed=None;self.board_status.set('Probe required')
+    def scan_ports(self):
+        try:ports=list_ports()
+        except OSError as e:self.log(str(e));return
+        values=[p[0] for p in ports];self.ports.configure(values=values)
+        if self.port.get() not in values:
+            native=[p[0] for p in ports if p[2]];chosen=native[0] if len(native)==1 else values[0] if len(values)==1 else ''
+            if self.port.get()!=chosen:self.port.set(chosen)
+        if not values:self.board_status.set('No serial devices found')
+        elif self.probed is None:self.board_status.set(f'{len(values)} serial port(s) found. Select and Probe.')
+    def periodic_scan(self):
+        if not self.busy and not (self.serial_thread and self.serial_thread.is_alive()):self.scan_ports()
+        self.scan_timer=self.after(2500,self.periodic_scan)
+    def install_tools(self):self.launch([sys.executable,'-m','pip','install','pyserial==3.5','esptool>=5,<6'])
+    def probe(self):
+        port=self.port.get()
+        if not port:self.log('Choose a serial port first.');return
+        if self.serial_thread and self.serial_thread.is_alive():self.log('Disconnect the monitor first.');return
+        def done(rc,out):
+            chip=detect_chip(out) if rc==0 else None
+            if chip in CHIPS and self.port.get()==port:
+                self.chip.set(chip);self.probed=(port,chip);self.board_status.set(f'{chip.upper()} · {port} · detected')
+            else:self.board_status.set('Probe failed. Enter BOOT / RESET; verify esptool installed.')
+        self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=done)
+    def embedded(self,flash):
+        d=self.doc(); compiler=find_compiler(); idf=os.environ.get('IDF_PATH');port=self.port.get();chip=self.chip.get()
+        if not d or not compiler or not idf:self.log('Open Studio from an activated ESP-IDF 5.5 terminal; ensure npp is available.');return
+        if not self.save(d) or d.path.suffix.lower()!='.npp':return
+        if flash:
+            if self.probed!=(port,chip):self.log('Probe the selected board first.');return
+            if self.serial_thread and self.serial_thread.is_alive():self.log('Disconnect the monitor first.');return
+            if not messagebox.askyesno('Full flash warning','ESP-IDF writes bootloader, partition table and app. Existing Pult firmware and storage may be lost. Continue only on a spare board or after a verified complete backup. Proceed?',parent=self):return
+        sdk=ROOT/'examples/esp32';build=sdk/('build-studio-'+chip);tool=Path(idf)/'tools/idf.py';env=dict(os.environ,NPP_COMPILER=compiler)
+        if not tool.is_file():self.log('Invalid IDF_PATH.');return
+        args=[sys.executable,tool,'-C',sdk,'-B',build,'-DIDF_TARGET='+chip,'-DNPP_SOURCE='+str(d.path)]
+        def after_build(rc,_):
+            if flash and rc==0:
+                def after_probe(rc2,output):
+                    if rc2==0 and detect_chip(output)==chip and self.port.get()==port:self.launch(args+['-p',port,'flash'],env=env)
+                    else:self.log('Chip probe changed; nothing flashed.')
+                self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=after_probe)
+        self.launch(args+['build'],env=env,done=after_build)
+    def serial_connect(self):
+        if self.busy or (self.serial_thread and self.serial_thread.is_alive()):return
+        if not self.port.get():self.log('Select a serial port.');return
+        try:import serial
+        except ImportError:self.log('Install serial tools first.');return
+        port=self.port.get();baud=int(self.baud.get());self.serial_stop.clear()
+        def read():
+            try:
+                with serial.Serial(port,baud,timeout=.2) as stream:
+                    self.events.put(('log',f'Serial connected {port} @ {baud}'))
+                    while not self.serial_stop.is_set():
+                        data=stream.readline()
+                        if data:self.events.put(('log',data.decode('utf-8','replace')))
+            except (OSError,serial.SerialException) as e:self.events.put(('log',str(e)))
+            finally:self.events.put(('log','Serial disconnected'))
+        self.serial_thread=threading.Thread(target=read,daemon=True);self.serial_thread.start()
+    def serial_disconnect(self):self.serial_stop.set()
+
+def smoke():
+    app=Studio();app.update();d=app.doc();assert d and 'Hello' in d.content(); d.text.insert('end','// smoke');app.update();assert d.dirty;d.text.edit_undo();assert not d.dirty;app.switch_theme();app.update();assert detect_chip('Chip type: ESP32-S3 (QFN56)')=='esp32s3';assert detect_chip('Chip type: ESP32-H2') is None;app.destroy();print('Studio GUI smoke: PASS')
+
+if __name__=='__main__':
+    if '--smoke' in sys.argv:smoke()
+    else:Studio().mainloop()

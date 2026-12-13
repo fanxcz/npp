@@ -1,3 +1,19 @@
+# N++ Studio 0.3
+
+The main Studio frontend uses Python 3.10+ and Tkinter for a multiline editor with system fonts, tabs, line numbers, source highlighting, light/dark themes, project browser, search, undo, build output and an integrated serial monitor. N++ remains the compiler and firmware language.
+
+## Run
+
+- Source checkout: run START-DESKTOP.bat in this directory on Windows, or `python3 studio/studio.py` from the repository root on Linux/macOS. Build N++ in build/ first or install it; NPP_COMPILER may point to a compatible compiler.
+- Windows ZIP: download the Studio desktop artifact from Actions, extract the inner ZIP, run START.bat. Python 3.10+ with Tcl/Tk is required; the package includes the compiler and SDK. No PowerShell scripts or SDL are needed for the editor.
+- Install serial tools from the UI; for firmware builds launch within an activated ESP-IDF 5.5 shell. See README-RU.txt for Russian instructions.
+
+The full firmware flash command is destructive to existing layouts. Use a spare board or first make a verified backup. No automatic flash is performed. Probe verifies the selected chip, not the exact board profile. Python and C/C++ text editing is supported; only N++ and Python have execution commands. Syntax highlighting is basic; LSP, a full debugger and physical-board validation are outstanding.
+
+## Experimental N++-only interface (0.2)
+
+The earlier SDL editor remains available through START.bat in this source directory and start.sh. It is not the primary frontend.
+
 # N++ Studio 0.2 (development)
 
 A source editor and ESP32 development front end written in N++ itself.

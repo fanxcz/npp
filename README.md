@@ -197,3 +197,7 @@ Start with docs/README.md. Key references:
 ## License
 
 N++ is distributed under the MIT License.
+
+## N++ Studio desktop
+
+[Studio 0.3](studio/README.md) provides a Tkinter source editor and ESP32 development frontend. N++ remains the compiler and firmware language. The experimental SDL-based N++ editor is also retained in `studio/`.
