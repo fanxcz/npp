@@ -11,6 +11,15 @@ fn require(condition: bool) {
 
 fn main() {
     let source = "alpha\nbeta\ngamma\n"
+    require(string.split_count("a::::b::", "::") == 4)
+    require(string.split_count("abc", "") == 1)
+    require(string.split_at("a::b", "::", 1) == "b")
+    require(string.split_at("a::b", "::", 9) == "")
+    require(string.split_at("a::b", "::",-1) == "")
+    require(string.from_char(8364) == "€")
+    require(string.trim("  npp  ") == "npp")
+    require(string.lower("StUdIo") == "studio")
+    require(string.contains("abc", ""))
     require(studio_line_count(source) == 4)
     require(studio_line(source, 1) == "beta")
     require(studio_replace_line(source, 1, "B") == "alpha\nB\ngamma\n")

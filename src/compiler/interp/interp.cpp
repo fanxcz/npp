@@ -1,4 +1,5 @@
 #include "interp/interp.hpp"
+#include "interp/string_ops.hpp"
 
 #include "semantic/semantic_internal.hpp"
 
@@ -502,6 +503,8 @@ namespace npp::interp {
         }
         if (numericArgs(3) && name == "fma")
             return Value::f64(std::fma(numericArgument(0), numericArgument(1), numericArgument(2)));
+        if (auto result = stringOperation(name, args))
+            return std::move(*result);
         if ((name == "len" || name == "string.len") && args.size() == 1) {
             if (args[0].kind == Value::Kind::Str)
                 return Value::i64(static_cast<std::int64_t>(args[0].s.size()));
@@ -729,9 +732,8 @@ namespace npp::interp {
                         // model the interpreter uses for `<`/`>` everywhere.
                         const Value lo = eval(arm.pattern.get());
                         const Value hi = eval(arm.rangeEnd.get());
-                        hit = subject.kind == Value::Kind::I64 &&
-                              lo.kind == Value::Kind::I64 && hi.kind == Value::Kind::I64 &&
-                              subject.i >= lo.i && subject.i <= hi.i;
+                        hit = subject.kind == Value::Kind::I64 && lo.kind == Value::Kind::I64 &&
+                              hi.kind == Value::Kind::I64 && subject.i >= lo.i && subject.i <= hi.i;
                     } else {
                         hit = valuesEqual(subject, eval(arm.pattern.get()));
                     }

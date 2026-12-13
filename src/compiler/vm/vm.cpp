@@ -1,4 +1,5 @@
 #include "vm/vm.hpp"
+#include "interp/string_ops.hpp"
 #include "jit/jit.hpp"
 
 #include <cmath>
@@ -716,10 +717,9 @@ namespace npp::vm {
                             failJumps.push_back(here() - 1);
                         }
                         if (!arm.binding.empty() && arm.binding != "_") {
-                            const bool scalarBinding = arm.rangeEnd ||
-                                                       dynamic_cast<IntExpr*>(arm.pattern.get()) ||
-                                                       dynamic_cast<BoolExpr*>(arm.pattern.get()) ||
-                                                       !arm.pattern;
+                            const bool scalarBinding =
+                                arm.rangeEnd || dynamic_cast<IntExpr*>(arm.pattern.get()) ||
+                                dynamic_cast<BoolExpr*>(arm.pattern.get()) || !arm.pattern;
                             if (scalarBinding)
                                 emit_op(Op::Dup);
                             else
@@ -983,8 +983,7 @@ namespace npp::vm {
                         if (rhs.i == 0)
                             throw std::runtime_error("[runtime NX5001] division by zero");
                         if (acc.i == std::numeric_limits<std::int64_t>::min() && rhs.i == -1)
-                            throw std::runtime_error(
-                                "[runtime NX5001] integer division overflow");
+                            throw std::runtime_error("[runtime NX5001] integer division overflow");
                         acc.i /= rhs.i;
                         return;
                     default:
@@ -1467,6 +1466,10 @@ namespace npp::vm {
 
                 auto found = code.funcs.find(in.s);
                 if (found == code.funcs.end()) {
+                    if (auto result = interp::stringOperation(in.s, args)) {
+                        stack.push_back(std::move(*result));
+                        break;
+                    }
                     Value builtinResult;
                     if (vmMathBuiltin(in.s, args, builtinResult)) {
                         stack.push_back(std::move(builtinResult));

@@ -22,6 +22,8 @@ jobs:
       - run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --target npp --parallel 2
       - run: build/npp check studio/main.npp
+      - run: build/npp run studio/test_document.npp --vm
+      - run: build/npp run studio/test_document.npp --interp=tree
       - run: build/npp run studio/test_document.npp --backend llvm
       - run: build/npp build studio/main.npp --backend llvm -o studio/NppStudio
       - run: NPP_STUDIO_SMOKE=1 NPP_STUDIO_ROOT="$PWD" timeout 20 studio/NppStudio
