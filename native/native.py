@@ -74,7 +74,7 @@ def emit(compiler, source, work):
 
 def build(compiler, source, output):
     def tool(name):
-        binary = 'xtensa-esp-elf-' + name
+        binary = 'xtensa-esp32s3-elf-' + name
         found = shutil.which(binary, path=str(TOOLS / 'bin')) or shutil.which(binary)
         if not found:
             raise RuntimeError('Install Xtensa GCC from Studio or run native.py --install')
@@ -85,7 +85,7 @@ def build(compiler, source, output):
         work = Path(temp)
         emit(compiler, source, work)
         elf = work / 'program.elf'
-        subprocess.run([tool('gcc'), '-mcpu=esp32s3', '-mabi=call0', '-mtext-section-literals',
+        subprocess.run([tool('gcc'), '-mabi=call0', '-mtext-section-literals',
                         '-ffreestanding', '-nostdlib', '-Os', '-g', '-ffunction-sections',
                         '-Wl,--gc-sections', '-T', ROOT / 's3.ld', ROOT / 'start.S',
                         ROOT / 's3.c', work / 'unit.c', '-o', elf], check=True)
@@ -97,7 +97,7 @@ def build(compiler, source, output):
         image.write_bytes(ram_image(code, entry))
         for file in (elf, image):
             os.replace(file, output / file.name)
-        print(f'IRAM {len(code)}/65536 bytes | RAM image {image.stat().st_size} bytes')
+        print(f'IRAM {len(code)}/65536 bytes | RAM image {(output / image.name).stat().st_size} bytes')
         print('RAM ONLY. Do not write to flash.', output.resolve())
 
 
