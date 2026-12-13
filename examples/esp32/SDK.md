@@ -22,3 +22,5 @@ HAL functions (declare as extern "C" fn):
 - npp_hal_wifi_start() -> bool (station initialization only, no connection)
 
 Choose pins from the board schematic; valid GPIO numbers are not necessarily safe on a particular board. Avoid flash, PSRAM, USB and strapping pins. This SDK does not yet expose SPI, I2C, BLE, USB HID, Wi-Fi credentials or network transport. Hardware validation is pending. Flashing the example can overwrite an existing Pult installation; back up first and use a spare board.
+
+The build matrix includes ESP32-C6 as an experimental target. Both the blink and NVS SDK examples are built by CI; hardware support requires separate verification.
