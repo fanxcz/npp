@@ -35,7 +35,7 @@ fn studio_code_line(font: i64, x: f64, y: f64, text: string) {
 }
 
 fn main() {
-    if !gfx_init(1280, 800, "N++ Studio 0.2") {
+    if ! gfx_init(1280, 800, "N++ Studio 0.2") {
         print("Studio graphics unavailable: " + gfx_error())
         sys_exit(1)
     }
@@ -72,7 +72,7 @@ fn main() {
                 notice = "Save your changes or Undo before opening another file."
             } else {
                 let mut loaded = ""
-                if fs_read_checked(path, &loaded) && string.len(loaded) <= 65536 && string.valid_utf8(loaded) {
+                if fs_read_checked(path,&loaded) && string.len(loaded) <= 65536 && string.valid_utf8(loaded) {
                     source = loaded
                     saved = loaded
                     undo = loaded
@@ -85,7 +85,7 @@ fn main() {
                 }
             }
         }
-        if studio_button(398.0, 13.0, 90.0, "Save") || (gfx_key_down("CTRL") && gfx_key_pressed("S")) {
+        if studio_button(398.0, 13.0, 90.0, "Save") ||(gfx_key_down("CTRL") && gfx_key_pressed("S")) {
             if path != opened_path {
                 notice = "Open the entered path first; use Save As for a new file."
             } else if fs_write(path, source) == 0 {
@@ -106,7 +106,7 @@ fn main() {
                 notice = "Save As failed."
             }
         }
-        if studio_button(594.0, 13.0, 90.0, "Undo") || (gfx_key_down("CTRL") && gfx_key_pressed("Z")) {
+        if studio_button(594.0, 13.0, 90.0, "Undo") ||(gfx_key_down("CTRL") && gfx_key_pressed("Z")) {
             let previous = source
             source = undo
             undo = previous
@@ -164,7 +164,7 @@ fn main() {
         studio_label(18.0, 238.0, "EMBEDDED / ESP32")
         chip = ui2d_text_field(ui2d_rect(18.0, 266.0, 264.0, 36.0), chip, "Target chip", 24)
         port = ui2d_text_field(ui2d_rect(18.0, 312.0, 264.0, 36.0), port, "COM3 or /dev/ttyUSB0", 160)
-        if studio_button(18.0, 358.0, 130.0, "Scan USB") || (port == "" && time_elapsed_ms(last_scan) > 5000 && env("NPP_STUDIO_SMOKE") != "1") {
+        if studio_button(18.0, 358.0, 130.0, "Scan USB") ||(port == "" && time_elapsed_ms(last_scan) > 5000 && env("NPP_STUDIO_SMOKE") != "1") {
             last_scan = time_now_ms()
             devices = studio_scan()
             let detected = studio_single_port(devices)

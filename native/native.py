@@ -76,7 +76,11 @@ def emit(compiler, source, work, target='esp32s3'):
     if target != 'esp32s3':
         modules = [ROOT / 'modules/timer.npp']
     combined = work / 'unit.npp'
-    combined.write_text('\n'.join(p.read_text(encoding='utf8') for p in modules + [source]), encoding='utf8')
+    # Resolve relative imports against each original file, including the user source.
+    paths = [path.resolve().as_posix() for path in modules + [source]]
+    if any(any(c in path for c in ('"', chr(10), chr(13), chr(92))) for path in paths):
+        raise ValueError('Unsupported character in source path')
+    combined.write_text(''.join(f'import "{path}"\n' for path in paths), encoding='utf8')
     code = subprocess.check_output([compiler, 'emit-embedded-c', combined])
     if b'void npp_fw_run(void) {' not in code:
         raise ValueError('Expected fn run() without parameters')

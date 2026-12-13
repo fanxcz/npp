@@ -1,3 +1,5 @@
+import "modules/pwm.npp"
+
 // External indicator on GPIO4. Check wiring before running.
 fn run() {
     gpio4_begin()

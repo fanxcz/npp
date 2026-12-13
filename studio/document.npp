@@ -55,7 +55,7 @@ fn studio_find(source: string, query: string, selected: i64) -> i64 {
         return selected
     }
     for i in 1..count + 1 {
-        let row = (selected + i) % count
+        let row =(selected + i) % count
         if string.contains(studio_line(source, row), query) {
             return row
         }

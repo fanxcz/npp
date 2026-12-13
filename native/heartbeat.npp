@@ -1,3 +1,5 @@
+import "modules/timer.npp"
+
 // Watch _heartbeat in the debugger. No peripherals are configured.
 extern "C" fn npp_hal_trace(value: u64)
 

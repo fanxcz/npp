@@ -37,9 +37,8 @@ namespace npp {
         class EmbeddedEmitter {
         public:
             std::string run(const Program& program) {
-                if (!program.structs.empty() || !program.enums.empty() || !program.imports.empty())
-                    throw std::runtime_error(
-                        "embedded C: imports, structs and enums are unsupported");
+                if (!program.structs.empty() || !program.enums.empty())
+                    throw std::runtime_error("embedded C: structs and enums are unsupported");
                 for (const auto& function : program.functions) {
                     if (!function.typeParams.empty())
                         unsupported(function.span, "generic functions are unsupported");
@@ -281,10 +280,8 @@ namespace npp {
     } // namespace
 
     void emitEmbeddedC(const std::filesystem::path& input) {
-        auto program =
-            Parser(Lexer(driver::readFile(input)).tokenize(), input.string()).parseProgram();
-        if (!program.imports.empty())
-            throw std::runtime_error("embedded C: imports are unsupported");
+        driver::ModuleLoadContext context;
+        auto program = driver::loadProgram(input, context);
         SemanticAnalyzer().analyze(program);
         std::cout << EmbeddedEmitter().run(program);
         if (!std::cout)

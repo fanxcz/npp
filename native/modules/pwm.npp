@@ -1,3 +1,6 @@
+import "gpio.npp"
+import "timer.npp"
+
 // Blocking software pulse train on GPIO4. Durations are CPU cycles.
 fn pwm4(high: u64, low: u64, pulses: u64) {
     if high > 2147483647 || low > 2147483647 { return }

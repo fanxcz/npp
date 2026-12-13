@@ -3,7 +3,7 @@ import std.sys
 import "tools.npp"
 
 fn require(condition: bool) {
-    if !condition {
+    if ! condition {
         print("Studio document test failed")
         sys_exit(1)
     }

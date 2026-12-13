@@ -1,3 +1,6 @@
+import "gpio.npp"
+import "timer.npp"
+
 // Single-controller open-drain bus. External pull-ups on SCL 7, SDA 8.
 fn i2c_clock_high() -> bool {
     gpio_write(7, true)
@@ -14,10 +17,10 @@ fn i2c_byte(byte: u8) -> bool {
     let mut v: u8 = byte
     let mut i: u8 = 0
     while i < 8 {
-        gpio_write(8, (v & 128) != 0)
+        gpio_write(8,(v & 128) != 0)
         wait_cycles(1200)
         let ready: bool = i2c_clock_high()
-        if !ready { return false }
+        if ! ready { return false }
         wait_cycles(1200)
         gpio_write(7, false)
         v = v << 1
@@ -38,7 +41,7 @@ fn i2c_write(address: u8, data: u8) -> bool {
     npp_hal_config(8, true, true)
     let idle: bool = i2c_clock_high()
     let released: bool = gpio_read(8)
-    if !idle || !released { return false }
+    if ! idle || !released { return false }
     gpio_write(8, false)
     wait_cycles(1200)
     gpio_write(7, false)

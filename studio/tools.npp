@@ -98,14 +98,14 @@ fn studio_idf_command(chip: string, source: string) -> string {
 }
 
 fn studio_firmware_build(chip: string, source: string) -> i64 {
-    if !studio_supported_chip(chip) || env("IDF_PATH") == "" {
+    if ! studio_supported_chip(chip) || env("IDF_PATH") == "" {
         return 2
     }
     return process_run(studio_idf_command(chip, source) + " build")
 }
 
 fn studio_firmware_flash(chip: string, source: string, port: string) -> i64 {
-    if !studio_supported_chip(chip) || !studio_port_valid(port) || env("IDF_PATH") == "" {
+    if ! studio_supported_chip(chip) || !studio_port_valid(port) || env("IDF_PATH") == "" {
         return 2
     }
     return process_run(studio_idf_command(chip, source) + " -p " + studio_argument(port) + " flash")
@@ -147,7 +147,7 @@ fn studio_probe_chip(output: string) -> string {
 }
 
 fn studio_probe(port: string) -> string {
-    if !studio_port_valid(port) {
+    if ! studio_port_valid(port) {
         return ""
     }
     return process_capture(studio_esptool() + " --port " + studio_argument(port) + " flash-id")

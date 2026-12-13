@@ -1,3 +1,6 @@
+import "modules/spi.npp"
+import "modules/uart.npp"
+
 // Connect only an SPI receiver. I2C shares GPIO7 and must remain disconnected.
 fn run() {
     spi_begin()
