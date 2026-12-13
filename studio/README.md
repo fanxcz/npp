@@ -1,6 +1,6 @@
 # N++ Studio 0.4 — development
 
-New: N++ LSP integration (completion, diagnostics, hover, references, definition, signature, outline, formatting, restricted open-file rename), project commands, Git status/diff, serial send and single-channel plotter, explicit full-flash backup, and native Espressif USB discovery. COM enumeration never probes/reset automatically; use Probe to verify the chip. A matching S3 with 4 MB flash and 2 MB PSRAM is labeled SuperMini-compatible, not uniquely identified by USB. Hardware functions remain unverified on physical boards. The editor uses Tkinter; Qt migration, debugger, full restore and emulator remain planned.
+New: N++ LSP integration (completion, diagnostics, hover, references, definition, signature, outline, formatting, restricted open-file rename), project commands, Git status/diff, serial send and single-channel plotter, explicit full-flash backup and same-device verified recovery, and native Espressif USB discovery. COM enumeration never probes/reset automatically; use Probe to verify the chip. A matching S3 with 4 MB flash and 2 MB PSRAM is labeled SuperMini-compatible, not uniquely identified by USB. Hardware functions remain unverified on physical boards. The editor uses Tkinter; Qt migration, debugger, emulator remain planned.
 
 ## Desktop frontend
 
@@ -73,3 +73,5 @@ and the matching compiler, runtime sources and SDL DLLs are packaged by CI.
 For desktop compilation you still need a working LLVM/Clang toolchain.
 For embedded compilation use an ESP-IDF 5.5 environment shell. Install the
 serial tools in the same Python environment that launches Studio.
+
+0.4 also restores editor session preferences, provides a hierarchical project tree and a buffer find/replace command. The Windows ZIP includes pyserial. Recovery checks SHA-256, flash size, chip and MAC, and requires explicit confirmation. No physical flash tests are performed by CI.

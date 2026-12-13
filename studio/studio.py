@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog, font as tkfont
 
 from studio_ide import IdeFeatures
-from studio_devices import parse_probe, board_description, usb_candidates
+from studio_devices import parse_probe, board_description, usb_candidates, flash_bytes, same_device, verified_backup
 
 ROOT = Path(__file__).resolve().parent
 # Work both from a source checkout (studio/studio.py) and a portable ZIP.
@@ -22,6 +22,10 @@ CHIPS = ('esp32s3', 'esp32s2', 'esp32c3', 'esp32c6', 'esp32')
 SAMPLE = 'fn main() {\n    print("Hello from N++ Studio")\n}\n'
 KEYWORDS = set('fn let mut const return if else while for in break continue import extern struct enum match true false bool string i64 u64 i32 u32 f64 f32 void as print'.split())
 TOKEN = re.compile(r'//[^\n]*|#[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|\b(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b|\b[A-Za-z_][A-Za-z_0-9]*\b')
+# The Windows archive includes the pure-Python pyserial dependency.
+if (ROOT / "vendor").is_dir():
+    sys.path.insert(0, str(ROOT / "vendor"))
+
 PALETTES = {
     'Dark': dict(bg='#141922', panel='#1c2430', surface='#222d3b', editor='#111720', fg='#e1e8f2', muted='#91a2b9', border='#344357', accent='#387bd8', selected='#314d70', comment='#81a995', keyword='#c8a9ff', string='#abd69a', number='#f1c891'),
     'Light': dict(bg='#e9eef5', panel='#f6f8fc', surface='#e0e7f0', editor='#ffffff', fg='#202c3b', muted='#55687d', border='#c5d0df', accent='#2869ba', selected='#cce2fb', comment='#387853', keyword='#7040ad', string='#246c29', number='#9d5808'),
@@ -126,10 +130,10 @@ class Studio(IdeFeatures, tk.Tk):
         families=set(tkfont.families(self)); ui=next((x for x in ('Segoe UI','Inter','DejaVu Sans','Arial') if x in families),'TkDefaultFont')
         code=next((x for x in ('Cascadia Mono','Consolas','DejaVu Sans Mono','Courier New') if x in families),'TkFixedFont')
         self.uifont=tkfont.Font(family=ui,size=11); self.codefont=tkfont.Font(family=code,size=12)
-        self.option_add('*Font', self.uifont); self.events=queue.Queue(); self.proc=None; self.busy=False; self.probed=None; self.serial_stop=threading.Event(); self.serial_thread=None; self.serial_writes=queue.Queue(maxsize=32); self.chip_info=None
+        self.option_add('*Font', self.uifont); self.events=queue.Queue(); self.proc=None; self.busy=False; self.probed=None; self.serial_stop=threading.Event(); self.serial_thread=None; self.serial_writes=queue.Queue(maxsize=32); self.chip_info=None; self.port_identity=None
         self.port=tk.StringVar(); self.chip=tk.StringVar(value='esp32s3'); self.baud=tk.StringVar(value='115200'); self.search=tk.StringVar(); self.status=tk.StringVar(value='Ready'); self.board_status=tk.StringVar(value='No device probed'); self.workspace=ROOT
         self.port.trace_add('write',lambda *_: self.invalidate_probe()); self.chip.trace_add('write',lambda *_: self.invalidate_probe())
-        self.make_ui(); self.apply_theme(); self.init_ide(find_compiler); self.new(SAMPLE); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
+        self.make_ui(); self.apply_theme(); self.init_ide(find_compiler); self.restore_session(); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
         self.log('N++ Studio 0.4 · compiler: '+str(find_compiler() or 'not found'))
     def make_ui(self):
         menu=tk.Menu(self); self.config(menu=menu)
@@ -217,7 +221,7 @@ class Studio(IdeFeatures, tk.Tk):
         super().destroy()
     def quit_studio(self):
         if not all(self.confirm_close(d) for d in self.documents()): return
-        self.serial_disconnect(); self.stop_process(); self.destroy()
+        self.store_session(); self.serial_disconnect(); self.stop_process(); self.destroy()
     def update_status(self):
         for d in self.documents(): self.tabs.tab(d,text=(d.path.name if d.path else 'Untitled.npp')+(' •' if d.dirty else ''))
         d=self.doc()
@@ -229,12 +233,20 @@ class Studio(IdeFeatures, tk.Tk):
         if path:self.workspace=Path(path);self.refresh_files();self.restart_lsp()
     def refresh_files(self):
         self.tree.delete(*self.tree.get_children()); self.file_nodes={}; count=0
+        folders={Path('.'): ''}
         for base,dirs,files in os.walk(self.workspace):
             dirs[:]=sorted(d for d in dirs if not d.startswith('.') and d not in {'build','dist','__pycache__','bin','lib','share','third-party','include','node_modules'})
             for file in sorted(files):
                 p=Path(base)/file
-                if p.suffix.lower() not in {'.npp','.py','.c','.cpp','.h','.md','.txt','.json','.toml'}:continue
-                node=self.tree.insert('','end',text=str(p.relative_to(self.workspace))); self.file_nodes[node]=p; count+=1
+                if p.suffix.lower() not in {'.npp','.py','.c','.cpp','.h','.hpp','.md','.txt','.json','.toml','.html','.css','.js','.rs','.asm','.ino','.yaml','.yml'}:continue
+                relative=p.relative_to(self.workspace)
+                parent=Path('.')
+                for component in relative.parts[:-1]:
+                    child=parent/component
+                    if child not in folders:
+                        folders[child]=self.tree.insert(folders[parent],'end',text=component,open=len(child.parts)<2)
+                    parent=child
+                node=self.tree.insert(folders[parent],'end',text=p.name); self.file_nodes[node]=p; count+=1
                 if count>=350:return
     def tree_open(self,_):
         path=self.file_nodes.get(self.tree.focus());
@@ -246,7 +258,9 @@ class Studio(IdeFeatures, tk.Tk):
         if at: d.text.tag_add('match',at,f'{at}+{len(q)}c'); d.text.mark_set('insert',at); d.text.see(at); d.text.focus_set()
         else:self.log('Not found: '+q)
     def log(self,line):
-        self.output.configure(state='normal'); self.output.insert('end',str(line).rstrip('\n')+'\n'); self.output.see('end'); self.output.configure(state='disabled')
+        self.output.configure(state='normal'); self.output.insert('end',str(line).rstrip('\n')+'\n');
+        if int(self.output.index('end-1c').split('.')[0])>5000:self.output.delete('1.0','1000.0')
+        self.output.see('end'); self.output.configure(state='disabled')
     def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
     def launch(self,args,cwd=None,done=None,env=None):
         if self.busy: self.log('Another task is running. Stop it first.');return
@@ -308,7 +322,7 @@ class Studio(IdeFeatures, tk.Tk):
     def periodic_scan(self):
         if not self.busy and not (self.serial_thread and self.serial_thread.is_alive()):self.scan_ports()
         self.scan_timer=self.after(2500,self.periodic_scan)
-    def install_tools(self):self.launch([sys.executable,'-m','pip','install','pyserial==3.5','esptool>=5,<6'])
+    def install_tools(self):self.launch([sys.executable,'-m','pip','install','pyserial==3.5','esptool>=5,<6'],done=lambda rc,_:self.scan_ports() if rc==0 else None)
     def probe(self):
         port=self.port.get()
         if not port:self.log('Choose a serial port first.');return
@@ -324,7 +338,8 @@ class Studio(IdeFeatures, tk.Tk):
         if not d or not compiler or not idf:self.log('Open Studio from an activated ESP-IDF 5.5 terminal; ensure npp is available.');return
         if not self.save(d) or d.path.suffix.lower()!='.npp':return
         if flash:
-            if self.probed!=(port,chip):self.log('Probe the selected board first.');return
+            if self.probed!=(port,chip) or not self.chip_info or not self.chip_info.mac:self.log('Probe the selected board first.');return
+            original_device=self.chip_info
             if self.serial_thread and self.serial_thread.is_alive():self.log('Disconnect the monitor first.');return
             if not messagebox.askyesno('Full flash warning','ESP-IDF writes bootloader, partition table and app. Existing Pult firmware and storage may be lost. Continue only on a spare board or after a verified complete backup. Proceed?',parent=self):return
         sdk=ROOT/'examples/esp32';build=sdk/('build-studio-'+chip);tool=Path(idf)/'tools/idf.py';env=dict(os.environ,NPP_COMPILER=compiler)
@@ -333,7 +348,7 @@ class Studio(IdeFeatures, tk.Tk):
         def after_build(rc,_):
             if flash and rc==0:
                 def after_probe(rc2,output):
-                    if rc2==0 and detect_chip(output)==chip and self.port.get()==port:self.launch(args+['-p',port,'flash'],env=env)
+                    if rc2==0 and same_device(original_device,parse_probe(output)) and self.port.get()==port:self.launch(args+['-p',port,'flash'],env=env)
                     else:self.log('Chip probe changed; nothing flashed.')
                 self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=after_probe)
         self.launch(args+['build'],env=env,done=after_build)
@@ -348,7 +363,11 @@ class Studio(IdeFeatures, tk.Tk):
             except queue.Empty: break
         def read():
             try:
-                with serial.Serial(port,baud,timeout=.2,write_timeout=1) as stream:
+                with serial.Serial(baudrate=baud,timeout=.2,write_timeout=1) as stream:
+                    stream.dtr=False
+                    stream.rts=False
+                    stream.port=port
+                    stream.open()
                     self.events.put(('log',f'Serial connected {port} @ {baud}'))
                     while not self.serial_stop.is_set():
                         data=stream.readline()
@@ -381,11 +400,10 @@ class Studio(IdeFeatures, tk.Tk):
         if self.serial_thread and self.serial_thread.is_alive():
             self.log("Disconnect the serial monitor first.")
             return
-        match=re.fullmatch(r"(\d+)\s*(MB|KB)",info.flash,re.I)
-        if not match or not info.mac:
+        size=flash_bytes(info)
+        if not size or not info.mac:
             self.log("Flash size or MAC is unknown. Backup refused.")
             return
-        size=int(match[1])*(1024**2 if match[2].upper()=="MB" else 1024)
         if size not in (2**20,2**21,2**22,2**23,2**24,2**25,2**26):
             self.log("Unsupported flash size.")
             return
@@ -393,20 +411,61 @@ class Studio(IdeFeatures, tk.Tk):
         if not chosen:return
         target=Path(chosen)
         part=target.with_suffix(target.suffix+".partial")
-        if target.exists() or part.exists():
+        if target.exists() or part.exists() or target.with_suffix(target.suffix+".json").exists():
             self.log("Choose a new backup name; existing files are preserved.")
             return
         def done(rc,_):
             if rc!=0 or not part.is_file() or part.stat().st_size!=size:
                 self.log("Backup incomplete. Partial file is not a valid recovery image.")
                 return
-            digest=hashlib.sha256(part.read_bytes()).hexdigest()
-            part.rename(target)
-            target.with_suffix(target.suffix+".json").write_text(json.dumps(
-                {"chip":info.chip,"mac":info.mac,"size":size,"sha256":digest},indent=2),encoding="utf-8")
-            self.log("Verified backup length and SHA-256: "+str(target))
-        self.launch([sys.executable,"-m","esptool","--chip",info.chip,"--port",port,
-                     "--baud","115200","read-flash","0",str(size),part],done=done)
+            try:
+                digest=hashlib.sha256(part.read_bytes()).hexdigest()
+                part.rename(target)
+                target.with_suffix(target.suffix+".json").write_text(json.dumps(
+                    {"chip":info.chip,"mac":info.mac,"size":size,"sha256":digest},indent=2),encoding="utf-8")
+                self.log("Verified backup length and SHA-256: "+str(target))
+            except OSError as exc:
+                self.log("Backup metadata failed: "+str(exc))
+        def checked(rc, output):
+            if rc==0 and same_device(info,parse_probe(output)) and self.port.get()==port:
+                self.launch([sys.executable,"-m","esptool","--chip",info.chip,"--port",port,
+                             "--baud","115200","read-flash","0",str(size),part],done=done)
+            else:
+                self.log("Board identity changed. Backup cancelled.")
+        self.launch([sys.executable,"-m","esptool","--port",port,"flash-id"],done=checked)
+
+    def restore_flash(self):
+        info=self.chip_info
+        port=self.port.get()
+        if not info or self.probed != (port,info.chip) or not info.mac:
+            self.log("Probe the board before recovery.")
+            return
+        if self.serial_thread and self.serial_thread.is_alive():
+            self.log("Disconnect the serial monitor first.")
+            return
+        chosen=filedialog.askopenfilename(filetypes=[("Flash backup","*.bin")],parent=self)
+        if not chosen:return
+        image=Path(chosen)
+        try:
+            verified_backup(image,info)
+        except (OSError,ValueError) as exc:
+            self.log("Recovery refused: "+str(exc))
+            return
+        confirmation=simpledialog.askstring("Full flash recovery",
+            "This replaces the entire flash, including files and settings. Type RESTORE to continue:",parent=self)
+        if confirmation!="RESTORE":return
+        def checked(rc, output):
+            if rc!=0 or not same_device(info,parse_probe(output)) or self.port.get()!=port:
+                self.log("Board identity changed. Recovery cancelled.")
+                return
+            try:
+                verified_backup(image,info)
+            except (OSError,ValueError) as exc:
+                self.log("Recovery refused: "+str(exc))
+                return
+            self.launch([sys.executable,"-m","esptool","--chip",info.chip,"--port",port,
+                         "--baud","115200","write-flash","0",image])
+        self.launch([sys.executable,"-m","esptool","--port",port,"flash-id"],done=checked)
 
 
 def smoke():

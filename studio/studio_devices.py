@@ -63,3 +63,38 @@ def usb_candidates(ports):
     """Prefer a unique native Espressif USB serial device, not a random COM port."""
     native = [p[0] for p in ports if p[2]]
     return native[0] if len(native) == 1 else ""
+
+
+def flash_bytes(info):
+    if not info:
+        return 0
+    match = re.fullmatch(r"(\d+)\s*(MB|KB)", info.flash, re.I)
+    if not match:
+        return 0
+    return int(match[1]) * (1024**2 if match[2].upper() == "MB" else 1024)
+
+
+def same_device(expected, detected):
+    return bool(expected and detected and expected.mac and
+                expected.chip == detected.chip and
+                expected.mac.lower() == detected.mac.lower() and
+                flash_bytes(expected) == flash_bytes(detected))
+
+
+def verified_backup(image, info):
+    import hashlib
+    import json
+    manifest = json.loads(image.with_suffix(image.suffix + ".json").read_text(encoding="utf-8"))
+    size = flash_bytes(info)
+    if (not isinstance(manifest, dict) or not info.mac or
+            manifest.get("chip") != info.chip or
+            str(manifest.get("mac", "")).lower() != info.mac.lower() or
+            manifest.get("size") != size or size not in (2**20,2**21,2**22,2**23,2**24,2**25,2**26) or
+            image.stat().st_size != size):
+        raise ValueError("Backup chip, MAC or flash size does not match the probed board")
+    digest = hashlib.sha256()
+    with image.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024*1024), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != manifest.get("sha256"):
+        raise ValueError("Backup SHA-256 does not match")

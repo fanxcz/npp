@@ -1,7 +1,9 @@
 """Editor intelligence, project tools and serial plotter for Studio."""
 from __future__ import annotations
 
+import json
 import math
+import os
 import re
 from collections import deque
 from pathlib import Path
@@ -65,6 +67,8 @@ class IdeFeatures:
         device.add_command(label="Send serial line…", command=self.send_serial)
         device.add_command(label="Inspect ESP32 / flash size", command=self.probe)
         device.add_command(label="Backup flash…", command=self.backup_flash)
+        device.add_command(label="Restore verified backup…", command=self.restore_flash)
+        code.add_command(label="Find and replace…", command=self.replace_text)
 
     def restart_lsp(self):
         if self.lsp:
@@ -80,7 +84,7 @@ class IdeFeatures:
         self.lsp_timer = self.after(350, self.sync_lsp)
         docs = {d.path.as_uri(): d for d in self.documents()
                 if d.path and d.path.suffix.lower() == ".npp"}
-        if not docs or not self.auto_lsp:
+        if not self.auto_lsp or (not docs and not self.lsp):
             return
         if not self.lsp:
             compiler = self.compiler_locator()
@@ -174,6 +178,9 @@ class IdeFeatures:
         if not doc or not doc.path or doc.path.suffix.lower() != ".npp":
             self.log("Save an N++ file before using language intelligence.")
             return "break"
+        if len(doc.content()) > 500_000:
+            self.log("Language intelligence is disabled for files over 500 KB.")
+            return "break"
         if not self.lsp:
             self.log("Language server is starting or unavailable. Use Code > Restart language server.")
             return "break"
@@ -190,6 +197,7 @@ class IdeFeatures:
             self.lsp.notify("textDocument/didChange", {"textDocument": {
                 "uri": uri, "version": old[0] + 1}, "contentChanges": [{"text": source}]})
         cursor = doc.text.index("insert")
+        snapshots = {d.path.as_uri():d.content() for d in self.documents() if d.path}
         row = int(cursor.split(".")[0])
         params = {"textDocument": {"uri": uri}, "position": {
             "line": row - 1, "character": utf16_length(doc.text.get(f"{row}.0", cursor))}}
@@ -232,8 +240,8 @@ class IdeFeatures:
                 changes = result.get("changes", {})
                 # Refuse edits to unopened files to avoid silently rewriting disk.
                 opened = {d.path.as_uri(): d for d in self.documents() if d.path}
-                if not changes or any(key not in opened for key in changes):
-                    self.log("Rename spans unopened files. Open all affected documents first.")
+                if not changes or any(key not in opened or key not in snapshots or opened[key].content()!=snapshots[key] for key in changes):
+                    self.log("Rename spans unopened or changed files. Open all affected documents and retry.")
                     return
                 if messagebox.askyesno("Rename", f"Apply edits to {len(changes)} open file(s)?", parent=self):
                     for key, edits in changes.items():
@@ -398,6 +406,58 @@ class IdeFeatures:
         c.create_text(8, 12, text=f"{hi:.4g}", anchor="nw", fill="#91a2b9")
         c.create_text(8, height-34, text=f"{lo:.4g}", anchor="nw", fill="#91a2b9")
         c.create_line(*points, fill="#68b5ff", width=2)
+
+    def replace_text(self):
+        doc=self.doc()
+        if not doc:return
+        query=simpledialog.askstring("Find and replace","Find literal text:",parent=self)
+        if not query:return
+        replacement=simpledialog.askstring("Find and replace","Replace with:",parent=self)
+        if replacement is None:return
+        source=doc.content()
+        count=source.count(query)
+        if count and messagebox.askyesno("Replace",f"Replace {count} occurrence(s) in this buffer?",parent=self):
+            doc.text.edit_separator()
+            doc.text.delete("1.0","end")
+            doc.text.insert("1.0",source.replace(query,replacement))
+            doc.text.edit_separator()
+
+    def session_path(self):
+        base=Path(os.environ.get("APPDATA") or os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")
+        return base/"NppStudio"/"session.json"
+
+    def restore_session(self):
+        # Do not restore developer files or write preferences during a CI smoke.
+        import sys
+        if "--smoke" in sys.argv:
+            self.new('fn main() {\n    print("Hello from N++ Studio")\n}\n')
+            return
+        try:
+            state=json.loads(self.session_path().read_text(encoding="utf-8"))
+            workspace=Path(state.get("workspace",""))
+            if workspace.is_dir():self.workspace=workspace
+            if state.get("theme")=="Light" and self.theme!="Light":self.switch_theme()
+            self.codefont.configure(size=max(9,min(24,int(state.get("size",12)))))
+            for filename in state.get("files",[])[:25]:
+                path=Path(filename)
+                if path.is_file() and path.stat().st_size<=2_000_000:
+                    self.open_file(path)
+        except (OSError,ValueError,TypeError):
+            pass
+        if not self.documents():
+            self.new('fn main() {\n    print("Hello from N++ Studio")\n}\n')
+
+    def store_session(self):
+        path=self.session_path()
+        try:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            temp=path.with_suffix(".tmp")
+            temp.write_text(json.dumps({"workspace":str(self.workspace),"theme":self.theme,
+                "size":self.codefont.cget("size"),"files":[str(d.path) for d in self.documents() if d.path]},
+                ensure_ascii=False),encoding="utf-8")
+            temp.replace(path)
+        except OSError as exc:
+            self.log("Session settings not saved: "+str(exc))
 
     def close_ide(self):
         if hasattr(self, "lsp_timer"):

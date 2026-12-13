@@ -32,12 +32,15 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --target npp npp_embed --parallel 2
+      - run: python studio/test_lsp_live.py build/npp.exe
       - name: Package portable Windows Studio
         shell: pwsh
         run: |
           cmake --install build --prefix package
           if ($LASTEXITCODE -ne 0) { throw 'Compiler installation failed' }
           Copy-Item studio/studio*.py package/
+          python -m pip install --target package/vendor --no-deps pyserial==3.5
+          if ($LASTEXITCODE -ne 0) { throw 'pyserial staging failed' }
           Copy-Item studio/START-DESKTOP.bat package/START.bat
           Copy-Item studio/README-RU.txt package/README-RU.txt
           Copy-Item LICENSE package/LICENSE
