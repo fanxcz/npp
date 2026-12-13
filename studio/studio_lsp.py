@@ -6,7 +6,7 @@ import queue
 import subprocess
 import threading
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 MAX_MESSAGE = 16 * 1024 * 1024
@@ -139,4 +139,7 @@ class LanguageServer:
         except queue.Full:
             pass
         if self.proc.poll() is None:
-            self.proc.terminate()
+            try:
+                self.proc.terminate()
+            except OSError:
+                pass

@@ -13,6 +13,7 @@ def main():
         server=LanguageServer(compiler,root,events)
         uri=(Path(root)/"main.npp").resolve().as_uri()
         source="fn helper() {}\nfn main() { helper() }\n"
+        (Path(root)/"main.npp").write_text(source,encoding="utf-8")
         results={}
         try:
             server.notify("textDocument/didOpen",{"textDocument":{"uri":uri,"languageId":"npp","version":1,"text":source}})

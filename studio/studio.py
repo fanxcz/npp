@@ -363,14 +363,14 @@ class Studio(IdeFeatures, tk.Tk):
             except queue.Empty: break
         def read():
             try:
-                with serial.Serial(baudrate=baud,timeout=.2,write_timeout=1) as stream:
-                    stream.dtr=False
-                    stream.rts=False
-                    stream.port=port
-                    stream.open()
+                stream=serial.Serial(baudrate=baud,timeout=.2,write_timeout=1)
+                stream.dtr=False
+                stream.rts=False
+                stream.port=port
+                with stream:
                     self.events.put(('log',f'Serial connected {port} @ {baud}'))
                     while not self.serial_stop.is_set():
-                        data=stream.readline()
+                        data=stream.readline(4096)
                         if data:self.events.put(('serial',data.decode('utf-8','replace')))
                         try: pending=self.serial_writes.get_nowait()
                         except queue.Empty: pending=None

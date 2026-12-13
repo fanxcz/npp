@@ -434,6 +434,7 @@ class IdeFeatures:
             return
         try:
             state=json.loads(self.session_path().read_text(encoding="utf-8"))
+            if not isinstance(state,dict):return self.new('fn main() {\n    print("Hello from N++ Studio")\n}\n')
             workspace=Path(state.get("workspace",""))
             if workspace.is_dir():self.workspace=workspace
             if state.get("theme")=="Light" and self.theme!="Light":self.switch_theme()

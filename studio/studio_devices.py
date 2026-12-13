@@ -78,7 +78,7 @@ def same_device(expected, detected):
     return bool(expected and detected and expected.mac and
                 expected.chip == detected.chip and
                 expected.mac.lower() == detected.mac.lower() and
-                flash_bytes(expected) == flash_bytes(detected))
+                flash_bytes(expected) > 0 and flash_bytes(expected) == flash_bytes(detected))
 
 
 def verified_backup(image, info):
