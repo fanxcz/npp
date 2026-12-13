@@ -1,0 +1,7 @@
+// Sends a single byte to a test receiver. External pull-ups on GPIO7 and GPIO8.
+fn run() {
+    gpio4_begin()
+    let ack: bool = i2c_write(60, 0)
+    gpio4_set(ack)
+    while true { wait_cycles(1000000) }
+}

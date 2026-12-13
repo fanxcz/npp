@@ -14,3 +14,19 @@ fn gpio4_level() -> bool {
     let high: bool = npp_hal_gpio4_read()
     return high
 }
+
+extern "C" fn npp_hal_config(pin: u64, drain: bool, high: bool) -> bool
+extern "C" fn npp_hal_set(pin: u64, high: bool)
+extern "C" fn npp_hal_sample(pin: u64) -> bool
+
+fn gpio_output(pin: u64, initial: bool) -> bool {
+    return npp_hal_config(pin, false, initial)
+}
+
+fn gpio_write(pin: u64, high: bool) {
+    npp_hal_set(pin, high)
+}
+
+fn gpio_read(pin: u64) -> bool {
+    return npp_hal_sample(pin)
+}

@@ -1,0 +1,12 @@
+extern "C" fn npp_hal_uart_try(byte: u64) -> bool
+
+fn uart0_send(byte: u64, attempts: u64) -> bool {
+    if byte > 255 || attempts > 65536 { return false }
+    let mut i: u64 = 0
+    while i < attempts {
+        let sent: bool = npp_hal_uart_try(byte)
+        if sent { return true }
+        i = i + 1
+    }
+    return false
+}

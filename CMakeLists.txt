@@ -353,7 +353,7 @@ endif()
 # ============================================================================
 include(GNUInstallDirs)
 target_compile_definitions(npp PRIVATE NPP_INSTALL_RUNTIME_DIR="${CMAKE_INSTALL_FULL_DATADIR}/npp/runtime")
-install(DIRECTORY native/ DESTINATION native PATTERN "__pycache__" EXCLUDE)
+install(DIRECTORY native/ DESTINATION native PATTERN "__pycache__" EXCLUDE PATTERN "build" EXCLUDE)
 install(TARGETS npp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS npp_embed ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES src/embed/npp_embed.h src/embed/npp_embed_cpp.hpp

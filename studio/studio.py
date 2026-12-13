@@ -126,7 +126,7 @@ class Document(ttk.Frame):
 
 class Studio(Workspace, tk.Tk):
     def __init__(self):
-        super().__init__(); self.title('N++ Studio 1.0 Preview'); self.geometry('1320x860'); self.minsize(1100,760)
+        super().__init__(); self.title('N++ Studio 1.0 Preview   ·   fanxcz'); self.geometry('1320x860'); self.minsize(1100,760)
         self.theme='Dark'; self.p=PALETTES[self.theme]; self.style=ttk.Style(self); self.style.theme_use('clam')
         families=set(tkfont.families(self)); ui=next((x for x in ('Segoe UI','Inter','DejaVu Sans','Arial') if x in families),'TkDefaultFont')
         code=next((x for x in ('Cascadia Mono','Consolas','DejaVu Sans Mono','Courier New') if x in families),'TkFixedFont')
@@ -142,7 +142,7 @@ class Studio(Workspace, tk.Tk):
         for label,cmd,key in [('New',self.new,'Ctrl+N'),('Open…',self.open_file,'Ctrl+O'),('Open folder…',self.open_folder,''),('Save',self.save,'Ctrl+S'),('Save as…',lambda:self.save(save_as=True),''),('Close tab',self.close_tab,'Ctrl+W'),('Exit',self.quit_studio,'')]: file.add_command(label=label,command=cmd,accelerator=key)
         view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
         self.ide_menu(menu)
-        top=ttk.Frame(self,padding=(14,10)); top.pack(fill='x'); ttk.Label(top,text='N++ STUDIO',style='Brand.TLabel').pack(side='left',padx=(0,22))
+        top=ttk.Frame(self,padding=(14,10)); top.pack(fill='x'); ttk.Label(top,text='N++   /   fanxcz',style='Brand.TLabel').pack(side='left',padx=(0,22))
         for label,cmd in [('New',self.new),('Open',self.open_file),('Save',self.save),('Check',lambda:self.desktop('check')),('Build',lambda:self.desktop('build')),('Run ▶',lambda:self.desktop('run')),('Format',lambda:self.desktop('fmt')),('Stop',self.stop_process)]: ttk.Button(top,text=label,command=cmd,width=8).pack(side='left',padx=3)
         ttk.Button(top,text='Theme',command=self.switch_theme,width=8).pack(side='right')
         pane=ttk.Panedwindow(self,orient='horizontal'); pane.pack(fill='both',expand=True,padx=10,pady=(0,8))

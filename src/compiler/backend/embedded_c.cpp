@@ -11,10 +11,16 @@ namespace npp {
 
         const char* cType(const Type& type, const SourceSpan& span) {
             switch (type.kind) {
+            case TypeKind::U8: return "uint8_t";
+            case TypeKind::U16: return "uint16_t";
+            case TypeKind::U32: return "uint32_t";
+            case TypeKind::I8: return "int8_t";
+            case TypeKind::I16: return "int16_t";
+            case TypeKind::I32: return "int32_t";
             case TypeKind::U64: return "uint64_t";
             case TypeKind::Bool: return "bool";
             case TypeKind::Void: return "void";
-            default: unsupported(span, "only u64, bool and void are supported");
+            default: unsupported(span, "only u64, u8/u16/u32, i8/i16/i32, bool and void are supported");
             }
         }
 
@@ -49,14 +55,24 @@ namespace npp {
         private:
             std::ostringstream out_;
             std::map<std::string,std::string> names_;
+            std::map<std::string,Type> locals_;
+            Type operandType(const Expr& expr) const {
+                if (auto* i = dynamic_cast<const IntExpr*>(&expr)) return i->literalType;
+                if (auto* v = dynamic_cast<const VarExpr*>(&expr)) return locals_.at(v->name);
+                if (auto* b = dynamic_cast<const BinaryExpr*>(&expr)) return operandType(*b->lhs);
+                if (auto* u = dynamic_cast<const UnaryExpr*>(&expr)) return operandType(*u->rhs);
+                unsupported(expr.span, "expected scalar operand");
+            }
             unsigned indentation_ = 0;
 
             void signature(const Function& function) {
+                locals_.clear();
                 out_ << cType(function.ret,function.span) << ' ' << names_.at(function.name) << '(';
                 if (function.params.empty()) out_ << "void";
                 for (std::size_t i = 0; i < function.params.size(); i++) {
                     if (i) out_ << ", ";
                     const auto& param = function.params[i];
+                    locals_[param.name] = param.type;
                     out_ << cType(param.type,param.span) << " v_" << param.name;
                 }
                 out_ << ')';
@@ -64,14 +80,20 @@ namespace npp {
 
             void expression(const Expr& expr, bool allowCall = false) {
                 if (const auto* integer = dynamic_cast<const IntExpr*>(&expr)) {
-                    if (integer->negative || integer->negativeMagnitude || integer->literalType.kind != TypeKind::U64)
-                        unsupported(expr.span, "integer expressions must use u64");
-                    out_ << "UINT64_C(" << integer->value << ')';
+                    out_ << "((" << cType(integer->literalType,expr.span) << ")";
+                    if (integer->negative) out_ << '-';
+                    out_ << "UINT64_C(" << integer->value << "))";
                 } else if (const auto* boolean = dynamic_cast<const BoolExpr*>(&expr)) {
                     out_ << (boolean->value ? "true" : "false");
                 } else if (const auto* variable = dynamic_cast<const VarExpr*>(&expr)) {
                     out_ << "v_" << variable->name;
                 } else if (const auto* unary = dynamic_cast<const UnaryExpr*>(&expr)) {
+                    if (unary->op == TokenKind::Minus) {
+                        out_ << "((" << cType(operandType(expr),expr.span) << ")(UINT64_C(0) - ";
+                        expression(*unary->rhs);
+                        out_ << "))";
+                        return;
+                    }
                     if (unary->op != TokenKind::Bang) unsupported(expr.span, "only unary ! is supported");
                     out_ << "(!";
                     expression(*unary->rhs);
@@ -79,6 +101,11 @@ namespace npp {
                 } else if (const auto* binary = dynamic_cast<const BinaryExpr*>(&expr)) {
                     const char* op;
                     switch (binary->op) {
+                    case TokenKind::Ampersand: op = "&"; break;
+                    case TokenKind::Pipe: op = "|"; break;
+                    case TokenKind::Caret: op = "^"; break;
+                    case TokenKind::ShiftLeft: op = "<<"; break;
+                    case TokenKind::ShiftRight: op = ">>"; break;
                     case TokenKind::Plus: op = "+"; break;
                     case TokenKind::Minus: op = "-"; break;
                     case TokenKind::Star: op = "*"; break;
@@ -91,6 +118,22 @@ namespace npp {
                     case TokenKind::AndAnd: op = "&&"; break;
                     case TokenKind::OrOr: op = "||"; break;
                     default: unsupported(expr.span, "operator is unsupported");
+                    }
+                    // Widen before arithmetic to avoid C signed promotion overflow.
+                    // Narrow each intermediate back to the N++ operand width.
+                    const bool shift = binary->op == TokenKind::ShiftLeft || binary->op == TokenKind::ShiftRight;
+                    if (shift || op[0] == '+' || op[0] == '-' || op[0] == '*' ||
+                        binary->op == TokenKind::Ampersand || binary->op == TokenKind::Pipe ||
+                        binary->op == TokenKind::Caret) {
+                        const auto type = operandType(*binary->lhs);
+                        const bool arithmeticRight = binary->op == TokenKind::ShiftRight &&
+                            (type.kind == TypeKind::I8 || type.kind == TypeKind::I16 || type.kind == TypeKind::I32);
+                        out_ << "((" << cType(type,expr.span) << ")((" << (arithmeticRight ? "int64_t" : "uint64_t") << ")";
+                        expression(*binary->lhs);
+                        out_ << ' ' << op << " (";
+                        expression(*binary->rhs);
+                        out_ << (shift ? " & 63U)))" : ")))");
+                        return;
                     }
                     out_ << '(';
                     expression(*binary->lhs);
@@ -112,6 +155,7 @@ namespace npp {
             }
 
             void block(const Block& value) {
+                const auto outer = locals_;
                 if (value.unsafe) unsupported(value.span, "unsafe blocks are unsupported");
                 out_ << " {\n";
                 ++indentation_;
@@ -120,6 +164,7 @@ namespace npp {
                     statement(*stmt);
                     out_ << '\n';
                 }
+                locals_ = outer;
                 --indentation_;
                 out_ << std::string(indentation_ * 4,' ') << '}';
             }
@@ -130,6 +175,7 @@ namespace npp {
                         unsupported(stmt.span, "declare the type of each local explicitly");
                     out_ << cType(local->type,stmt.span) << " v_" << local->name << " = ";
                     expression(*local->init,true);
+                    locals_[local->name] = local->type;
                     out_ << ';';
                 } else if (const auto* assign = dynamic_cast<const AssignStmt*>(&stmt)) {
                     out_ << "v_" << assign->name << " = ";

@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from studio_ide import IdeFeatures
+from studio_lab import lab
 
 
 def pairs(source):
@@ -30,8 +31,13 @@ class Workspace(IdeFeatures):
         self.sdk = root / 'native'
         self.locate = compiler
         target = tk.Menu(menu, tearoff=False)
-        menu.add_cascade(label='Native S3', menu=target)
+        menu.add_cascade(label='Native SDK', menu=target)
         target.add_command(label='Open GPIO4 example', command=lambda: self.open_file(self.sdk / 'blink.npp'))
+        target.add_command(label='Open portable heartbeat', command=lambda: self.open_file(self.sdk / 'heartbeat.npp'))
+        target.add_command(label='Install verified RISC-V GCC', command=lambda: self.launch(
+            [sys.executable, self.sdk / 'native.py', '--target', 'esp32c3', '--install']))
+        target.add_command(label='Open SPI and UART example', command=lambda: self.open_file(self.sdk / 'buses.npp'))
+        target.add_command(label='S3 Lab · inspect latest image', command=lambda: lab(self))
         target.add_command(label='Install verified Xtensa GCC', command=lambda: self.launch(
             [sys.executable, self.sdk / 'native.py', '--install']))
         target.add_command(label='Build RAM image', command=self.build_ram)
@@ -41,23 +47,30 @@ class Workspace(IdeFeatures):
         for label, action in [('Files', self.toggle_sidebar), ('Find', self.project_search),
                               ('Git', lambda: self.launch(['git','status','-sb'], cwd=self.workspace)),
                               ('Split', self.split), ('Fold', self.fold), ('Map', self.minimap),
-                              ('S3', self.build_ram), ('Plot', self.open_plotter)]:
+                              ('RAM', self.build_ram), ('Lab', lambda: lab(self)), ('Plot', self.open_plotter)]:
             ttk.Button(rail, text=label, width=5, command=action).pack(fill='x', pady=4)
         self.bind('<Control-backslash>', lambda e: self.split())
         self.bind('<Control-b>', lambda e: self.toggle_sidebar())
 
     def build_ram(self):
         doc = self.doc()
-        if self.chip.get() != 'esp32s3':
-            return self.log('Only ESP32-S3 supports this RAM profile.')
+        chip = self.chip.get()
+        if chip not in ('esp32','esp32s2','esp32s3','esp32c3','esp32c6'):
+            return self.log('Unsupported profile.')
         if not doc or not self.locate():
             return self.log('Open an N++ source and configure the compiler.')
         if (not doc.path or doc.dirty) and not self.save(doc):
             return
         if doc.path.suffix.lower() != '.npp':
             return self.log('Select a .npp source with fn run().')
+        if chip != 'esp32s3':
+            self.launch([sys.executable, self.sdk / 'native.py', '--compiler', self.locate(),
+                         '--target', chip, '--out', doc.path.parent / 'build' / chip, doc.path])
+            return
+        image = doc.path.parent / 'build/s3/program.ram.bin'
         self.launch([sys.executable, self.sdk / 'native.py', '--compiler', self.locate(),
-                     '--out', doc.path.parent / 'build' / 's3', doc.path])
+                     '--out', doc.path.parent / 'build' / 's3', doc.path],
+                    done=lambda rc, _: lab(self, image) if not rc else None)
 
     def toggle_sidebar(self):
         if str(self.sidebar) in self.pane.panes():

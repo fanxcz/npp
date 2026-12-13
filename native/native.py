@@ -1,4 +1,4 @@
-"""N++ ESP32-S3 RAM build driver. No serial or flash operations."""
+"""N++ ESP32 RAM build driver. No serial or flash operations."""
 import argparse
 import hashlib
 import json
@@ -16,9 +16,16 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 TOOLS = Path.home() / '.npp' / 'xtensa-14.2.0_20251107'
 BASE = 0x40380000
+PROFILES = json.loads((ROOT / 'profiles.json').read_text())
 
 
-def install():
+RISCV = TOOLS.with_name('riscv32-14.2.0_20251107')
+
+
+def install(rv=False):
+    folder_root = RISCV if rv else TOOLS
+    manifest = 'riscv-tools.json' if rv else 'toolchains.json'
+    prefix = 'riscv32-esp-elf' if rv else 'xtensa-esp-elf'
     machine = platform.machine().lower()
     arm = machine in ('arm64', 'aarch64')
     if machine not in ('arm64', 'aarch64', 'amd64', 'x86_64'):
@@ -26,12 +33,12 @@ def install():
     key = {'Darwin': 'macos-arm64' if arm else 'macos',
            'Linux': 'linux-arm64' if arm else 'linux-amd64',
            'Windows': 'win64'}[platform.system()]
-    spec = json.loads((ROOT / 'toolchains.json').read_text())[key]
-    TOOLS.parent.mkdir(parents=True, exist_ok=True)
-    if TOOLS.exists():
-        print('Already installed:', TOOLS)
+    spec = json.loads((ROOT / manifest).read_text())[key]
+    folder_root.parent.mkdir(parents=True, exist_ok=True)
+    if folder_root.exists():
+        print('Already installed:', folder_root)
         return
-    with tempfile.TemporaryDirectory(dir=TOOLS.parent) as tmp:
+    with tempfile.TemporaryDirectory(dir=folder_root.parent) as tmp:
         path = Path(tmp) / 'archive'
         print('Downloading', spec['url'], flush=True)
         with urllib.request.urlopen(spec['url'], timeout=90) as response, path.open('wb') as out:
@@ -45,16 +52,18 @@ def install():
         else:
             with tarfile.open(path) as archive:
                 archive.extractall(tmp, filter='data')
-        folder = next(Path(tmp).glob('*/bin/xtensa-esp-elf-gcc*')).parent.parent
-        folder.rename(TOOLS)
+        folder = next(Path(tmp).glob(f'*/bin/{prefix}-gcc*')).parent.parent
+        folder.rename(folder_root)
 
 
-def ram_image(code, entry):
-    if not code or len(code) > 65536 or len(code) % 4 or entry % 4 or not BASE <= entry < BASE + len(code):
+def ram_image(code, entry, target='esp32s3'):
+    profile = PROFILES[target]
+    base = int(profile['iram'], 0)
+    if not code or len(code) > 65536 or len(code) % 4 or entry % 4 or not base <= entry < base + len(code):
         raise ValueError('Invalid IRAM segment or entry')
-    # ESP extended header, DIO, 4 MB, 40 MHz, S3 chip ID 9, SHA256.
-    header = struct.pack('<BBBBIB3xHBHH4xB', 0xe9, 1, 2, 0x20, entry, 0xee, 9, 0, 0, 65535, 1)
-    data = header + struct.pack('<II', BASE, len(code)) + code
+    # ESP extended header, DIO, 4 MB, 40 MHz, profile chip ID, SHA256.
+    header = struct.pack('<BBBBIB3xHBHH4xB', 0xe9, 1, 2, 0x20, entry, 0xee, profile["chip_id"], 0, 0, 65535, 1)
+    data = header + struct.pack('<II', base, len(code)) + code
     checksum = 0xef
     for byte in code:
         checksum ^= byte
@@ -62,8 +71,10 @@ def ram_image(code, entry):
     return data + hashlib.sha256(data).digest()
 
 
-def emit(compiler, source, work):
-    modules = [ROOT / 'modules' / (name + '.npp') for name in ('gpio', 'timer', 'pwm')]
+def emit(compiler, source, work, target='esp32s3'):
+    modules = [ROOT / 'modules' / (name + '.npp') for name in ('gpio', 'timer', 'pwm', 'uart', 'spi', 'i2c')]
+    if target != 'esp32s3':
+        modules = [ROOT / 'modules/timer.npp']
     combined = work / 'unit.npp'
     combined.write_text('\n'.join(p.read_text(encoding='utf8') for p in modules + [source]), encoding='utf8')
     code = subprocess.check_output([compiler, 'emit-embedded-c', combined])
@@ -72,29 +83,42 @@ def emit(compiler, source, work):
     (work / 'unit.c').write_bytes(code)
 
 
-def build(compiler, source, output):
+def build(compiler, source, output, target='esp32s3'):
+    profile = PROFILES[target]
+    rv = profile['arch'] != 'xtensa'
+    prefix = 'riscv32-esp-elf-' if rv else f'xtensa-{target}-elf-'
+    tools = RISCV if rv else TOOLS
     def tool(name):
-        binary = 'xtensa-esp32s3-elf-' + name
-        found = shutil.which(binary, path=str(TOOLS / 'bin')) or shutil.which(binary)
+        binary = prefix + name
+        found = shutil.which(binary, path=str(tools / 'bin')) or shutil.which(binary)
         if not found:
-            raise RuntimeError('Install Xtensa GCC from Studio or run native.py --install')
+            raise RuntimeError(f'Install tools with native.py --target {target} --install')
         return found
 
+    if target != 'esp32s3' and source.name in ('blink.npp', 'buses.npp') and source.resolve().parent == ROOT:
+        raise ValueError('This example requires S3. Open heartbeat.npp for other chips.')
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as temp:
         work = Path(temp)
-        emit(compiler, source, work)
+        emit(compiler, source, work, target)
+        layout = (ROOT / 's3.ld').read_text().replace('0x40380000', profile['iram']).replace('0x3fca0000', profile['dram'])
+        linker = work / 'ram.ld'
+        linker.write_text(layout)
+        flags = (['-march=' + profile['arch'], '-mabi=ilp32', '-msmall-data-limit=0', '-mno-relax']
+                 if rv else ['-mabi=call0', '-mtext-section-literals'])
+        startup = ROOT / ('rv.S' if rv else 'start.S')
+        hal = [ROOT / 's3.c'] if target == 'esp32s3' else []
         elf = work / 'program.elf'
-        subprocess.run([tool('gcc'), '-mabi=call0', '-mtext-section-literals',
+        subprocess.run([tool('gcc'), *flags,
                         '-ffreestanding', '-nostdlib', '-Os', '-g', '-ffunction-sections',
-                        '-Wl,--gc-sections', '-T', ROOT / 's3.ld', ROOT / 'start.S',
-                        ROOT / 's3.c', work / 'unit.c', '-o', elf], check=True)
+                        '-Wl,--gc-sections', '-T', linker, startup,
+                        ROOT / 'counter.c', *hal, work / 'unit.c', '-o', elf], check=True)
         raw = work / 'iram'
         subprocess.run([tool('objcopy'), '-O', 'binary', '-j', '.text', elf, raw], check=True)
         entry = struct.unpack_from('<I', elf.read_bytes(), 24)[0]
         code = raw.read_bytes()
         image = work / 'program.ram.bin'
-        image.write_bytes(ram_image(code, entry))
+        image.write_bytes(ram_image(code, entry, target))
         for file in (elf, image):
             os.replace(file, output / file.name)
         print(f'IRAM {len(code)}/65536 bytes | RAM image {(output / image.name).stat().st_size} bytes')
@@ -103,15 +127,18 @@ def build(compiler, source, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('source', nargs='?', type=Path, default=ROOT / 'blink.npp')
+    parser.add_argument('source', nargs='?', type=Path, default=None)
     parser.add_argument('--compiler', default=os.environ.get('NPP_COMPILER', 'npp'))
-    parser.add_argument('--out', type=Path, default=Path('build/s3'))
+    parser.add_argument('--out', type=Path, default=None)
+    parser.add_argument('--target', choices=PROFILES, default='esp32s3')
     parser.add_argument('--install', action='store_true')
     args = parser.parse_args()
     if args.install:
-        install()
+        install(PROFILES[args.target]["arch"] != "xtensa")
     else:
-        build(args.compiler, args.source, args.out)
+        example = 'blink.npp' if args.target == 'esp32s3' else 'heartbeat.npp'
+        directory = 's3' if args.target == 'esp32s3' else args.target
+        build(args.compiler, args.source or ROOT / example, args.out or Path('build') / directory, args.target)
 
 
 if __name__ == '__main__':

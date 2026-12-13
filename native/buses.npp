@@ -1,0 +1,9 @@
+// Connect only an SPI receiver. I2C shares GPIO7 and must remain disconnected.
+fn run() {
+    spi_begin()
+    while true {
+        spi_send(165, 1200)
+        uart0_send(65, 64)
+        wait_cycles(40000000)
+    }
+}

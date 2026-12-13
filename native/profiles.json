@@ -1,0 +1,7 @@
+{
+  "esp32":   {"arch":"xtensa","chip_id":0, "iram":"0x40080000","dram":"0x3ffb4000"},
+  "esp32s2": {"arch":"xtensa","chip_id":2, "iram":"0x40028000","dram":"0x3ffd0000"},
+  "esp32s3": {"arch":"xtensa","chip_id":9, "iram":"0x40380000","dram":"0x3fca0000"},
+  "esp32c3": {"arch":"rv32imc_zicsr","chip_id":5, "iram":"0x40380000","dram":"0x3fca0000"},
+  "esp32c6": {"arch":"rv32imac_zicsr","chip_id":13,"iram":"0x40810000","dram":"0x40830000"}
+}

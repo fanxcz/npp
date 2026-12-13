@@ -1,25 +1,50 @@
-# N++ Studio 1.0 preview · ESP32-S3 RAM experiment
+# N++ native RAM targets
 
-Target profile is an ESP32-S3 SuperMini with 4 MiB flash, 2 MiB PSRAM and USB Serial/JTAG. This experiment uses internal RAM only. USB IDs cannot establish the exact board. Do not write program.ram.bin to flash or use it for Pult recovery.
+**Author** · [fanxcz](https://github.com/fanxcz)
 
-Use Python 3.12 and the repository compiler. From the repository root run
+The driver uses the N++ compiler, freestanding GNU C, assembly startup and a RAM linker script. No Arduino, IDF or PlatformIO runtime is linked. Toolchain archive digests come from [Espressif metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Espressif distributes the GNU tools. The independent single-segment image writer follows the [image specification](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/firmware-image-format.html).
 
-```
-python native/test_native.py build/npp
-python native/native.py --install
+## Build with Python 3.12
+
+From a checkout with the compiler built in build/, select the toolchain for each architecture once.
+
+```sh
+python3 native/native.py --install
 ./build/npp build-s3 native/blink.npp
+python3 native/native.py --target esp32c3 --install
+python3 native/native.py --compiler build/npp --target esp32c3
+python3 -m esptool --chip esp32c3 image-info build/esp32c3/program.ram.bin
 ```
 
-Invoke the compiler by path so it can locate the adjacent SDK. On Windows use .\bin\npp.exe in the portable package. The installer verifies the archive against the SHA256 in toolchains.json, derived from [Espressif tools metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Alternatively put xtensa-esp32s3-elf-gcc and xtensa-esp32s3-elf-objcopy on PATH. The toolchain is third-party GNU software distributed by Espressif. No IDF, Arduino, PlatformIO or proprietary radio libraries are linked.
+Studio users can select Native SDK, install the matching compiler, open heartbeat.npp, select a target chip and press RAM. The S3 Lab shows the last S3 build and checks the address range, entry, padding, checksum and digest. A digest checks integrity only. Review code before execution. The optional RAM command resets the board, rechecks identity, and runs trusted code only after confirmation. The program itself can access hardware. Do not write a RAM BIN to flash. Use a spare device for testing.
 
-The driver combines the following N++ sources with a user fn run(), then invokes emit-embedded-c, freestanding Xtensa GCC and a single-segment ROM image writer. These are build-time modules, not import names.
+## Measured output
 
-* gpio.npp provides gpio4_begin(), gpio4_set(bool) and gpio4_level(). Only GPIO4 is configured. Check your board schematic and disconnect conflicting hardware.
-* timer.npp provides elapsed_cycles(start, now) for two 32-bit cycle samples and wait_cycles(count) for up to 2147483647 cycles. Frequency depends on boot state.
-* pwm.npp provides pwm4(high, low, pulses) after gpio4_begin(). CPU busy-wait timing includes software overhead.
+Linux x64 with GCC 14.2.0 and esptool 5.7.0. All rows passed image-info checksum and digest verification. These sizes belong to these examples and flags.
 
-See [S3 reference manual](https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_en.pdf) for IO MUX, GPIO matrix and memory map, and [image format](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/firmware-image-format.html) for the header. The example uses call0, 64 KiB IRAM and a separate 16 KiB stack. Static data and BSS are rejected. ELF and RAM BIN are written under build/s3. No on-device execution has been verified. Watchdog state, interrupts, cache setup, flash boot, PSRAM, radio, USB and other peripheral drivers remain outside this profile. ESP32/S2 require distinct Xtensa layouts and C3/C6 need RISC-V startup and tools. Use the existing IDF examples for those boards.
+| Target | CPU | Example | IRAM bytes | BIN bytes |
+|---|---|---|---:|---:|
+| ESP32 | Xtensa | heartbeat | 196 | 272 |
+| ESP32-S2 | Xtensa | heartbeat | 192 | 272 |
+| ESP32-S3 | Xtensa | blink | 300 | 368 |
+| ESP32-S3 | Xtensa | buses | 760 | 832 |
+| ESP32-S3 | Xtensa | i2c-demo | 904 | 976 |
+| ESP32-C3 | RV32IMC | heartbeat | 228 | 304 |
+| ESP32-C6 | RV32IMAC | heartbeat | 228 | 304 |
 
-## Verification
+Each layout reserves 64 KiB for instructions and 16 KiB for stack and the trace word. BSS and initialized data are rejected. The portable heartbeat increments a debugger-visible word at _heartbeat using the cycle counter. Only S3 has peripheral access. There are no physical test results, flash boot, watchdog initialization, interrupt vectors, PSRAM, native USB or radio drivers in this build. Check memory layout and ROM state against your chip revision before any execution.
 
-The example has been compiled on Linux x86-64 using the pinned GNU toolchain. esptool 5.7.0 image-info identified S3, a 288-byte IRAM payload, valid checksum and SHA256 in a 368-byte file. This checks file structure only. It does not establish that the ROM runs the example or that pin timing is correct.
+## N++ modules
+
+The driver combines the modules with one fn run(). Peripherals follow the [S3 reference manual](https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_en.pdf). Pins are logical GPIO numbers. Verify your wiring and board variant.
+
+| Module | Interface and limits |
+|---|---|
+| timer | elapsed_cycles(start, now) handles one 32-bit wrap. wait_cycles(count) busy-waits up to 2147483647 cycles. |
+| gpio | gpio_output(pin, initial), gpio_write and gpio_read use GPIO4 through 8. gpio4_begin and gpio4_set support the indicator example. |
+| pwm | pwm4(high, low, pulses) generates blocking software pulses on GPIO4. |
+| uart | uart0_send(byte, attempts) polls the ROM-configured UART0 FIFO. This is separate from USB Serial/JTAG. |
+| spi | spi_begin and spi_send(byte, half) write one mode-0 byte per transaction. GPIO5 clock, GPIO6 MOSI, GPIO7 CS. |
+| i2c | i2c_write(address, byte) uses GPIO7 SCL and GPIO8 SDA with external pull-ups. Single controller, 7-bit address, bounded stretch wait and ACK check. Disconnect SPI before using this bus. |
+
+Use native/test_widths.py and native/test_native.py with the host compiler path as argument. They exercise generated C with simulated register access. Run studio/test_lab.py to test damaged images, cancellation and device swaps without opening a port.

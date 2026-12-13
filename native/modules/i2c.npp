@@ -1,0 +1,53 @@
+// Single-controller open-drain bus. External pull-ups on SCL 7, SDA 8.
+fn i2c_clock_high() -> bool {
+    gpio_write(7, true)
+    let mut i: u64 = 0
+    while i < 1024 {
+        let ready: bool = gpio_read(7)
+        if ready { return true }
+        i = i + 1
+    }
+    return false
+}
+
+fn i2c_byte(byte: u8) -> bool {
+    let mut v: u8 = byte
+    let mut i: u8 = 0
+    while i < 8 {
+        gpio_write(8, (v & 128) != 0)
+        wait_cycles(1200)
+        let ready: bool = i2c_clock_high()
+        if !ready { return false }
+        wait_cycles(1200)
+        gpio_write(7, false)
+        v = v << 1
+        i = i + 1
+    }
+    gpio_write(8, true)
+    wait_cycles(1200)
+    let clocked: bool = i2c_clock_high()
+    wait_cycles(1200)
+    let nack: bool = gpio_read(8)
+    gpio_write(7, false)
+    return clocked && !nack
+}
+
+fn i2c_write(address: u8, data: u8) -> bool {
+    if address < 8 || address > 119 { return false }
+    npp_hal_config(7, true, true)
+    npp_hal_config(8, true, true)
+    let idle: bool = i2c_clock_high()
+    let released: bool = gpio_read(8)
+    if !idle || !released { return false }
+    gpio_write(8, false)
+    wait_cycles(1200)
+    gpio_write(7, false)
+    let mut ok: bool = i2c_byte(address << 1)
+    if ok { ok = i2c_byte(data) }
+    gpio_write(8, false)
+    wait_cycles(1200)
+    let stopped: bool = i2c_clock_high()
+    wait_cycles(1200)
+    gpio_write(8, true)
+    return ok && stopped
+}

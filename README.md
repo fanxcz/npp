@@ -4,6 +4,10 @@
 
 N++ is a statically typed programming language with a C++20 compiler, an AST interpreter, a bytecode VM, a built-in x86-64 code emitter, and an LLVM-based compilation path. Source files use the .npp extension; the command-line executable is npp.
 
+[Five-minute demo](docs/portfolio.md) · [Native SDK and measurements](native/README.md) · [Studio](studio/README.md) · [Pult controller](https://github.com/fanxcz/pultesp32s3)
+
+![Studio building an ESP32-S3 RAM image and inspecting its entry point](docs/studio-lab.png)
+
 This repository is the source of truth for the language. The documentation distinguishes implemented behavior from experimental facilities and roadmap work. A syntax feature being accepted by the parser does not automatically mean every execution mode or target supports it.
 
 [![Build](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
@@ -200,4 +204,4 @@ N++ is distributed under the MIT License.
 
 ## N++ Studio desktop
 
-[Studio 0.3](studio/README.md) provides a Tkinter source editor and ESP32 development frontend. N++ remains the compiler and firmware language. The experimental SDL-based N++ editor is also retained in `studio/`.
+[Studio 1.0 Preview](studio/README.md) provides a Tkinter source editor and ESP32 development frontend. N++ remains the compiler and firmware language. The experimental SDL-based N++ editor is also retained in `studio/`.

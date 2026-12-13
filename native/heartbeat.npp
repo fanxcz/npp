@@ -1,0 +1,11 @@
+// Watch _heartbeat in the debugger. No peripherals are configured.
+extern "C" fn npp_hal_trace(value: u64)
+
+fn run() {
+    let mut counter: u64 = 0
+    while true {
+        npp_hal_trace(counter)
+        counter = counter + 1
+        wait_cycles(1000000)
+    }
+}

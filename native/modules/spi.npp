@@ -1,0 +1,24 @@
+// Software SPI mode 0, write only. SCLK 5, MOSI 6, active-low CS 7.
+fn spi_begin() {
+    gpio_output(7, true)
+    gpio_output(5, false)
+    gpio_output(6, false)
+}
+
+fn spi_send(byte: u8, half: u64) -> bool {
+    if half == 0 || half > 1000000 { return false }
+    gpio_write(7, false)
+    let mut value: u8 = byte
+    let mut i: u8 = 0
+    while i < 8 {
+        gpio_write(6, (value & 128) != 0)
+        wait_cycles(half)
+        gpio_write(5, true)
+        wait_cycles(half)
+        gpio_write(5, false)
+        value = value << 1
+        i = i + 1
+    }
+    gpio_write(7, true)
+    return true
+}

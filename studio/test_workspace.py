@@ -15,9 +15,12 @@ class WorkspaceTests(unittest.TestCase):
         app.sdk = Path('native')
         app.doc.return_value.path = Path('source.npp')
         app.doc.return_value.dirty = False
-        app.chip.get.return_value = 'esp32c3'
+        app.chip.get.return_value = 'esp32h2'
         Workspace.build_ram(app)
         app.launch.assert_not_called()
+        app.chip.get.return_value = 'esp32c3'
+        Workspace.build_ram(app)
+        self.assertIn('esp32c3', app.launch.call_args.args[0])
         app.chip.get.return_value = 'esp32s3'
         app.locate.return_value = 'npp'
         Workspace.build_ram(app)

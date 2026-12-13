@@ -1,8 +1,10 @@
 # N++ Studio 1.0 Preview
 
+**Author** · fanxcz
+
 Windows source checkout — run START.bat at the repository root with Python 3.12 and Tk. The Windows Actions package includes a local Python runtime and Studio.exe. Extract the entire package before starting. On Linux and macOS use ./START.sh with Python 3.12 and Tk. Install serial support separately if needed.
 
-Use Native S3 → Install verified Xtensa GCC, open the GPIO4 example, then press S3. This builds a RAM-only experiment under build/s3 beside your source. Never flash this BIN. See native/README.md. The IDF buttons still require the existing IDF project environment.
+Use Native SDK → Install verified Xtensa GCC, open the GPIO4 example, then press RAM. This builds a RAM-only experiment under build/s3 beside your source. Never flash this BIN. See native/README.md. The IDF buttons still require the existing IDF project environment.
 
 Files toggles the sidebar. Split opens a second view of the same buffer. Fold hides one brace block starting on the current line and restores it on the next press. Map toggles a clickable document overview. Use the primary pane for LSP navigation. Check uses system cc, c++, rustc, as or node for .c, .cpp, .rs, .s and .js. There is no integrated debugger or emulator.
 
