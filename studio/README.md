@@ -1,4 +1,8 @@
-# N++ Studio 0.3
+# N++ Studio 0.4 — development
+
+New: N++ LSP integration (completion, diagnostics, hover, references, definition, signature, outline, formatting, restricted open-file rename), project commands, Git status/diff, serial send and single-channel plotter, explicit full-flash backup, and native Espressif USB discovery. COM enumeration never probes/reset automatically; use Probe to verify the chip. A matching S3 with 4 MB flash and 2 MB PSRAM is labeled SuperMini-compatible, not uniquely identified by USB. Hardware functions remain unverified on physical boards. The editor uses Tkinter; Qt migration, debugger, full restore and emulator remain planned.
+
+## Desktop frontend
 
 The main Studio frontend uses Python 3.10+ and Tkinter for a multiline editor with system fonts, tabs, line numbers, source highlighting, light/dark themes, project browser, search, undo, build output and an integrated serial monitor. N++ remains the compiler and firmware language.
 

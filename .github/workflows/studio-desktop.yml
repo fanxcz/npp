@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth
-      - run: python3 -m py_compile studio/studio.py
+      - run: python3 -m compileall -q studio
+      - run: python3 studio/test_ide.py
       - run: xvfb-run -a python3 studio/studio.py --smoke
   windows:
     runs-on: windows-latest
@@ -25,7 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m py_compile studio/studio.py
+      - run: python -m compileall -q studio
+      - run: python studio/test_ide.py
       - run: python studio/studio.py --smoke
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
@@ -35,7 +37,7 @@ jobs:
         run: |
           cmake --install build --prefix package
           if ($LASTEXITCODE -ne 0) { throw 'Compiler installation failed' }
-          Copy-Item studio/studio.py package/studio.py
+          Copy-Item studio/studio*.py package/
           Copy-Item studio/START-DESKTOP.bat package/START.bat
           Copy-Item studio/README-RU.txt package/README-RU.txt
           Copy-Item LICENSE package/LICENSE
@@ -45,10 +47,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Packaged editor smoke failed' }
           & package/bin/npp.exe check examples/esp32/main/blink.npp
           if ($LASTEXITCODE -ne 0) { throw 'Packaged compiler check failed' }
-          Compress-Archive -Path 'package/*' -DestinationPath NppStudio-0.3-Windows.zip
-          Get-FileHash NppStudio-0.3-Windows.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path 'package/*' -DestinationPath NppStudio-0.4-Windows.zip
+          Get-FileHash NppStudio-0.4-Windows.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
-          name: NppStudio-0.3-Windows
-          path: NppStudio-0.3-Windows.zip
+          name: NppStudio-0.4-Windows
+          path: NppStudio-0.4-Windows.zip
           if-no-files-found: error

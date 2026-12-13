@@ -1,4 +1,4 @@
-"""N++ Studio 0.3 — native Tk editor and ESP-IDF development frontend."""
+"""N++ Studio 0.4 — native Tk editor and ESP-IDF development frontend."""
 from __future__ import annotations
 import glob
 import os
@@ -10,6 +10,9 @@ import threading
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog, font as tkfont
+
+from studio_ide import IdeFeatures
+from studio_devices import parse_probe, board_description, usb_candidates
 
 ROOT = Path(__file__).resolve().parent
 # Work both from a source checkout (studio/studio.py) and a portable ZIP.
@@ -35,8 +38,8 @@ def find_compiler():
     return str(built) if built.is_file() else shutil.which('npp')
 
 def detect_chip(text):
-    match = re.search(r'(?:Chip type:\s*|Chip is\s+)ESP32(?:-(S3|S2|C3|C6))?\b(?=\s|\(|$)', text, re.I)
-    return ('esp32' + (match.group(1) or '').lower()) if match else None
+    info = parse_probe(text)
+    return info.chip if info else None
 
 def list_ports():
     try:
@@ -116,23 +119,24 @@ class Document(ttk.Frame):
             elif word in KEYWORDS: tag='keyword'
             if tag: self.text.tag_add(tag,f'1.0+{m.start()}c',f'1.0+{m.end()}c')
 
-class Studio(tk.Tk):
+class Studio(IdeFeatures, tk.Tk):
     def __init__(self):
-        super().__init__(); self.title('N++ Studio 0.3'); self.geometry('1320x860'); self.minsize(1100,760)
+        super().__init__(); self.title('N++ Studio 0.4'); self.geometry('1320x860'); self.minsize(1100,760)
         self.theme='Dark'; self.p=PALETTES[self.theme]; self.style=ttk.Style(self); self.style.theme_use('clam')
         families=set(tkfont.families(self)); ui=next((x for x in ('Segoe UI','Inter','DejaVu Sans','Arial') if x in families),'TkDefaultFont')
         code=next((x for x in ('Cascadia Mono','Consolas','DejaVu Sans Mono','Courier New') if x in families),'TkFixedFont')
         self.uifont=tkfont.Font(family=ui,size=11); self.codefont=tkfont.Font(family=code,size=12)
-        self.option_add('*Font', self.uifont); self.events=queue.Queue(); self.proc=None; self.busy=False; self.probed=None; self.serial_stop=threading.Event(); self.serial_thread=None
+        self.option_add('*Font', self.uifont); self.events=queue.Queue(); self.proc=None; self.busy=False; self.probed=None; self.serial_stop=threading.Event(); self.serial_thread=None; self.serial_writes=queue.Queue(maxsize=32); self.chip_info=None
         self.port=tk.StringVar(); self.chip=tk.StringVar(value='esp32s3'); self.baud=tk.StringVar(value='115200'); self.search=tk.StringVar(); self.status=tk.StringVar(value='Ready'); self.board_status=tk.StringVar(value='No device probed'); self.workspace=ROOT
         self.port.trace_add('write',lambda *_: self.invalidate_probe()); self.chip.trace_add('write',lambda *_: self.invalidate_probe())
-        self.make_ui(); self.apply_theme(); self.new(SAMPLE); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
-        self.log('N++ Studio 0.3 · compiler: '+str(find_compiler() or 'not found'))
+        self.make_ui(); self.apply_theme(); self.init_ide(find_compiler); self.new(SAMPLE); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
+        self.log('N++ Studio 0.4 · compiler: '+str(find_compiler() or 'not found'))
     def make_ui(self):
         menu=tk.Menu(self); self.config(menu=menu)
         file=tk.Menu(menu,tearoff=False); menu.add_cascade(label='File',menu=file)
         for label,cmd,key in [('New',self.new,'Ctrl+N'),('Open…',self.open_file,'Ctrl+O'),('Open folder…',self.open_folder,''),('Save',self.save,'Ctrl+S'),('Save as…',lambda:self.save(save_as=True),''),('Close tab',self.close_tab,'Ctrl+W'),('Exit',self.quit_studio,'')]: file.add_command(label=label,command=cmd,accelerator=key)
         view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
+        self.ide_menu(menu)
         top=ttk.Frame(self,padding=(14,10)); top.pack(fill='x'); ttk.Label(top,text='N++ STUDIO',style='Brand.TLabel').pack(side='left',padx=(0,22))
         for label,cmd in [('New',self.new),('Open',self.open_file),('Save',self.save),('Check',lambda:self.desktop('check')),('Build',lambda:self.desktop('build')),('Run ▶',lambda:self.desktop('run')),('Format',lambda:self.desktop('fmt')),('Stop',self.stop_process)]: ttk.Button(top,text=label,command=cmd,width=8).pack(side='left',padx=3)
         ttk.Button(top,text='Theme',command=self.switch_theme,width=8).pack(side='right')
@@ -151,7 +155,19 @@ class Studio(tk.Tk):
         editor_area=ttk.Frame(main); main.add(editor_area,weight=4)
         findbar=ttk.Frame(editor_area,padding=(8,5)); findbar.pack(fill='x'); ttk.Label(findbar,text='Find:').pack(side='left'); entry=ttk.Entry(findbar,textvariable=self.search,width=30); entry.pack(side='left',padx=6); entry.bind('<Return>',lambda e:self.find()); ttk.Button(findbar,text='Next',command=self.find).pack(side='left'); ttk.Button(findbar,text='Close tab',command=self.close_tab).pack(side='right')
         self.tabs=ttk.Notebook(editor_area); self.tabs.pack(expand=True,fill='both'); self.tabs.bind('<<NotebookTabChanged>>',lambda e:self.update_status())
-        bottom=ttk.Frame(main,padding=5); main.add(bottom,weight=1); bar=ttk.Frame(bottom); bar.pack(fill='x'); ttk.Label(bar,text='OUTPUT / SERIAL',style='Heading.TLabel').pack(side='left'); ttk.Button(bar,text='Clear',command=lambda:self.clear_log()).pack(side='right'); self.output=tk.Text(bottom,height=9,wrap='word',state='disabled',font=self.codefont,relief='flat',padx=8,pady=8); self.output.pack(fill='both',expand=True)
+        bottom=ttk.Frame(main,padding=5); main.add(bottom,weight=1)
+        self.bottom_tabs=ttk.Notebook(bottom); self.bottom_tabs.pack(fill='both',expand=True)
+        console=ttk.Frame(self.bottom_tabs); self.bottom_tabs.add(console,text='Output / Serial')
+        bar=ttk.Frame(console); bar.pack(fill='x')
+        ttk.Button(bar,text='Clear',command=self.clear_log).pack(side='right')
+        self.output=tk.Text(console,height=9,wrap='word',state='disabled',font=self.codefont,relief='flat',padx=8,pady=8)
+        self.output.pack(fill='both',expand=True)
+        self.problems=ttk.Treeview(self.bottom_tabs,columns=('file','line','code','message'),show='headings',height=6)
+        for col,width in [('file',130),('line',55),('code',95),('message',480)]:
+            self.problems.heading(col,text=col.title()); self.problems.column(col,width=width)
+        self.bottom_tabs.add(self.problems,text='Problems (0)')
+        self.problem_locations={}
+        self.problems.bind('<Double-1>',lambda e:self.navigate(self.problem_locations.get(self.problems.focus())))
         ttk.Label(self,textvariable=self.status,padding=(12,5)).pack(fill='x')
         for key,cmd in [('n',self.new),('o',self.open_file),('s',self.save),('w',self.close_tab),('f',entry.focus_set)]: self.bind(f'<Control-{key}>',lambda e,fn=cmd:(fn(),'break')[1])
         self.bind('<Control-plus>',lambda e:self.zoom(1)); self.bind('<Control-minus>',lambda e:self.zoom(-1)); self.bind('<F5>',lambda e:self.desktop('run'))
@@ -195,6 +211,7 @@ class Studio(tk.Tk):
         d=self.doc()
         if d and self.confirm_close(d): self.tabs.forget(d); d.destroy(); self.update_status()
     def destroy(self):
+        if hasattr(self,'lsp'): self.close_ide()
         for timer in (getattr(self,"drain_timer",None),getattr(self,"scan_timer",None)):
             if timer: self.after_cancel(timer)
         super().destroy()
@@ -209,7 +226,7 @@ class Studio(tk.Tk):
         else: self.status.set('Ready')
     def open_folder(self):
         path=filedialog.askdirectory(initialdir=self.workspace)
-        if path:self.workspace=Path(path);self.refresh_files()
+        if path:self.workspace=Path(path);self.refresh_files();self.restart_lsp()
     def refresh_files(self):
         self.tree.delete(*self.tree.get_children()); self.file_nodes={}; count=0
         for base,dirs,files in os.walk(self.workspace):
@@ -249,6 +266,8 @@ class Studio(tk.Tk):
             try: kind,data=self.events.get_nowait()
             except queue.Empty:break
             if kind=='log':self.log(data)
+            elif kind=='serial':self.log(data);self.serial_value(data)
+            elif kind in ('lsp','lsp_error'):self.lsp_event(kind,data)
             elif kind=='done':
                 rc,out,fn=data;self.busy=False;self.log(f'Finished · exit code {rc}')
                 if fn:fn(rc,out)
@@ -274,16 +293,18 @@ class Studio(tk.Tk):
                     text=d.path.read_text(encoding='utf-8-sig');d.text.delete('1.0','end');d.text.insert('1.0',text);d.saved=text;self.update_status()
                 except (OSError,tk.TclError):pass
         self.launch([compiler,action,d.path],cwd=d.path.parent,done=done)
-    def invalidate_probe(self):self.probed=None;self.board_status.set('Probe required')
+    def invalidate_probe(self):self.probed=None;self.chip_info=None;self.board_status.set('Probe required')
     def scan_ports(self):
         try:ports=list_ports()
         except OSError as e:self.log(str(e));return
         values=[p[0] for p in ports];self.ports.configure(values=values)
         if self.port.get() not in values:
-            native=[p[0] for p in ports if p[2]];chosen=native[0] if len(native)==1 else values[0] if len(values)==1 else ''
+            chosen=usb_candidates(ports)
             if self.port.get()!=chosen:self.port.set(chosen)
         if not values:self.board_status.set('No serial devices found')
-        elif self.probed is None:self.board_status.set(f'{len(values)} serial port(s) found. Select and Probe.')
+        elif self.probed is None:
+            candidate=usb_candidates(ports)
+            self.board_status.set(f'Espressif USB · {candidate} · click Probe' if candidate else f'{len(values)} serial port(s) found. Select and Probe.')
     def periodic_scan(self):
         if not self.busy and not (self.serial_thread and self.serial_thread.is_alive()):self.scan_ports()
         self.scan_timer=self.after(2500,self.periodic_scan)
@@ -293,9 +314,9 @@ class Studio(tk.Tk):
         if not port:self.log('Choose a serial port first.');return
         if self.serial_thread and self.serial_thread.is_alive():self.log('Disconnect the monitor first.');return
         def done(rc,out):
-            chip=detect_chip(out) if rc==0 else None
-            if chip in CHIPS and self.port.get()==port:
-                self.chip.set(chip);self.probed=(port,chip);self.board_status.set(f'{chip.upper()} · {port} · detected')
+            info=parse_probe(out) if rc==0 else None
+            if info and self.port.get()==port:
+                self.chip.set(info.chip);self.probed=(port,info.chip);self.chip_info=info;self.board_status.set(f'{port} · {board_description(info)}')
             else:self.board_status.set('Probe failed. Enter BOOT / RESET; verify esptool installed.')
         self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=done)
     def embedded(self,flash):
@@ -322,17 +343,71 @@ class Studio(tk.Tk):
         try:import serial
         except ImportError:self.log('Install serial tools first.');return
         port=self.port.get();baud=int(self.baud.get());self.serial_stop.clear()
+        while not self.serial_writes.empty():
+            try: self.serial_writes.get_nowait()
+            except queue.Empty: break
         def read():
             try:
-                with serial.Serial(port,baud,timeout=.2) as stream:
+                with serial.Serial(port,baud,timeout=.2,write_timeout=1) as stream:
                     self.events.put(('log',f'Serial connected {port} @ {baud}'))
                     while not self.serial_stop.is_set():
                         data=stream.readline()
-                        if data:self.events.put(('log',data.decode('utf-8','replace')))
+                        if data:self.events.put(('serial',data.decode('utf-8','replace')))
+                        try: pending=self.serial_writes.get_nowait()
+                        except queue.Empty: pending=None
+                        if pending is not None: stream.write(pending)
             except (OSError,serial.SerialException) as e:self.events.put(('log',str(e)))
             finally:self.events.put(('log','Serial disconnected'))
         self.serial_thread=threading.Thread(target=read,daemon=True);self.serial_thread.start()
     def serial_disconnect(self):self.serial_stop.set()
+
+    def send_serial(self):
+        if not self.serial_thread or not self.serial_thread.is_alive():
+            self.log("Connect the serial monitor first.")
+            return
+        text=simpledialog.askstring("Serial send","Line to send (UTF-8):",parent=self)
+        if text is not None and len(text.encode("utf-8")) <= 1024:
+            try: self.serial_writes.put_nowait((text+"\n").encode("utf-8"))
+            except queue.Full: self.log("Serial send queue is full.")
+
+    def backup_flash(self):
+        import hashlib
+        import json
+        info=self.chip_info
+        port=self.port.get()
+        if not info or self.probed != (port,info.chip):
+            self.log("Probe the board before backup.")
+            return
+        if self.serial_thread and self.serial_thread.is_alive():
+            self.log("Disconnect the serial monitor first.")
+            return
+        match=re.fullmatch(r"(\d+)\s*(MB|KB)",info.flash,re.I)
+        if not match or not info.mac:
+            self.log("Flash size or MAC is unknown. Backup refused.")
+            return
+        size=int(match[1])*(1024**2 if match[2].upper()=="MB" else 1024)
+        if size not in (2**20,2**21,2**22,2**23,2**24,2**25,2**26):
+            self.log("Unsupported flash size.")
+            return
+        chosen=filedialog.asksaveasfilename(defaultextension=".bin",initialfile="pult-backup.bin",parent=self)
+        if not chosen:return
+        target=Path(chosen)
+        part=target.with_suffix(target.suffix+".partial")
+        if target.exists() or part.exists():
+            self.log("Choose a new backup name; existing files are preserved.")
+            return
+        def done(rc,_):
+            if rc!=0 or not part.is_file() or part.stat().st_size!=size:
+                self.log("Backup incomplete. Partial file is not a valid recovery image.")
+                return
+            digest=hashlib.sha256(part.read_bytes()).hexdigest()
+            part.rename(target)
+            target.with_suffix(target.suffix+".json").write_text(json.dumps(
+                {"chip":info.chip,"mac":info.mac,"size":size,"sha256":digest},indent=2),encoding="utf-8")
+            self.log("Verified backup length and SHA-256: "+str(target))
+        self.launch([sys.executable,"-m","esptool","--chip",info.chip,"--port",port,
+                     "--baud","115200","read-flash","0",str(size),part],done=done)
+
 
 def smoke():
     app=Studio();app.update();d=app.doc();assert d and 'Hello' in d.content(); d.text.insert('end','// smoke');app.update();assert d.dirty;d.text.edit_undo();assert not d.dirty;app.switch_theme();app.update();assert detect_chip('Chip type: ESP32-S3 (QFN56)')=='esp32s3';assert detect_chip('Chip type: ESP32-H2') is None;app.destroy();print('Studio GUI smoke: PASS')
