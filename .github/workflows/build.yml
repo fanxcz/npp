@@ -45,6 +45,14 @@ jobs:
             }
             Start-Sleep -Seconds 15
           }
+          $clang = Join-Path $env:ProgramFiles 'LLVM\bin\clang++.exe'
+          $resourceDir = & $clang -print-resource-dir
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to locate the Clang resource directory' }
+          $asan = Get-ChildItem -LiteralPath $resourceDir -Recurse -File `
+            -Filter 'clang_rt.asan_dynamic-x86_64.dll' | Select-Object -First 1
+          if (!$asan) { throw "AddressSanitizer runtime missing from $resourceDir" }
+          (Split-Path -Parent $clang) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $asan.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install macOS toolchain
         if: runner.os == 'macOS'

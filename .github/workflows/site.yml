@@ -42,3 +42,6 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # Pages can remain in syncing_files after the upload is accepted.
+          timeout: 1200000

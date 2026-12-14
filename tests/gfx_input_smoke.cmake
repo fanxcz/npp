@@ -22,7 +22,7 @@ if(NOT build_rc EQUAL 0)
 endif()
 
 execute_process(
-  COMMAND "${EXE}"
+  COMMAND "${CMAKE_COMMAND}" -E env SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "${EXE}"
   WORKING_DIRECTORY "${SCRATCH}"
   RESULT_VARIABLE run_rc
   OUTPUT_VARIABLE run_out
