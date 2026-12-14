@@ -40,7 +40,6 @@ jobs:
           cmake --install build --prefix package
           if ($LASTEXITCODE -ne 0) { throw 'Compiler installation failed' }
           Copy-Item studio/studio*.py package/
-          Copy-Item native package/native -Recurse
           python -m pip install --target package/vendor --no-deps pyserial==3.5
           if ($LASTEXITCODE -ne 0) { throw 'pyserial staging failed' }
           Copy-Item START.bat package/

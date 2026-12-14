@@ -2,6 +2,7 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -24,8 +25,12 @@ def main(package):
             raise RuntimeError('RAM images differ between build directories')
         size, entry = inspect_image(data)
         print(f'IRAM={size}, entry={entry:#010x}, SHA-256={hashlib.sha256(data).hexdigest()}', flush=True)
-        subprocess.run([sys.executable, '-m', 'esptool', '--chip', 'esp32s3', 'image-info', image],
-                       check=True)
+        report = subprocess.check_output(
+            [sys.executable, '-m', 'esptool', '--chip', 'esp32s3', 'image-info', image], text=True)
+        print(report, end='')
+        for field in ('Checksum', 'Validation hash'):
+            if not re.search(rf'^{field}:.*\(valid\)$', report, re.MULTILINE):
+                raise RuntimeError(f'esptool did not validate the {field.lower()}')
 
 
 if __name__ == '__main__':
