@@ -24,7 +24,7 @@ jobs:
 
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld libsdl2-2.0-0
 
       - name: Install Windows toolchain
         if: runner.os == 'Windows'
@@ -54,9 +54,25 @@ jobs:
           (Split-Path -Parent $clang) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           $asan.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
+      - name: Install SDL2 runtime (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'SDL2-2.32.10-win32-x64.zip'
+          $sdl = Join-Path $env:RUNNER_TEMP 'npp-sdl2'
+          Invoke-WebRequest 'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x64.zip' -OutFile $archive
+          $expected = '6cf9706eefd0a4a06dc764007934d428afaf029fabdd408a9e646048c91e18fb'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'SDL2 archive checksum mismatch'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $sdl -Force
+          $dll = Get-ChildItem -LiteralPath $sdl -Recurse -File -Filter 'SDL2.dll' | Select-Object -First 1
+          if (!$dll) { throw 'SDL2.dll missing from runtime archive' }
+          $dll.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
       - name: Install macOS toolchain
         if: runner.os == 'macOS'
-        run: brew install ninja llvm
+        run: brew install ninja llvm sdl2
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DNPP_BUILD_TESTS=ON
