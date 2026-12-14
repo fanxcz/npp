@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0-rc.2] - 2026-12-14
+
+- Check the compiler version against prerelease documentation as well as stable releases.
+- Package the native SDK with Windows Studio and test a repeatable ESP32-S3
+  RAM build, image inspection, live LSP and software serial loopback.
+
 ## [3.1.0-rc.1] - 2026-12-14
 
 This prerelease includes the compiler packages. The device SDK and Studio

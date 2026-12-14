@@ -1,5 +1,40 @@
 # N++ Studio 1.0 Preview
 
+## Release candidate quick start
+
+- **Windows x64:** extract the full archive into an ASCII path such as
+  `C:\NppStudio` and run `START.bat`. Python/Tk, pyserial and esptool are included.
+- **Linux x86-64 / macOS arm64:** extract the archive and run `./START.sh`
+  with Python 3.12 and Tk. Pyserial is included. Install `esptool==5.7.0`
+  into the same Python environment for image inspection and device tools.
+- Use the **Native SDK** controls to install the pinned Espressif GNU tools,
+  open `native/blink.npp`, select ESP32-S3 and build RAM. No Arduino,
+  PlatformIO or ESP-IDF environment is required.
+
+From the package root, the equivalent CLI commands are:
+
+```sh
+python3 native/native.py --install
+./bin/npp build-s3 native/blink.npp build/s3
+python3 -m esptool --chip esp32s3 image-info build/s3/program.ram.bin
+```
+
+On Windows use `python\python.exe` and `bin\npp.exe`. Match the reported
+checksum and validation hash against `image-info`; the S3 Lab also checks the
+image layout and entry. Rebuilding in a second output directory should produce
+the same RAM BIN. The debug ELF may include build paths.
+
+### Three-minute interview demo
+
+1. Open a desktop `.npp` example and show live diagnostics and completion.
+2. Open `native/blink.npp`; build RAM and show the entry point, IRAM usage
+   and image SHA-256 in the S3 Lab. Explain how the compiler emits C and the
+   pinned Xtensa toolchain links it without an SDK runtime.
+3. Show Serial Monitor connect/send/disconnect on an approved serial device,
+   or show the software-loopback test result. The RAM example drives external
+   GPIO4; it does not print on USB Serial/JTAG. Neither the serial loopback nor
+   image inspection executes firmware on a board. Do not flash the RAM BIN.
+
 **Author** · fanxcz
 
 Windows source checkout — run START.bat at the repository root with Python 3.12 and Tk. The Windows Actions package includes a local Python runtime and Studio.exe. Extract the entire package before starting. On Linux and macOS use ./START.sh with Python 3.12 and Tk. Install serial support separately if needed.

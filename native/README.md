@@ -6,6 +6,10 @@ The driver uses the N++ compiler, freestanding GNU C, assembly startup and a RAM
 
 ## Build with Python 3.12
 
+On Windows use ASCII paths for the Studio installation and native project,
+including the build directory (spaces are supported). The Windows compiler
+and cross-toolchain do not consistently handle non-ASCII paths.
+
 From a checkout with the compiler built in build/, select the toolchain for each architecture once.
 
 ```sh

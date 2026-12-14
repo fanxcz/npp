@@ -7,52 +7,42 @@ that has no release notes or is older than the documented one.
 """
 from __future__ import annotations
 
-import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CMAKE_PROJECT_RE = re.compile(r"project\(npp\s+VERSION\s+(\d+\.\d+\.\d+)", re.IGNORECASE)
-SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+RELEASE_RE = re.compile(r"v(\d+\.\d+\.\d+)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?")
 
 
-def read_version(path: Path, kind: str) -> str:
+def read_version(path: Path) -> str:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise SystemExit(f"cannot read {path}: {exc}")
-    if kind == "cmake":
-        match = CMAKE_PROJECT_RE.search(text)
-        if not match:
-            raise SystemExit(f"no project(npp VERSION x.y.z) found in {path}")
-        return match.group(1)
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"invalid JSON in {path}: {exc}")
-    version = data.get("version")
-    if not isinstance(version, str):
-        raise SystemExit(f"missing version in {path}")
-    return version
+    match = CMAKE_PROJECT_RE.search(text)
+    if not match:
+        raise SystemExit(f"no project(npp VERSION x.y.z) found in {path}")
+    return match.group(1)
 
 
 def main() -> int:
-    releases = sorted(
-        (p.stem[1:] for p in (ROOT / "docs" / "releases").glob("v*.md")),
-        key=lambda v: tuple(int(part) for part in v.split(".") if part.isdigit()),
-    )
+    releases = []
+    for path in (ROOT / "docs" / "releases").glob("v*.md"):
+        match = RELEASE_RE.fullmatch(path.stem)
+        if not match:
+            print(f"FAIL invalid release notes filename: {path.name}", file=sys.stderr)
+            return 1
+        # CMake's project version has no prerelease suffix.
+        releases.append(tuple(map(int, match.group(1).split("."))))
     if not releases:
         print("FAIL no documented releases", file=sys.stderr)
         return 1
     sources = {
-        "compiler (CMakeLists.txt)": read_version(ROOT / "CMakeLists.txt", "cmake"),
-        "latest release notes": releases[-1],
+        "compiler (CMakeLists.txt)": read_version(ROOT / "CMakeLists.txt"),
+        "latest release notes": ".".join(map(str, max(releases))),
     }
-    for name, version in sources.items():
-        if not SEMVER_RE.match(version):
-            print(f"FAIL {name}: '{version}' is not x.y.z", file=sys.stderr)
-            return 1
     unique = set(sources.values())
     if len(unique) != 1:
         for name, version in sources.items():
