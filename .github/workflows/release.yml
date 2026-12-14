@@ -175,9 +175,11 @@ jobs:
       - name: Resolve tag
         id: tag
         shell: bash
+        env:
+          RELEASE_TAG_INPUT: ${{ inputs.tag }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            tag="${{ inputs.tag }}"
+            tag="$RELEASE_TAG_INPUT"
           elif [ "${GITHUB_REF_TYPE}" = "branch" ]; then
             case "${GITHUB_REF_NAME}" in
               release/*) tag="${GITHUB_REF_NAME#release/}" ;;
@@ -185,6 +187,10 @@ jobs:
             esac
           else
             tag="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            echo 'Expected a version tag such as v3.1.0 or v3.1.0-rc.1' >&2
+            exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -221,14 +227,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
-          tag="${{ steps.tag.outputs.tag }}"
+          tag="$TAG"
+          shopt -s nullglob
+          manifests=(artifacts/*.sha256)
+          test "${#manifests[@]}" -eq 4
+          (cd artifacts && sha256sum --strict -c -- *.sha256)
+          flags=()
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
           gh release view "$tag" >/dev/null 2>&1 && exists=1 || exists=0
           if [ "$exists" = "1" ]; then
             gh release edit "$tag" --notes-file release-notes.md
             gh release upload "$tag" artifacts/* --clobber
           else
-            gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md
+            gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md "${flags[@]}"
           fi

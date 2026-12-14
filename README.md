@@ -1,4 +1,4 @@
-# N++ 3.0.0
+# N++ 3.1.0
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
@@ -12,7 +12,7 @@ This repository is the source of truth for the language. The documentation disti
 
 [![Build](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
 [![Quality](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## Start here

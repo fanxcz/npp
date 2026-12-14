@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0-rc.1] - 2026-12-14
+
+This prerelease includes the compiler packages. The device SDK and Studio
+remain previews. Firmware build and desktop smoke checks are automated.
+Physical-device validation is pending.
+
+### Embedded SDK and Studio
+
+- Build experimental freestanding RAM images for ESP32, S2, S3, C3 and C6
+  with target-specific startup, linker scripts and image checks.
+- Resolve embedded imports through the compiler's module loader. The SDK
+  includes GPIO, timer, PWM, SPI and I²C examples, board profiles and tests.
+- Studio includes split editing, navigation, serial tools and an S3 RAM lab.
+  Device discovery does not write or erase flash.
+
+### Reliability
+
+- Align string builtins across the tree interpreter, VM and LLVM execution.
+- Preserve exact integer cube roots and stabilize nested-borrow diagnostics.
+- Run the SDL input test headlessly and make the Windows ASan runtime
+  available to compiled test programs.
+
 ### Added
 
 - The builtin native backend now supports inclusive integer range patterns
