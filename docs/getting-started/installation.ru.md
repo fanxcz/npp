@@ -1,7 +1,7 @@
 # Установка N++ и Studio
 
-## Готовые сборки
-Стабильный релиз: [3.0.0](https://github.com/fanxcz/nplusplus/releases/tag/v3.0.0). Предварительный: [3.1.0-rc.2](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2). Версия исходников main 4.0.0-dev.1 не является готовым релизом, пока не опубликован тег. Проверяйте Releases и Actions.
+## Готовые сборки N++ 4.0 (после публикации)
+Предыдущий стабильный релиз: [3.0.0](https://github.com/fanxcz/nplusplus/releases/tag/v3.0.0). Предварительный: [3.1.0-rc.2](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2). Текущая версия исходников — 4.0.0-dev.1. Ищите соответствующий тег после успешного CI; до этого используйте предыдущий опубликованный пакет или сборку исходников. Проверяйте Releases и Actions.
 
 Windows x64: скачайте установщик npp-setup-*-windows-x86_64.exe и его .sha256, сравните хеш Get-FileHash -Algorithm SHA256, затем запустите EXE. Откройте новый PowerShell: npp --version, npp doctor, npp self-test. Portable-вариант: распакуйте ZIP в новую папку и добавьте bin в PATH.
 
@@ -9,9 +9,9 @@ Linux x86-64/macOS ARM64: скачайте архив и его .sha256. Для 
 
 ~~~bash
 sha256sum -c npp-linux-x86_64.tar.gz.sha256
-mkdir -p "$HOME/.local/npp-3"
-tar -xzf npp-linux-x86_64.tar.gz -C "$HOME/.local/npp-3"
-export PATH="$HOME/.local/npp-3/bin:$PATH"
+mkdir -p "$HOME/.local/npp-preview"
+tar -xzf npp-linux-x86_64.tar.gz -C "$HOME/.local/npp-preview"
+export PATH="$HOME/.local/npp-preview/bin:$PATH"
 npp --version
 npp doctor
 npp self-test

@@ -1,8 +1,12 @@
-# N++ native RAM targets
+# N++ Embedded — RAM tools and persistent firmware SDK
+
+The 4.0 source line has two different embedded paths. The original freestanding RAM tools below use GNU cross-compilers and no ESP-IDF runtime. The persistent firmware SDK uses ESP-IDF 5.5.2 and N++ modules in `native/idf/stdlib`. See the [SDK guide](../examples/esp32/SDK.md) and [Embedded CLI](#experimental-embedded-cli). A RAM BIN cannot be flashed as an application image.
+
+## Freestanding RAM targets
 
 **Author** · [fanxcz](https://github.com/fanxcz)
 
-The driver uses the N++ compiler, freestanding GNU C, assembly startup and a RAM linker script. No Arduino, IDF or PlatformIO runtime is linked. Toolchain archive digests come from [Espressif metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Espressif distributes the GNU tools. The independent single-segment image writer follows the [image specification](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/firmware-image-format.html).
+The RAM driver uses the N++ compiler, freestanding GNU C, assembly startup and a RAM linker script. No Arduino, IDF or PlatformIO runtime is linked. Toolchain archive digests come from [Espressif metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Espressif distributes the GNU tools. The independent single-segment image writer follows the [image specification](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/firmware-image-format.html).
 
 ## Build with Python 3.12
 
