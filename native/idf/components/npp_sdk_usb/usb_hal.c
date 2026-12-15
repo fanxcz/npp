@@ -8,6 +8,10 @@
 #include "esp_mac.h"
 #include "tinyusb.h"
 #include "class/hid/hid_device.h"
+#if NPP_USB_READONLY_MSC
+#include "class/msc/msc_device.h"
+bool npp_hal_sdk_msc_init(void);
+#endif
 
 static const uint8_t reports[] = {
     TUD_HID_REPORT_DESC_KEYBOARD(HID_REPORT_ID(1)),
@@ -22,14 +26,21 @@ static const uint8_t reports[] = {
 };
 
 static const uint8_t configuration[] = {
+#if NPP_USB_READONLY_MSC
+    TUD_CONFIG_DESCRIPTOR(1, 2, 0, TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_MSC_DESC_LEN, 0, 100),
+#else
     TUD_CONFIG_DESCRIPTOR(1, 1, 0, TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN, 0, 100),
+#endif
     TUD_HID_DESCRIPTOR(0, 4, HID_ITF_PROTOCOL_NONE, sizeof(reports), 0x81, 16, 5),
+#if NPP_USB_READONLY_MSC
+    TUD_MSC_DESCRIPTOR(1, 5, 0x02, 0x82, 64),
+#endif
 };
 
 static char serial_number[13];
 static const char language[] = {0x09, 0x04, 0};
 static const char *strings[] = {
-    language, "N++ Embedded SDK", "N++ HID device", serial_number, "HID"
+    language, "N++ Embedded SDK", "N++ HID device", serial_number, "HID", "Read-only disk"
 };
 static bool installed;
 
@@ -51,6 +62,9 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id,
 
 bool npp_hal_sdk_usb_start(void) {
     if (installed) return true;
+#if NPP_USB_READONLY_MSC
+    if (!npp_hal_sdk_msc_init()) return false;
+#endif
     uint8_t mac[6];
     if (esp_efuse_mac_get_default(mac) != ESP_OK) return false;
     snprintf(serial_number, sizeof(serial_number), "%02X%02X%02X%02X%02X%02X",
