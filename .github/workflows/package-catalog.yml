@@ -1,9 +1,9 @@
 name: Offline package catalog
 on:
   push:
-    paths: ['native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
+    paths: ['native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
   pull_request:
-    paths: ['native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
+    paths: ['native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,7 @@ jobs:
       - run: python native/test_pkg_registry.py
       - run: python native/test_visual_builder.py
       - run: python native/test_firmware_project.py
+      - run: python native/test_sequence_editor.py
   compiler-integration:
     runs-on: ubuntu-latest
     steps:
