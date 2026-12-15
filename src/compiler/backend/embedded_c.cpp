@@ -9,7 +9,7 @@ namespace npp {
                                      message);
         }
 
-        const char* cType(const Type& type, const SourceSpan& span) {
+        std::string cType(const Type& type, const SourceSpan& span) {
             switch (type.kind) {
             case TypeKind::U8:
                 return "uint8_t";
@@ -31,27 +31,54 @@ namespace npp {
                 return "bool";
             case TypeKind::Void:
                 return "void";
+            case TypeKind::Pointer:
+                if (!type.pointee ||
+                    (!isIntegerType(type.pointee->kind) && type.pointee->kind != TypeKind::Bool))
+                    unsupported(span, "only pointers to integer and bool values are supported");
+                return cType(*type.pointee, span) + "*";
+            case TypeKind::Struct:
+                return "npp_type_" + type.name;
+            case TypeKind::Array:
+                if (!type.element || type.arraySize == 0 || type.arraySize > 4096 ||
+                    (!isIntegerType(type.element->kind) && type.element->kind != TypeKind::Bool))
+                    unsupported(span, "only fixed scalar arrays of 1..4096 elements are supported");
+                return "npp_array_" + cType(*type.element, span) + "_" +
+                       std::to_string(type.arraySize);
             default:
                 unsupported(span,
-                            "only u64, u8/u16/u32, i8/i16/i32/i64, bool and void are supported");
+                            "only u64 and other integers, bool, void, scalar pointers/arrays and records are supported");
             }
         }
 
         class EmbeddedEmitter {
         public:
             std::string run(const Program& program) {
-                if (!program.structs.empty() || !program.enums.empty())
-                    throw std::runtime_error("embedded C: structs and enums are unsupported");
+                if (!program.enums.empty())
+                    throw std::runtime_error("embedded C: enums are unsupported");
+                for (const auto& record : program.structs) {
+                    records_.emplace(record.name, &record);
+                    for (const auto& field : record.fields) {
+                        if (field.type.kind == TypeKind::Struct)
+                            unsupported(field.span, "nested records are unsupported");
+                        registerType(field.type, field.span);
+                    }
+                }
                 for (const auto& function : program.functions) {
                     if (!function.typeParams.empty())
                         unsupported(function.span, "generic functions are unsupported");
                     if (function.external && !function.name.starts_with("npp_hal_"))
                         unsupported(function.span,
                                     "external function names must start with npp_hal_");
+                    registerType(function.ret, function.span);
+                    for (const auto& param : function.params)
+                        registerType(param.type, param.span);
+                    if (function.body)
+                        registerBlock(*function.body);
                     names_.emplace(function.name,
                                    function.external ? function.name : "npp_fw_" + function.name);
                 }
                 out_ << "#include <stdint.h>\n#include <stdbool.h>\n\n";
+                emitTypes(program);
                 for (const auto& function : program.functions) {
                     signature(function);
                     out_ << ";\n";
@@ -71,17 +98,112 @@ namespace npp {
             std::ostringstream out_;
             std::map<std::string, std::string> names_;
             std::map<std::string, Type> locals_;
+            std::map<std::string, const StructDecl*> records_;
+            std::map<std::string, Type> arrays_;
+
+            void registerType(const Type& type, const SourceSpan& span) {
+                const auto name = cType(type, span);
+                if (type.kind == TypeKind::Array)
+                    arrays_.emplace(name, type);
+            }
+
+            void registerBlock(const Block& block) {
+                for (const auto& stmt : block.statements) {
+                    if (const auto* local = dynamic_cast<const LetStmt*>(stmt.get()))
+                        registerType(local->type, local->span);
+                    else if (const auto* branch = dynamic_cast<const IfStmt*>(stmt.get())) {
+                        registerBlock(*branch->thenBlock);
+                        if (branch->elseBlock)
+                            registerBlock(*branch->elseBlock);
+                    } else if (const auto* loop = dynamic_cast<const WhileStmt*>(stmt.get()))
+                        registerBlock(*loop->body);
+                }
+            }
+
+            void emitTypes(const Program& program) {
+                if (!arrays_.empty()) {
+                    out_ << "#define npp_checked_index(i, n) "
+                            "((uint64_t)(i) < (uint64_t)(n) ? (uint64_t)(i) : "
+                            "(__builtin_trap(), UINT64_C(0)))\\n";
+                }
+                for (const auto& [name, type] : arrays_) {
+                    out_ << "typedef struct { " << cType(*type.element, {}) << " data["
+                         << type.arraySize << "]; } " << name << ";\\n";
+                }
+                for (const auto& record : program.structs) {
+                    if (record.fields.empty())
+                        unsupported(record.span, "empty records are unsupported");
+                    out_ << "typedef struct {\\n";
+                    for (const auto& field : record.fields)
+                        out_ << "    " << cType(field.type, field.span) << " f_" << field.name
+                             << ";\\n";
+                    out_ << "} npp_type_" << record.name << ";\\n";
+                }
+            }
+
             Type operandType(const Expr& expr) const {
                 if (auto* i = dynamic_cast<const IntExpr*>(&expr))
                     return i->literalType;
+                if (dynamic_cast<const BoolExpr*>(&expr))
+                    return Type::boolean();
                 if (auto* v = dynamic_cast<const VarExpr*>(&expr))
                     return locals_.at(v->name);
-                if (auto* b = dynamic_cast<const BinaryExpr*>(&expr))
-                    return operandType(*b->lhs);
-                if (auto* u = dynamic_cast<const UnaryExpr*>(&expr))
-                    return operandType(*u->rhs);
-                unsupported(expr.span, "expected scalar operand");
+                if (auto* b = dynamic_cast<const BinaryExpr*>(&expr)) {
+                    switch (b->op) {
+                    case TokenKind::EqualEqual:
+                    case TokenKind::BangEqual:
+                    case TokenKind::Less:
+                    case TokenKind::LessEqual:
+                    case TokenKind::Greater:
+                    case TokenKind::GreaterEqual:
+                    case TokenKind::AndAnd:
+                    case TokenKind::OrOr:
+                        return Type::boolean();
+                    default:
+                        return operandType(*b->lhs);
+                    }
+                }
+                if (auto* u = dynamic_cast<const UnaryExpr*>(&expr)) {
+                    const auto inner = operandType(*u->rhs);
+                    if (u->op == TokenKind::Ampersand)
+                        return Type::ptr(inner);
+                    if (u->op == TokenKind::Star && inner.pointee)
+                        return *inner.pointee;
+                    return inner;
+                }
+                if (auto* record = dynamic_cast<const StructInitExpr*>(&expr))
+                    return Type::named(record->typeName);
+                if (auto* member = dynamic_cast<const MemberExpr*>(&expr)) {
+                    const auto type = operandType(*member->object);
+                    const auto* record = records_.at(type.name);
+                    for (const auto& field : record->fields)
+                        if (field.name == member->member)
+                            return field.type;
+                }
+                if (auto* index = dynamic_cast<const IndexExpr*>(&expr)) {
+                    const auto type = operandType(*index->object);
+                    if (type.kind == TypeKind::Array && type.element)
+                        return *type.element;
+                }
+                if (auto* array = dynamic_cast<const ArrayExpr*>(&expr)) {
+                    if (!array->elements.empty())
+                        return Type::array(operandType(*array->elements.front()),
+                                           array->elements.size());
+                }
+                unsupported(expr.span, "expected supported embedded operand");
             }
+
+            void indexed(const Expr& object, const Expr& index) {
+                const auto type = operandType(object);
+                if (type.kind != TypeKind::Array)
+                    unsupported(object.span, "only fixed array indexing is supported");
+                out_ << '(';
+                expression(object);
+                out_ << ").data[npp_checked_index(";
+                expression(index);
+                out_ << ", " << type.arraySize << ")]";
+            }
+
             unsigned indentation_ = 0;
 
             void signature(const Function& function) {
@@ -110,7 +232,41 @@ namespace npp {
                     out_ << (boolean->value ? "true" : "false");
                 } else if (const auto* variable = dynamic_cast<const VarExpr*>(&expr)) {
                     out_ << "v_" << variable->name;
+                } else if (const auto* array = dynamic_cast<const ArrayExpr*>(&expr)) {
+                    const auto name = cType(operandType(expr), expr.span);
+                    if (!arrays_.contains(name))
+                        unsupported(expr.span, "array literal requires a declared array type");
+                    out_ << "((" << name << "){.data = {";
+                    for (std::size_t i = 0; i < array->elements.size(); ++i) {
+                        if (i)
+                            out_ << ", ";
+                        expression(*array->elements[i]);
+                    }
+                    out_ << "}})";
+                } else if (const auto* record = dynamic_cast<const StructInitExpr*>(&expr)) {
+                    out_ << "((" << cType(Type::named(record->typeName), expr.span) << "){";
+                    for (std::size_t i = 0; i < record->fields.size(); ++i) {
+                        if (i)
+                            out_ << ", ";
+                        out_ << ".f_" << record->fields[i].first << " = ";
+                        expression(*record->fields[i].second);
+                    }
+                    out_ << "})";
+                } else if (const auto* member = dynamic_cast<const MemberExpr*>(&expr)) {
+                    out_ << '(';
+                    expression(*member->object);
+                    out_ << ").f_" << member->member;
+                } else if (const auto* index = dynamic_cast<const IndexExpr*>(&expr)) {
+                    indexed(*index->object, *index->index);
                 } else if (const auto* unary = dynamic_cast<const UnaryExpr*>(&expr)) {
+                    if (unary->op == TokenKind::Ampersand || unary->op == TokenKind::Star) {
+                        const auto type = operandType(expr);
+                        (void)cType(type, expr.span);
+                        out_ << (unary->op == TokenKind::Ampersand ? "(&" : "(*");
+                        expression(*unary->rhs);
+                        out_ << ')';
+                        return;
+                    }
                     if (unary->op == TokenKind::Minus) {
                         out_ << "((" << cType(operandType(expr), expr.span) << ")(UINT64_C(0) - ";
                         expression(*unary->rhs);
@@ -245,6 +401,29 @@ namespace npp {
                 } else if (const auto* assign = dynamic_cast<const AssignStmt*>(&stmt)) {
                     out_ << "v_" << assign->name << " = ";
                     expression(*assign->value, true);
+                    out_ << ';';
+                } else if (const auto* member = dynamic_cast<const MemberAssignStmt*>(&stmt)) {
+                    if (member->op != TokenKind::Equal)
+                        unsupported(stmt.span, "use explicit assignment for record fields");
+                    out_ << '(';
+                    expression(*member->object);
+                    out_ << ").f_" << member->member << " = ";
+                    expression(*member->value, true);
+                    out_ << ';';
+                } else if (const auto* index = dynamic_cast<const IndexAssignStmt*>(&stmt)) {
+                    if (index->op != TokenKind::Equal)
+                        unsupported(stmt.span, "use explicit assignment for array elements");
+                    indexed(*index->object, *index->index);
+                    out_ << " = ";
+                    expression(*index->value, true);
+                    out_ << ';';
+                } else if (const auto* pointer = dynamic_cast<const DerefAssignStmt*>(&stmt)) {
+                    if (pointer->op != TokenKind::Equal)
+                        unsupported(stmt.span, "use explicit assignment for pointer stores");
+                    out_ << "(*";
+                    expression(*pointer->target);
+                    out_ << ") = ";
+                    expression(*pointer->value, true);
                     out_ << ';';
                 } else if (const auto* expr = dynamic_cast<const ExprStmt*>(&stmt)) {
                     out_ << "(void)(";

@@ -68,3 +68,7 @@ The generated-C regression harness exercises these primitives alongside CRC and 
 ## Experimental embedded CLI
 
 `npp embedded boards` lists RAM targets. `npp embedded build --board esp32s3 --ram native/blink.npp` generates RAM-only ELF/BIN. With ESP-IDF activated, `npp embedded build --board esp32s3 --project PATH` builds an existing IDF project (including Pult); `npp embedded monitor --port COM3 --project PATH` opens its monitor. `npp embedded flash --port COM3 --project PATH --confirm` validates the flash map and reads and verifies a full 4 MiB backup before writing the validated build outputs with esptool. Use a spare board: this can replace the existing partition layout. No RAM image is accepted for flash. These commands use ESP-IDF and its toolchain, not an independent persistent flash backend.
+
+## Experimental aggregate support
+
+The embedded C emitter now supports scalar record fields, value copies, fixed integer/bool arrays (1–4096 elements), checked indexing and plain stores, and typed pointers to integer/bool storage, including explicit dereference stores. The existing semantic analyzer checks borrowing and types. Dynamic array bounds use a GCC/Clang trap; raw pointers passed through FFI must be valid. Nested records, slices, strings, generic functions, floating point and compound aggregate stores remain unsupported in this backend. Host C regression tests cover copies, index bounds and pointer writes.
