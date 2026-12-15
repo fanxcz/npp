@@ -1,0 +1,14 @@
+extern "C" fn npp_hal_sdk_wifi_connected() -> bool
+extern "C" fn npp_hal_sdk_wifi_rssi() -> i64
+
+fn wifi_connected() -> bool {
+    return npp_hal_sdk_wifi_connected()
+}
+
+fn wifi_rssi() -> i64 {
+    return npp_hal_sdk_wifi_rssi()
+}
+
+fn wifi_passphrase_length(length: u64) -> bool {
+    return length >= 8 && length <= 63
+}

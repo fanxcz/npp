@@ -1,0 +1,11 @@
+// IPv4 network-byte-order codec; sockets are not implemented here.
+fn network_ipv4(a: u64, b: u64, c: u64, d: u64) -> u64 {
+    if a > 255 || b > 255 || c > 255 || d > 255 {
+        return 4294967296
+    }
+    return (a << 24) | (b << 16) | (c << 8) | d
+}
+
+fn network_port_valid(port: u64) -> bool {
+    return port >= 1 && port <= 65535
+}

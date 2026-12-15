@@ -1,0 +1,11 @@
+// FAT geometry validation; mounting is a separate driver operation.
+fn fat_sector_size_valid(bytes: u64) -> bool {
+    return bytes == 512 || bytes == 1024 || bytes == 2048 || bytes == 4096
+}
+
+fn fat_cluster_size_valid(sectors: u64) -> bool {
+    if sectors == 0 || sectors > 128 {
+        return false
+    }
+    return (sectors & (sectors - 1)) == 0
+}

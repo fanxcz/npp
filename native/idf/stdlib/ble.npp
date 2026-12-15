@@ -1,0 +1,12 @@
+// BLE advertisement and timing policy; no radio transport.
+fn ble_adv_payload_valid(length: u64) -> bool {
+    return length <= 31
+}
+
+fn ble_scan_window_valid(interval: u64, window: u64) -> bool {
+    return interval >= 4 && interval <= 16384 && window >= 4 && window <= interval
+}
+
+fn ble_connection_interval_valid(minimum: u64, maximum: u64) -> bool {
+    return minimum >= 6 && maximum <= 3200 && minimum <= maximum
+}
