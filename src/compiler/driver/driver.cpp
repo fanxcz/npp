@@ -93,7 +93,7 @@ namespace npp {
                 for (int i = archiveCommand ? 3 : 2; i < argc; ++i)
                     args.emplace_back(argv[i]);
                 if (archiveCommand && argc >= 4 &&
-                    (std::string(argv[3]) == "install" || std::string(argv[3]) == "get")) {
+                    (std::string(argv[3]) == "install" || std::string(argv[3]) == "get" || std::string(argv[3]) == "fetch")) {
                     args.emplace_back("--compiler");
                     args.emplace_back(executable.string());
                 }

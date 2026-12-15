@@ -27,3 +27,14 @@ the archive before extraction, bounds expanded size, rejects traversal and links
 then delegates manifest/lockfile updates to npp pkg add and runs npp pkg verify.
 No package code is executed. A failing post-install verification is reported; it
 does not automatically revert the native add operation. Keep projects under version control.
+
+## HTTPS registry preview
+
+Host the reviewed index.json and the .nxpkg archives side by side on any static HTTPS server. The client does not need a special server. Publish the exact SHA-256 of index.json through an independently trusted channel. Example commands (replace URL and digest):
+
+```sh
+npp pkg archive search https://packages.example.org/index.json demo --index-sha256 TRUSTED_INDEX_SHA256
+npp pkg archive fetch https://packages.example.org/index.json demo 1.0.0 --index-sha256 TRUSTED_INDEX_SHA256
+```
+
+The index digest is required for every network operation; the package digest and identity are checked again before installation. HTTPS certificate verification is enabled, redirects are refused, downloads are bounded, and archive URLs must be plain filenames on the same origin. There is no official hosted N++ registry, publisher login, signing service or automatic dependency solver yet. The user must review source code before compiling it.

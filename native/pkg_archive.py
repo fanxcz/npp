@@ -1,6 +1,6 @@
-"""Offline N++ package catalog and verified .nxpkg installer.
+"""N++ package catalog and verified .nxpkg installer.
 
-No remote execution, automatic download, or package build hooks.
+No remote execution or package build hooks.
 Use an independently trusted SHA-256 or reviewed local catalog.
 """
 import argparse
@@ -163,7 +163,16 @@ def main():
     get.add_argument("index")
     get.add_argument("name")
     get.add_argument("version")
-    for command in (local, get):
+    remote_search = sub.add_parser("search")
+    remote_search.add_argument("url")
+    remote_search.add_argument("query", nargs="?", default="")
+    remote_get = sub.add_parser("fetch")
+    remote_get.add_argument("url")
+    remote_get.add_argument("name")
+    remote_get.add_argument("version")
+    for command in (remote_search, remote_get):
+        command.add_argument("--index-sha256", required=True)
+    for command in (local, get, remote_get):
         command.add_argument("--compiler", default="npp")
         command.add_argument("--project", default=".")
     args = parser.parse_args()
@@ -173,6 +182,12 @@ def main():
         result = catalog(args.directory)
     elif args.action == "install":
         result = install(args.archive, args.sha256, args.compiler, args.project)
+    elif args.action == "search":
+        from pkg_registry import search
+        result = search(args.url, args.index_sha256, args.query)
+    elif args.action == "fetch":
+        from pkg_registry import get as registry_get
+        result = registry_get(args.url, args.index_sha256, args.name, args.version, args.compiler, args.project)
     else:
         path, digest = select(args.index, args.name, args.version)
         result = install(path, digest, args.compiler, args.project, args.name, args.version)
