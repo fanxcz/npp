@@ -11,6 +11,7 @@ import tempfile
 from datetime import datetime, timezone
 
 from native import PROFILES, build
+from embedded_debug import debug, print_report
 
 S3_CAPACITY = 4 * 1024 * 1024
 
@@ -133,6 +134,14 @@ def main(argv=None):
     parser.add_argument("--compiler", required=True)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("boards")
+    info = sub.add_parser("inspect")
+    info.add_argument("--elf", type=Path, required=True)
+    dbg = sub.add_parser("debug")
+    dbg.add_argument("--elf", type=Path, required=True)
+    dbg.add_argument("--gdb")
+    dbg.add_argument("--gdb-port", type=int, default=3333)
+    dbg.add_argument("--batch", action="store_true")
+    dbg.add_argument("--confirm", action="store_true", help="Allow debugger to halt the connected MCU")
     b = sub.add_parser("build")
     b.add_argument("--board", choices=PROFILES, default="esp32s3")
     b.add_argument("--project", type=Path, default=Path.cwd())
@@ -146,6 +155,14 @@ def main(argv=None):
             p.add_argument("--confirm", action="store_true", help="Allow replacement of the existing flash layout after backup")
             p.add_argument("--expected-mac", help="Refuse to flash if the probed board differs")
     args = parser.parse_args(argv)
+    if args.action == "inspect":
+        print_report(args.elf)
+        return
+    if args.action == "debug":
+        if not args.confirm:
+            parser.error("Debugger may halt the connected MCU; use --confirm")
+        debug(args.elf, args.gdb, args.gdb_port, args.batch)
+        return
     if args.action == "boards":
         for name, profile in PROFILES.items():
             print(name, profile["arch"], "RAM" + (" + experimental IDF" if name == "esp32s3" else ""))

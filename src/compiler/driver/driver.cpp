@@ -41,10 +41,11 @@ namespace npp {
             }
             if (cmd == "embedded") {
                 if (argc < 3)
-                    throw std::runtime_error("usage: npp embedded <boards|build|flash|monitor>");
+                    throw std::runtime_error("usage: npp embedded <boards|build|flash|monitor|inspect|debug>");
                 const std::string action = argv[2];
                 if (action != "boards" && action != "build" && action != "flash" &&
-                    action != "monitor" && action != "--help")
+                    action != "monitor" && action != "inspect" && action != "debug" &&
+                    action != "--help")
                     throw std::runtime_error("unknown embedded command: " + action);
                 auto executable = gExecutable;
                 if (!fs::path(argv[0]).has_parent_path()) {

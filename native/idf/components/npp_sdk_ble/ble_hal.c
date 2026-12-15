@@ -75,14 +75,14 @@ static void advertise(void) {
     params.conn_mode = BLE_GAP_CONN_MODE_UND; params.disc_mode = BLE_GAP_DISC_MODE_GEN;
     ble_gap_adv_start(own_address, NULL, BLE_HS_FOREVER, &params, gap_event, NULL);
 }
-static void sync(void) {
+static void host_sync(void) {
     if (ble_hs_id_infer_auto(0, &own_address) != 0) return;
     portENTER_CRITICAL(&mailbox_lock);
     synchronized = true;
     portEXIT_CRITICAL(&mailbox_lock);
     advertise();
 }
-static void reset(int reason) {
+static void host_reset(int reason) {
     (void)reason;
     portENTER_CRITICAL(&mailbox_lock);
     synchronized = false; pending_len = 0;
@@ -102,7 +102,7 @@ bool npp_hal_sdk_ble_start(uint8_t *token, uint64_t length) {
         ble_gatts_count_cfg(services) != 0 || ble_gatts_add_svcs(services) != 0) {
         nimble_port_deinit(); memset(secret, 0, sizeof(secret)); return false;
     }
-    ble_hs_cfg.sync_cb = sync; ble_hs_cfg.reset_cb = reset;
+    ble_hs_cfg.sync_cb = host_sync; ble_hs_cfg.reset_cb = host_reset;
     ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;
     ble_hs_cfg.sm_bonding = 0; ble_hs_cfg.sm_mitm = 0; ble_hs_cfg.sm_sc = 1;
     started = true;

@@ -1,12 +1,34 @@
 import json
+import struct
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 from embedded import main, validate_flash_map, flash, probe_identity
+from embedded_debug import inspect, debug
 
 
 class EmbeddedCliTest(unittest.TestCase):
+    def test_elf_inspection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "firmware.elf"
+            ident = bytes.fromhex("7f454c46010101") + bytes(9)
+            header = struct.pack("<16sHHIIIIIHHHHHH", ident, 2, 94, 1, 0x40380000, 52, 0, 0, 52, 32, 1, 0, 0, 0)
+            segment = struct.pack("<IIIIIIII", 1, 84, 0x40380000, 0x40380000, 4, 8, 5, 4)
+            path.write_bytes(header + segment + b"test")
+            report = inspect(path)
+            self.assertEqual(report["architecture"], "xtensa")
+            self.assertEqual(report["load_file_bytes"], 4)
+            self.assertEqual(report["load_memory_bytes"], 8)
+            self.assertEqual(report["segments"][0]["zero_fill_bytes"], 4)
+            with patch("embedded_debug.shutil.which", return_value="gdb"), patch("embedded_debug.subprocess.run") as run:
+                debug(path, batch=True)
+                self.assertIn("info registers", run.call_args.args[0])
+                self.assertIn("detach", run.call_args.args[0])
+            path.write_bytes(header + segment)
+            with self.assertRaises(ValueError):
+                inspect(path)
+
     def test_boards(self):
         main(["--compiler", "npp", "boards"])
 

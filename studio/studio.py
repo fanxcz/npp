@@ -144,6 +144,8 @@ class Studio(Workspace, tk.Tk):
         self.ide_menu(menu)
         embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
+        embedded_menu.add_command(label="Inspect ELF memory segments…",command=lambda:self.embedded_project("inspect"))
+        embedded_menu.add_command(label="Read debug registers via OpenOCD…",command=lambda:self.embedded_project("debug"))
         embedded_menu.add_command(label="Build Pult / IDF project…",command=lambda:self.embedded_project("build"))
         embedded_menu.add_command(label="Flash S3 project with backup…",command=lambda:self.embedded_project("flash"))
         embedded_menu.add_command(label="Open USB HID example",command=lambda:self.open_file(ROOT/"examples/esp32-usb/main/main.npp"))
@@ -357,6 +359,15 @@ class Studio(Workspace, tk.Tk):
             return
         if action=="boards":
             self.launch([compiler,"embedded","boards"])
+            return
+        if action in ("inspect","debug"):
+            elf=filedialog.askopenfilename(initialdir=self.workspace,parent=self,filetypes=[("ELF files","*.elf"),("All files","*")])
+            if not elf:return
+            args=[compiler,"embedded",action,"--elf",elf]
+            if action=="debug":
+                if not messagebox.askyesno("Debug MCU?","Start OpenOCD yourself first. Attaching may halt the MCU. Continue?",parent=self,default="no"):return
+                args.extend(["--batch","--confirm"])
+            self.launch(args)
             return
         chosen=filedialog.askdirectory(initialdir=self.workspace,parent=self)
         if not chosen:return

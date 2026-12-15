@@ -8,7 +8,7 @@ namespace npp {
             std::cout
                 << "N++ " << kVersion << "\n"
                 << "Usage: npp <command> [options]\n\n"
-                << "  embedded <boards|build|flash|monitor> [options]\n"
+                << "  embedded <boards|build|flash|monitor|inspect|debug> [options]\n"
                 << "  build-s3 FILE [DIR]   Build experimental ESP32-S3 RAM ELF and BIN\n"
                 << "  emit-embedded-c FILE  Emit experimental freestanding C to stdout\n"
                 << "Interactive shell:\n"
