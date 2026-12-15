@@ -14,10 +14,11 @@ fn crc16_update(crc: u64, byte: u64) -> u64 {
 }
 
 fn axis_encode(axis: i64) -> i64 {
-    if axis < -127 || axis > 127 { return 255 }
+    if axis < -127 || axis > 127 {
+        return 255
+    }
     return axis + 127
 }
-
 
 // Unsigned elapsed time is wrap-safe for a 32-bit millisecond clock.
 fn elapsed32(now: u32, start: u32) -> u32 {
@@ -31,6 +32,8 @@ fn deadline_due32(now: u32, start: u32, interval: u32) -> bool {
 
 // Validate a flash or packet span without overflowing offset + length.
 fn span_fits(offset: u64, length: u64, capacity: u64) -> bool {
-    if offset > capacity { return false }
+    if offset > capacity {
+        return false
+    }
     return length <= capacity - offset
 }
