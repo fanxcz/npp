@@ -1,0 +1,11 @@
+// Optional USB-OTG device transport. Requires the npp_sdk_usb IDF component.
+extern "C" fn npp_hal_sdk_usb_start() -> bool
+extern "C" fn npp_hal_sdk_usb_ready() -> bool
+
+fn usb_device_start() -> bool {
+    return npp_hal_sdk_usb_start()
+}
+
+fn usb_device_ready() -> bool {
+    return npp_hal_sdk_usb_ready()
+}

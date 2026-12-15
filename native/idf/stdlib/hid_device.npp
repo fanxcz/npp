@@ -1,0 +1,34 @@
+import std.hid
+extern "C" fn npp_hal_sdk_usb_report(report: u64, payload: u64) -> bool
+
+// Mouse and gamepad arguments are encoded bytes, as returned by hid_axis_wire.
+fn hid_device_mouse(buttons: u64, x: u64, y: u64, wheel: u64, pan: u64) -> bool {
+    let packet: u64 = hid_mouse_pack(buttons, x, y, wheel, pan)
+    if packet >= 1099511627776 || x == 128 || y == 128 || wheel == 128 || pan == 128 {
+        return false
+    }
+    return npp_hal_sdk_usb_report(2, packet)
+}
+
+fn hid_device_gamepad(x: u64, y: u64, rx: u64, ry: u64, buttons: u64) -> bool {
+    let packet: u64 = hid_gamepad_pack(x, y, rx, ry, buttons)
+    if packet >= 281474976710656 || x == 128 || y == 128 || rx == 128 || ry == 128 {
+        return false
+    }
+    return npp_hal_sdk_usb_report(3, packet)
+}
+
+// Keyboard payload: modifiers, reserved zero, six HID usage bytes.
+fn hid_device_keyboard(modifiers: u64, keys: u64) -> bool {
+    if modifiers > 255 || keys > 281474976710655 {
+        return false
+    }
+    return npp_hal_sdk_usb_report(1, modifiers | (keys << 16))
+}
+
+fn hid_device_neutral(report: u64) -> bool {
+    if report < 1 || report > 3 {
+        return false
+    }
+    return npp_hal_sdk_usb_report(report, 0)
+}
