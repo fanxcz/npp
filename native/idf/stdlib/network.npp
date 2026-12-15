@@ -9,3 +9,35 @@ fn network_ipv4(a: u64, b: u64, c: u64, d: u64) -> u64 {
 fn network_port_valid(port: u64) -> bool {
     return port >= 1 && port <= 65535
 }
+
+// Single owned TCP client. Counts are returned as signed i64; -1 is an error.
+extern "C" fn npp_hal_sdk_tcp_connect(ip: u64, port: u64, timeout_ms: u64) -> bool
+extern "C" fn npp_hal_sdk_tcp_send(data: *u8, length: u64) -> i64
+extern "C" fn npp_hal_sdk_tcp_receive(data: *u8, length: u64) -> i64
+extern "C" fn npp_hal_sdk_tcp_close()
+
+fn network_tcp_connect(ip: u64, port: u64, timeout_ms: u64) -> bool {
+    let port_ok: bool = network_port_valid(port)
+    if ip == 0 || ip > 4294967295 || !port_ok || timeout_ms < 1 || timeout_ms > 30000 {
+        return false
+    }
+    return npp_hal_sdk_tcp_connect(ip, port, timeout_ms)
+}
+
+fn network_tcp_send(data: *u8, length: u64) -> i64 {
+    if length == 0 || length > 4096 {
+        return -1
+    }
+    return npp_hal_sdk_tcp_send(data, length)
+}
+
+fn network_tcp_receive(data: *u8, length: u64) -> i64 {
+    if length == 0 || length > 4096 {
+        return -1
+    }
+    return npp_hal_sdk_tcp_receive(data, length)
+}
+
+fn network_tcp_close() {
+    npp_hal_sdk_tcp_close()
+}

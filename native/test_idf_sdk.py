@@ -31,6 +31,20 @@ uint64_t npp_hal_sdk_micros(void) { return 100; }
 bool npp_hal_sdk_gpio_mode(uint64_t p, bool o) { return p == 4 && o; }
 bool npp_hal_sdk_gpio_write(uint64_t p, bool h) { return p == 4 && h; }
 uint64_t npp_hal_sdk_gpio_read(uint64_t p) { return p == 4 ? 1 : 2; }
+static bool ap_started, tcp_open;
+bool npp_hal_sdk_wifi_ap_start(uint8_t *ssid, uint64_t sl, uint8_t *pass, uint64_t pl, uint64_t channel) {
+    if (!ssid || !pass || sl != 4 || pl != 8 || channel != 1) return false;
+    ap_started = true; return true;
+}
+bool npp_hal_sdk_wifi_ap_stop(void) { if (!ap_started) return false; ap_started = false; return true; }
+uint64_t npp_hal_sdk_wifi_ap_clients(void) { return ap_started ? 0 : UINT64_MAX; }
+bool npp_hal_sdk_tcp_connect(uint64_t ip, uint64_t port, uint64_t timeout) {
+    if (ip != UINT64_C(0xc0a80401) || port != 80 || timeout != 1000) return false;
+    tcp_open = true; return true;
+}
+int64_t npp_hal_sdk_tcp_send(uint8_t *data, uint64_t length) { return tcp_open && data ? (int64_t)length : -1; }
+int64_t npp_hal_sdk_tcp_receive(uint8_t *data, uint64_t length) { return tcp_open && data && length ? 0 : -1; }
+void npp_hal_sdk_tcp_close(void) { tcp_open = false; }
 bool npp_hal_sdk_wifi_connected(void) { return false; }
 int64_t npp_hal_sdk_wifi_rssi(void) { return -128; }
 uint64_t npp_hal_sdk_flash_size(void) { return 4194304; }
@@ -93,6 +107,16 @@ int main(void) {
     assert(npp_fw_websocket_unmask(0x55, 0x44332211, 1) == 0x77);
     assert(npp_fw_network_ipv4(192, 168, 4, 1) == UINT64_C(0xc0a80401));
     assert(!npp_fw_network_port_valid(0));
+    uint8_t ssid[] = "Pult", password[] = "test1234", network_data[4] = {0};
+    assert(!npp_fw_wifi_ap_start(ssid, 4, password, 7, 1));
+    assert(npp_fw_wifi_ap_start(ssid, 4, password, 8, 1));
+    assert(npp_fw_wifi_ap_clients() == 0 && npp_fw_wifi_ap_stop());
+    assert(!npp_fw_network_tcp_connect(0, 80, 1000));
+    assert(npp_fw_network_tcp_connect(UINT64_C(0xc0a80401), 80, 1000));
+    assert(npp_fw_network_tcp_send(network_data, 4) == 4);
+    assert(npp_fw_network_tcp_receive(network_data, 4) == 0);
+    assert(npp_fw_network_tcp_send(network_data, 4097) == -1);
+    npp_fw_network_tcp_close();
     assert(npp_fw_gpio_output(4) && !npp_fw_gpio_output(1000));
     assert(npp_fw_gpio_read(4) == 1);
     assert(npp_fw_flash_size() == 4194304);

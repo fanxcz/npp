@@ -12,3 +12,23 @@ fn wifi_rssi() -> i64 {
 fn wifi_passphrase_length(length: u64) -> bool {
     return length >= 8 && length <= 63
 }
+
+extern "C" fn npp_hal_sdk_wifi_ap_start(ssid: *u8, ssid_len: u64, pass: *u8, pass_len: u64, channel: u64) -> bool
+extern "C" fn npp_hal_sdk_wifi_ap_stop() -> bool
+extern "C" fn npp_hal_sdk_wifi_ap_clients() -> u64
+
+fn wifi_ap_start(ssid: *u8, ssid_len: u64, pass: *u8, pass_len: u64, channel: u64) -> bool {
+    let pass_ok: bool = wifi_passphrase_length(pass_len)
+    if ssid_len == 0 || ssid_len > 32 || !pass_ok || channel < 1 || channel > 11 {
+        return false
+    }
+    return npp_hal_sdk_wifi_ap_start(ssid, ssid_len, pass, pass_len, channel)
+}
+
+fn wifi_ap_stop() -> bool {
+    return npp_hal_sdk_wifi_ap_stop()
+}
+
+fn wifi_ap_clients() -> u64 {
+    return npp_hal_sdk_wifi_ap_clients()
+}
