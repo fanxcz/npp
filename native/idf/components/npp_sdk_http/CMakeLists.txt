@@ -1,0 +1,1 @@
+idf_component_register(SRCS http_hal.c PRIV_REQUIRES esp_http_server freertos)
