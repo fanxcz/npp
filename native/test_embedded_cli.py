@@ -4,11 +4,21 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from embedded import main, validate_flash_map, flash, probe_identity
+from embedded import main, validate_flash_map, flash, probe_identity, project_root
 from embedded_debug import inspect, debug
 
 
 class EmbeddedCliTest(unittest.TestCase):
+    def test_pult_project_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in ("firmware/native", "firmware/npp-idf"):
+                path = root / relative
+                path.mkdir(parents=True)
+                (path / "CMakeLists.txt").touch()
+            self.assertEqual(project_root(root), root / "firmware/native")
+            self.assertEqual(project_root(root / "firmware/npp-idf"), root / "firmware/npp-idf")
+
     def test_elf_inspection(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "firmware.elf"

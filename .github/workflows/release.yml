@@ -1,10 +1,10 @@
 name: Release N++
 
 on:
-  # Build release/* branches first; publish the version tag only after every platform package succeeds.
+  # The 4.0 candidate is published from main only, after exact-head CI and platform packaging.
   push:
     tags: ['v*']
-    branches: ['release/**']
+    branches: ['release/**', 'main']
   workflow_dispatch:
     inputs:
       tag:
@@ -27,6 +27,8 @@ jobs:
           - os: macos-latest
             asset: npp-macos-arm64.tar.gz
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v5
 
@@ -69,8 +71,10 @@ jobs:
         shell: pwsh
         run: |
           $exe = if ($IsWindows) { './build/npp.exe' } else { './build/npp' }
-          & $exe --version
+          $reported = & $exe --version
+          $reported
           if ($LASTEXITCODE -ne 0) { throw 'npp --version failed' }
+          if ($env:GITHUB_REF_NAME -eq 'main' -and ($reported -join " ") -notmatch '4\.0\.0-dev\.1') { throw 'Wrong development version' }
 
       - name: Install into staging prefix
         run: cmake --install build --prefix dist
@@ -100,6 +104,13 @@ jobs:
           & $exe self-test
           if ($LASTEXITCODE -ne 0) { throw 'staged npp self-test failed' }
 
+      - name: Smoke test installed embedded SDK
+        shell: pwsh
+        run: |
+          $exe = if ($IsWindows) { './dist/bin/npp.exe' } else { './dist/bin/npp' }
+          & $exe embedded boards
+          if ($LASTEXITCODE -ne 0) { throw 'installed embedded CLI failed' }
+          if (!(Test-Path dist/native/idf/stdlib/usb_disk.npp)) { throw 'SDK missing' }
       - name: Package archive
         shell: pwsh
         run: |
@@ -164,6 +175,9 @@ jobs:
   release:
     needs: [build]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v5
 
@@ -182,6 +196,7 @@ jobs:
             tag="$RELEASE_TAG_INPUT"
           elif [ "${GITHUB_REF_TYPE}" = "branch" ]; then
             case "${GITHUB_REF_NAME}" in
+              main) tag=v4.0.0-dev.1 ;;
               release/*) tag="${GITHUB_REF_NAME#release/}" ;;
               *) echo "Unsupported release branch: ${GITHUB_REF_NAME}" >&2; exit 1 ;;
             esac
@@ -210,6 +225,16 @@ jobs:
             git checkout --detach "$GITHUB_SHA"
           fi
 
+      - name: Verify exact main revision and CI for 4.0 candidate
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$TAG" == v4.* ]]; then
+            test "$TAG" = v4.0.0-dev.1
+            test "$GITHUB_REF" = refs/heads/main
+            python3 scripts/main_release_gate.py
+          fi
       - name: Verify changelog section
         env:
           TAG: ${{ steps.tag.outputs.tag }}
@@ -237,8 +262,12 @@ jobs:
           test "${#manifests[@]}" -eq 4
           (cd artifacts && sha256sum --strict -c -- *.sha256)
           flags=()
-          if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease --latest=false); fi
           gh release view "$tag" >/dev/null 2>&1 && exists=1 || exists=0
+          if [ "$exists" = "1" ] && [[ "$tag" == v4.* ]]; then
+            echo "Existing 4.x release is immutable; refusing to replace assets."
+            exit 0
+          fi
           if [ "$exists" = "1" ]; then
             gh release edit "$tag" --notes-file release-notes.md
             gh release upload "$tag" artifacts/* --clobber

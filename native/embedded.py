@@ -30,9 +30,11 @@ def idf_command():
 def project_root(path):
     path = path.resolve()
     # Permit the Pult checkout root or its native IDF project directory.
-    candidate = path / "firmware/npp-idf"
-    if (candidate / "CMakeLists.txt").is_file():
-        path = candidate
+    for relative in ("firmware/native", "firmware/npp-idf"):
+        candidate = path / relative
+        if (candidate / "CMakeLists.txt").is_file():
+            path = candidate
+            break
     if not (path / "CMakeLists.txt").is_file():
         raise ValueError("Select an ESP-IDF project with --project")
     return path
@@ -184,6 +186,7 @@ def main(argv=None):
         if args.board != "esp32s3":
             parser.error("IDF project mode currently supports ESP32-S3 only")
         env = dict(os.environ, NPP_COMPILER=str(Path(args.compiler).resolve()))
+        env.setdefault("NPP_SDK_ROOT", str(Path(__file__).resolve().parents[1]))
         subprocess.run(idf + ["set-target", args.board], cwd=project, env=env, check=True)
         subprocess.run(idf + ["build"], cwd=project, env=env, check=True)
     elif args.action == "flash":

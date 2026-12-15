@@ -1,4 +1,4 @@
-# N++ 3.1.0
+# N++ 4.0.0-dev.1
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
@@ -12,12 +12,14 @@ This repository is the source of truth for the language. The documentation disti
 
 [![Build](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
 [![Quality](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
-[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0--dev.1-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## Start here
 
-[Studio and native SDK packages](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2)
+[Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2)
+
+**4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
 support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
 start](studio/README.md) for the Arduino-free ESP32-S3 SuperMini example,
 verification commands and a short interview demo. The SDK builds a RAM-only
