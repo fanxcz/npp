@@ -66,6 +66,10 @@ bool npp_hal_sdk_usb_start(void) {
     return installed;
 }
 
+bool npp_hal_sdk_usb_mounted(void) {
+    return installed && tud_mounted();
+}
+
 bool npp_hal_sdk_usb_ready(void) {
     return installed && tud_mounted() && tud_hid_ready();
 }
