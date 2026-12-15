@@ -46,7 +46,7 @@ namespace npp {
                        std::to_string(type.arraySize);
             default:
                 unsupported(span,
-                            "only u64 and other integers, bool, void, scalar pointers/arrays and records are supported");
+                            "only u64, other integers, bool, void and scalar aggregates supported");
             }
         }
 
@@ -124,20 +124,20 @@ namespace npp {
                 if (!arrays_.empty()) {
                     out_ << "#define npp_checked_index(i, n) "
                             "((uint64_t)(i) < (uint64_t)(n) ? (uint64_t)(i) : "
-                            "(__builtin_trap(), UINT64_C(0)))\\n";
+                            "(__builtin_trap(), UINT64_C(0)))\n";
                 }
                 for (const auto& [name, type] : arrays_) {
                     out_ << "typedef struct { " << cType(*type.element, {}) << " data["
-                         << type.arraySize << "]; } " << name << ";\\n";
+                         << type.arraySize << "]; } " << name << ";\n";
                 }
                 for (const auto& record : program.structs) {
                     if (record.fields.empty())
                         unsupported(record.span, "empty records are unsupported");
-                    out_ << "typedef struct {\\n";
+                    out_ << "typedef struct {\n";
                     for (const auto& field : record.fields)
                         out_ << "    " << cType(field.type, field.span) << " f_" << field.name
-                             << ";\\n";
-                    out_ << "} npp_type_" << record.name << ";\\n";
+                             << ";\n";
+                    out_ << "} npp_type_" << record.name << ";\n";
                 }
             }
 
