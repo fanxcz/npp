@@ -32,7 +32,8 @@ namespace npp {
             case TypeKind::Void:
                 return "void";
             default:
-                unsupported(span, "only u64, u8/u16/u32, i8/i16/i32/i64, bool and void are supported");
+                unsupported(span,
+                            "only u64, u8/u16/u32, i8/i16/i32/i64, bool and void are supported");
             }
         }
 
