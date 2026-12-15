@@ -53,10 +53,10 @@ fn main() {
 """)
         vm = subprocess.check_output([npp, "run", str(npp_source), "--vm"], text=True).strip()
         assert output == vm == "8", (output, vm)
-        npp_source.write_text("fn bad() -> i64 { return 12 }\n")
+        npp_source.write_text("fn bad() -> f64 { return 1.5 }\n")
         result = subprocess.run([npp, "emit-embedded-c", str(npp_source)], capture_output=True, text=True)
         assert result.returncode and not result.stdout and "only u64" in result.stderr, result
-        print("PASS: generated C and VM agree on wraparound and control flow; signed types rejected")
+        print("PASS: generated C and VM agree on wraparound and control flow; floating-point types rejected")
 
 
 if __name__ == "__main__":

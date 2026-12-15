@@ -52,3 +52,7 @@ The driver combines the modules with one fn run(). Peripherals follow the [S3 re
 | i2c | i2c_write(address, byte) uses GPIO7 SCL and GPIO8 SDA with external pull-ups. Single controller, 7-bit address, bounded stretch wait and ACK check. Disconnect SPI before using this bus. |
 
 Use native/test_widths.py and native/test_native.py with the host compiler path as argument. They exercise generated C with simulated register access. Run studio/test_lab.py to test damaged images, cancellation and device swaps without opening a port.
+
+## Embedded codec
+
+`modules/codec.npp` provides a CRC-16/CCITT-FALSE byte update and bounded signed-axis encoding for all RAM targets. Initialize CRC to 65535; update once per byte. CRC detects accidental corruption, not authenticity. `axis_encode` maps -127..127 to 0..254; 255 rejects out-of-range values. The host test checks the standard CRC vector and axis bounds. The embedded C emitter also accepts signed 64-bit scalar arithmetic; this is not a native Xtensa code generator or a USB/radio stack.

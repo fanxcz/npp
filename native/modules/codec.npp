@@ -1,0 +1,19 @@
+// Scalar, allocation-free codec for embedded transports.
+fn crc16_update(crc: u64, byte: u64) -> u64 {
+    let mut value: u64 = (crc ^ ((byte & 255) << 8)) & 65535
+    let mut i: u64 = 0
+    while i < 8 {
+        if (value & 32768) != 0 {
+            value = ((value << 1) ^ 4129) & 65535
+        } else {
+            value = (value << 1) & 65535
+        }
+        i = i + 1
+    }
+    return value
+}
+
+fn axis_encode(axis: i64) -> i64 {
+    if axis < -127 || axis > 127 { return 255 }
+    return axis + 127
+}

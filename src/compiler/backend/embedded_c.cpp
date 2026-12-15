@@ -23,6 +23,8 @@ namespace npp {
                 return "int16_t";
             case TypeKind::I32:
                 return "int32_t";
+            case TypeKind::I64:
+                return "int64_t";
             case TypeKind::U64:
                 return "uint64_t";
             case TypeKind::Bool:
@@ -30,7 +32,7 @@ namespace npp {
             case TypeKind::Void:
                 return "void";
             default:
-                unsupported(span, "only u64, u8/u16/u32, i8/i16/i32, bool and void are supported");
+                unsupported(span, "only u64, u8/u16/u32, i8/i16/i32/i64, bool and void are supported");
             }
         }
 
@@ -184,7 +186,7 @@ namespace npp {
                         const bool arithmeticRight =
                             binary->op == TokenKind::ShiftRight &&
                             (type.kind == TypeKind::I8 || type.kind == TypeKind::I16 ||
-                             type.kind == TypeKind::I32);
+                             type.kind == TypeKind::I32 || type.kind == TypeKind::I64);
                         out_ << "((" << cType(type, expr.span) << ")(("
                              << (arithmeticRight ? "int64_t" : "uint64_t") << ")";
                         expression(*binary->lhs);
