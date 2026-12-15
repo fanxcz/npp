@@ -1,0 +1,9 @@
+import pulse_math
+
+fn main() -> i64 {
+    let duration: u64 = pulse_total(50, 950, 3)
+    if duration == 3000 {
+        return 0
+    }
+    return 1
+}

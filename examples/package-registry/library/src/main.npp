@@ -1,0 +1,15 @@
+// Pure helpers: no hardware access or package build hooks.
+fn pulse_period(high_ms: u64, low_ms: u64) -> u64 {
+    if high_ms > 2000 || low_ms > 2000 {
+        return 0
+    }
+    return high_ms + low_ms
+}
+
+fn pulse_total(high_ms: u64, low_ms: u64, cycles: u64) -> u64 {
+    if cycles > 100 {
+        return 0
+    }
+    let period: u64 = pulse_period(high_ms, low_ms)
+    return period * cycles
+}

@@ -1,9 +1,9 @@
 name: Offline package catalog
 on:
   push:
-    paths: ['native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
+    paths: ['examples/package-registry/**', 'native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
   pull_request:
-    paths: ['native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
+    paths: ['examples/package-registry/**', 'native/pkg_archive.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
 permissions:
   contents: read
 jobs:
@@ -36,3 +36,9 @@ jobs:
       - run: python native/test_firmware_project.py build/npp
       - run: ./build/npp pkg archive --help
       - run: python native/test_pkg_integration.py build/npp
+      - run: python examples/package-registry/build_catalog.py --compiler build/npp --output registry-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NppRegistry-demo
+          path: registry-demo/
+          if-no-files-found: error

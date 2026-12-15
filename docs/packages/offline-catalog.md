@@ -44,3 +44,7 @@ The index digest is required for every network operation; the package digest and
 The Studio GPIO builder can export a new ESP32-S3 project with N++ source, CMake files, build script and editable JSON program. The JSON model supports up to eight distinct GPIOs, 32 write/delay steps and 100 repetitions; the GUI currently edits a single pin. Example: `python native/firmware_project.py native/gpio-project-example.json ./gpio_demo --name gpio_demo`. The example uses GPIO 13 with 50 ms high and 950 ms low. Export never writes an existing project or flashes hardware. The generated project uses ESP-IDF and the existing SDK adapters; verify the physical pinout before use.
 
 The Embedded menu also includes Firmware sequence designer: a multi-pin editor with add/remove/reorder operations, one-cycle timing diagrams, editable JSON save/open and project export. It does not yet support arbitrary graph nodes, wiring simulation or analog devices.
+
+## Example registry artifact
+
+The package-registry example contains a pure N++ library and a consumer application. Build the static catalog with `python examples/package-registry/build_catalog.py --compiler build/npp --output registry-demo`. The script publishes the library, constructs index.json and its SHA-256, installs it in a temporary consumer project, then checks and runs the consumer. CI uploads the resulting archive and index as NppRegistry-demo. No public hosting is enabled by this example.

@@ -1,0 +1,7 @@
+[package]
+name = "pulse_math"
+version = "1.0.0"
+description = "Pure integer helpers for GPIO pulse programs"
+
+[build]
+entry = "src/main.npp"

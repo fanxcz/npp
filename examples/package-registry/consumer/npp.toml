@@ -1,0 +1,6 @@
+[package]
+name = "pulse_example"
+version = "1.0.0"
+
+[build]
+entry = "src/main.npp"
