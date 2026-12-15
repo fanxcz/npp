@@ -39,11 +39,13 @@ namespace npp {
 
                 return 0;
             }
-            if (cmd == "embedded") {
+            const bool archiveCommand = cmd == "pkg" && argc >= 3 &&
+                                            std::string(argv[2]) == "archive";
+            if (cmd == "embedded" || archiveCommand) {
                 if (argc < 3)
                     throw std::runtime_error("usage: npp embedded <boards|build|flash|monitor|inspect|debug|simulate>");
                 const std::string action = argv[2];
-                if (action != "boards" && action != "build" && action != "flash" &&
+                if (!archiveCommand && action != "boards" && action != "build" && action != "flash" &&
                     action != "monitor" && action != "inspect" && action != "debug" &&
                     action != "simulate" && action != "--help")
                     throw std::runtime_error("unknown embedded command: " + action);
@@ -72,19 +74,29 @@ namespace npp {
                 }
                 executable = fs::canonical(executable);
                 const auto root = executable.parent_path().parent_path();
-                const auto script = root / "native" / "embedded.py";
+                const auto script = root / "native" /
+                                    (archiveCommand ? "pkg_archive.py" : "embedded.py");
                 if (!fs::is_regular_file(script))
-                    throw std::runtime_error("native/embedded.py missing from compiler package");
+                    throw std::runtime_error("Python helper missing from compiler package: " +
+                                             script.string());
 #ifdef _WIN32
                 const auto local = root / "python" / "python.exe";
                 const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
 #else
                 const std::string python = "python3";
 #endif
-                std::vector<std::string> args{python, script.string(), "--compiler",
-                                              executable.string()};
-                for (int i = 2; i < argc; ++i)
+                std::vector<std::string> args{python, script.string()};
+                if (!archiveCommand) {
+                    args.emplace_back("--compiler");
+                    args.emplace_back(executable.string());
+                }
+                for (int i = archiveCommand ? 3 : 2; i < argc; ++i)
                     args.emplace_back(argv[i]);
+                if (archiveCommand && argc >= 4 &&
+                    (std::string(argv[3]) == "install" || std::string(argv[3]) == "get")) {
+                    args.emplace_back("--compiler");
+                    args.emplace_back(executable.string());
+                }
                 return runCommand(args);
             }
             if (cmd == "build-s3") {

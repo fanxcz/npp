@@ -8,16 +8,16 @@ From a package project, run npp pkg publish. Obtain the archive SHA-256 from a
 trusted independent channel. From the consuming project:
 
 ```sh
-python /path/to/nplusplus/native/pkg_archive.py inspect library-1.0.0.nxpkg
-python /path/to/nplusplus/native/pkg_archive.py install library-1.0.0.nxpkg --sha256 TRUSTED_SHA256
+npp pkg archive inspect library-1.0.0.nxpkg
+npp pkg archive install library-1.0.0.nxpkg --sha256 TRUSTED_SHA256
 npp pkg verify
 ```
 
 Create a local catalog by collecting archives in one directory and run:
 
 ```sh
-python native/pkg_archive.py index ./packages > ./packages/index.json
-python native/pkg_archive.py get ./packages/index.json library 1.0.0 --project ./app
+npp pkg archive index ./packages > ./packages/index.json
+npp pkg archive get ./packages/index.json library 1.0.0 --project ./app
 ```
 
 The index is a local trust input, not a signature. Review or authenticate it

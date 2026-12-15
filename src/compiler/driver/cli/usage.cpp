@@ -41,7 +41,7 @@ namespace npp {
                 << "  doc\n"
                 << "  bench [file.npp] [--runs N]\n"
                 << "  test\n"
-                << "  pkg <init|add|remove|list|update|build|publish> [args]\n"
+                << "  pkg <init|add|remove|list|update|verify|build|publish|archive> [args]\n"
                 << "  lsp\n"
                 << "  version\n"
                 << "  help\n\n"

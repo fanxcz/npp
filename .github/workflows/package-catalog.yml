@@ -30,3 +30,5 @@ jobs:
       - run: cmake -S . -B build -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF
       - run: cmake --build build --target npp --parallel 2
       - run: python native/test_visual_builder.py build/npp
+      - run: ./build/npp pkg archive --help
+      - run: python native/test_pkg_integration.py build/npp
