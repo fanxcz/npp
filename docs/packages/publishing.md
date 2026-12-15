@@ -26,7 +26,7 @@ npp pkg add ../my-library
 npp pkg list
 ```
 
-The `pkg add` command expects a package directory, not the generated `.nxpkg` archive. See [Using Packages](using.md) for the supported local workflow.
+The `pkg add` command expects a package directory. The [offline catalog tool](offline-catalog.md) can verify and install a `.nxpkg` archive using the existing native vendoring workflow. See [Using Packages](using.md) for the supported local workflow.
 
 ## Not available yet
 
