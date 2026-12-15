@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 REQUIRED = (
     "build", "N++ Studio desktop", "N++ Studio", "Compiler quality gates",
@@ -60,9 +61,24 @@ def main():
         raise SystemExit("Release must originate from main")
     if api(f"repos/{repo}/branches/main")["commit"]["sha"] != sha:
         raise SystemExit("main has moved; build the current revision")
-    runs = api(f"repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
+    deadline = time.monotonic() + 1800
+    while True:
+        if api(f"repos/{repo}/branches/main")["commit"]["sha"] != sha:
+            raise SystemExit("main moved while checking release")
+        runs = api(f"repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
+        newest = {name: max((r for r in runs if r["name"] == name and r["head_sha"] == sha), key=lambda r:r["id"], default=None) for name in REQUIRED}
+        failed = [name for name, run in newest.items() if run and run["status"] == "completed" and run["conclusion"] not in ("success", "cancelled")]
+        if failed:
+            raise SystemExit("Release blocked by failed checks: " + ", ".join(failed))
+        try:
+            verified = verified_runs(runs, sha)
+            break
+        except ValueError as error:
+            if time.monotonic() >= deadline:
+                raise SystemExit(str(error))
+            print(str(error), flush=True)
+            time.sleep(45)
     try:
-        verified = verified_runs(runs, sha)
         stage_studio(repo, verified["N++ Studio desktop"], "artifacts")
     except ValueError as error:
         raise SystemExit("Release blocked: " + str(error))

@@ -42,12 +42,32 @@ jobs:
           if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
             base="$(git rev-parse HEAD^ 2>/dev/null || git hash-object -t tree /dev/null)"
           fi
-          mapfile -t files < <(git diff --name-only "$base" "$GITHUB_SHA" -- '*.cpp' '*.hpp' '*.h' '*.c')
+          # Retain known 4.0 formatting debt until it is actually fixed.
+          baseline=3b7457f4b116792c8b4b599800167fc68c2bc844
+          mapfile -t files < <({ git diff --name-only --diff-filter=ACMR "$base" "$GITHUB_SHA" -- '*.cpp' '*.hpp' '*.h' '*.c'; git diff --name-only --diff-filter=ACMR "$baseline" "$GITHUB_SHA" -- '*.cpp' '*.hpp' '*.h' '*.c'; } | sort -u)
+          printf "%s\n" "${files[@]}" > /tmp/npp-format-files.txt
           if (("${#files[@]}")); then
             clang-format --dry-run --Werror "${files[@]}"
           else
             echo "No changed C++ files to format-check."
           fi
+
+      - name: Produce C++ formatting patch when the format check fails
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /tmp/npp-format-files.txt
+          mapfile -t files < /tmp/npp-format-files.txt
+          if (( ${#files[@]} )); then clang-format -i "${files[@]}"; fi
+          git diff --binary > clang-format.patch
+          git restore --worktree -- .
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: clang-format-repair
+          path: clang-format.patch
+          if-no-files-found: warn
 
       - name: Configure compile database and optional fuzz targets
         run: >-

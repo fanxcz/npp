@@ -17,6 +17,8 @@ This repository is the source of truth for the language. The documentation disti
 
 ## Start here
 
+[Release and CI maintenance](docs/release-process.md)
+
 **Stable:** [3.0.0](https://github.com/fanxcz/nplusplus/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/nplusplus/actions) · [Platform preview PR](https://github.com/fanxcz/nplusplus/pull/5).
 
 [Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2)
