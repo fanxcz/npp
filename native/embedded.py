@@ -43,6 +43,7 @@ def validate_flash_map(project):
     if not isinstance(files, dict) or not files:
         raise ValueError("Missing flash image map; build first")
     ranges = []
+    images = []
     for address, name in files.items():
         offset = int(address, 0)
         if not isinstance(name, str) or Path(name).is_absolute():
@@ -55,12 +56,14 @@ def validate_flash_map(project):
         if any(offset < hi and lo < offset + size for lo, hi in ranges):
             raise ValueError("Overlapping image ranges")
         ranges.append((offset, offset + size))
+        images.append((offset, path))
     if not any(lo == 0 for lo, _ in ranges) or not any(lo == 0x8000 for lo, _ in ranges) or not any(lo >= 0x10000 for lo, _ in ranges):
         raise ValueError("Expected complete bootloader, partition table and app image")
+    return sorted(images)
 
 
-def flash(project, port, idf):
-    validate_flash_map(project)
+def flash(project, port):
+    images = validate_flash_map(project)
     # Back up before writing. A second read must match exactly.
     esptool = [sys.executable, "-m", "esptool", "--chip", "esp32s3", "--port", port]
     info = subprocess.check_output(esptool + ["flash-id"], text=True)
@@ -79,7 +82,7 @@ def flash(project, port, idf):
         if backup.read_bytes() != verify.read_bytes():
             raise ValueError("Backup verification failed; refusing to flash")
     print("Verified backup:", backup, flush=True)
-    subprocess.run(idf + ["-p", port, "flash"], cwd=project, check=True)
+    # Write exactly the validated images, rather than asking IDF to rebuild.\n    command = esptool + ["write-flash", "--flash-size", "4MB"]\n    for offset, path in images:\n        command.extend([hex(offset), str(path)])\n    subprocess.run(command, check=True)
 
 
 def main(argv=None):
@@ -117,7 +120,7 @@ def main(argv=None):
     elif args.action == "flash":
         if not args.confirm:
             parser.error("Flash replaces the existing layout. Use --confirm to authorize after reviewing recovery instructions.")
-        flash(project, args.port, idf)
+        flash(project, args.port)
     else:
         subprocess.run(idf + ["-p", args.port, "monitor"], cwd=project, check=True)
 

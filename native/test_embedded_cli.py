@@ -26,7 +26,7 @@ class EmbeddedCliTest(unittest.TestCase):
             path = root / "flasher_args.json"
             data = {"extra_esptool_args": {"chip": "esp32s3"}, "flash_files": files}
             path.write_text(json.dumps(data))
-            validate_flash_map(project)
+            self.assertEqual([offset for offset, _ in validate_flash_map(project)], [0, 0x8000, 0x10000])
             data["extra_esptool_args"]["chip"] = "esp32c3"
             path.write_text(json.dumps(data))
             with self.assertRaises(ValueError):

@@ -1,4 +1,5 @@
 #include "driver/driver_internal.hpp"
+#include <cstdlib>
 #include "backend/embedded_c.hpp"
 #include "interp/interp.hpp"
 #include "jit/jit.hpp"
@@ -45,7 +46,31 @@ namespace npp {
                 if (action != "boards" && action != "build" && action != "flash" &&
                     action != "monitor" && action != "--help")
                     throw std::runtime_error("unknown embedded command: " + action);
-                const auto root = fs::canonical(gExecutable).parent_path().parent_path();
+                auto executable = gExecutable;
+                if (!fs::path(argv[0]).has_parent_path()) {
+                    if (const char* path = std::getenv("PATH")) {
+#ifdef _WIN32
+                        constexpr char separator = ';';
+#else
+                        constexpr char separator = ':';
+#endif
+                        std::istringstream directories(path);
+                        std::string directory;
+                        while (std::getline(directories, directory, separator)) {
+                            auto candidate = fs::path(directory) / argv[0];
+#ifdef _WIN32
+                            if (!candidate.has_extension())
+                                candidate += ".exe";
+#endif
+                            if (fs::is_regular_file(candidate)) {
+                                executable = candidate;
+                                break;
+                            }
+                        }
+                    }
+                }
+                executable = fs::canonical(executable);
+                const auto root = executable.parent_path().parent_path();
                 const auto script = root / "native" / "embedded.py";
                 if (!fs::is_regular_file(script))
                     throw std::runtime_error("native/embedded.py missing from compiler package");
@@ -56,7 +81,7 @@ namespace npp {
                 const std::string python = "python3";
 #endif
                 std::vector<std::string> args{python, script.string(), "--compiler",
-                                              fs::canonical(gExecutable).string()};
+                                              executable.string()};
                 for (int i = 2; i < argc; ++i)
                     args.emplace_back(argv[i]);
                 return runCommand(args);
