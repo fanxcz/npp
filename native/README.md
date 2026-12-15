@@ -64,3 +64,7 @@ Use native/test_widths.py and native/test_native.py with the host compiler path 
 - `span_fits(offset, length, capacity)`: validate a byte range without adding offset and length; an empty range at capacity is valid. This is a bounds helper, not a flash driver.
 
 The generated-C regression harness exercises these primitives alongside CRC and signed-axis encoding. These functions are experimental scalar SDK utilities; no claim of native USB, radio or flash support is made.
+
+## Experimental embedded CLI
+
+`npp embedded boards` lists RAM targets. `npp embedded build --board esp32s3 --ram native/blink.npp` generates RAM-only ELF/BIN. With ESP-IDF activated, `npp embedded build --board esp32s3 --project PATH` builds an existing IDF project (including Pult); `npp embedded monitor --port COM3 --project PATH` opens its monitor. `npp embedded flash --port COM3 --project PATH --confirm` validates the flash map and reads and verifies a full 4 MiB backup before invoking IDF flash. Use a spare board: this can replace the existing partition layout. No RAM image is accepted for flash. These commands use ESP-IDF and its toolchain, not an independent persistent flash backend.

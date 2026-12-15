@@ -38,6 +38,29 @@ namespace npp {
 
                 return 0;
             }
+            if (cmd == "embedded") {
+                if (argc < 3)
+                    throw std::runtime_error("usage: npp embedded <boards|build|flash|monitor>");
+                const std::string action = argv[2];
+                if (action != "boards" && action != "build" && action != "flash" &&
+                    action != "monitor" && action != "--help")
+                    throw std::runtime_error("unknown embedded command: " + action);
+                const auto root = fs::canonical(gExecutable).parent_path().parent_path();
+                const auto script = root / "native" / "embedded.py";
+                if (!fs::is_regular_file(script))
+                    throw std::runtime_error("native/embedded.py missing from compiler package");
+#ifdef _WIN32
+                const auto local = root / "python" / "python.exe";
+                const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
+#else
+                const std::string python = "python3";
+#endif
+                std::vector<std::string> args{python, script.string(), "--compiler",
+                                              fs::canonical(gExecutable).string()};
+                for (int i = 2; i < argc; ++i)
+                    args.emplace_back(argv[i]);
+                return runCommand(args);
+            }
             if (cmd == "build-s3") {
                 if (argc != 3 && argc != 4)
                     throw std::runtime_error("usage: npp build-s3 file.npp [output-directory]");

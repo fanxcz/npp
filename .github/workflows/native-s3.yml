@@ -18,6 +18,8 @@ jobs:
       - run: python native/test_native.py build/npp
       - run: python native/test_widths.py build/npp
       - run: python native/test_codec.py build/npp
+      - run: python native/test_embedded_cli.py
+      - run: ./build/npp embedded boards
       - run: python studio/test_lab.py
       - run: python native/native.py --target esp32c3 --install
       - run: python native/native.py --install
