@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 ENV = dict(os.environ, NPP_STD_DIR=str(ROOT / "idf/stdlib"))
-IMPORTS = "import std.embedded\nimport std.usb\nimport std.hid\nimport std.wifi\nimport std.ble\nimport std.fat\nimport std.http\nimport std.websocket\nimport std.network\nimport std.gpio\nimport std.flash\nimport std.psram\nimport std.crypto\nimport std.ota\nimport std.tasks\nimport std.interrupts\nimport std.watchdog\n" + "import std.usb_device\nimport std.hid_device\n"
+IMPORTS = "import std.embedded\nimport std.usb\nimport std.hid\nimport std.wifi\nimport std.ble\nimport std.fat\nimport std.http\nimport std.websocket\nimport std.network\nimport std.gpio\nimport std.flash\nimport std.psram\nimport std.crypto\nimport std.ota\nimport std.tasks\nimport std.interrupts\nimport std.watchdog\n" + "import std.usb_device\nimport std.hid_device\nimport std.http_server\nimport std.ble_mailbox\n"
 
 with tempfile.TemporaryDirectory() as directory:
     work = Path(directory)
@@ -18,6 +18,23 @@ with tempfile.TemporaryDirectory() as directory:
     harness.write_text(code + """
 #include <assert.h>
 
+static bool http_live, ble_live;
+static uint64_t response_byte, response_status;
+bool npp_hal_sdk_http_start(uint8_t *token, uint64_t length) {
+    if (!token || length != 32 || http_live) return false;
+    http_live = true; return true;
+}
+bool npp_hal_sdk_http_stop(void) { if (!http_live) return false; http_live = false; return true; }
+uint64_t npp_hal_sdk_http_length(void) { return http_live ? 1 : 0; }
+uint64_t npp_hal_sdk_http_byte(uint64_t index) { return http_live && index == 0 ? 65 : 256; }
+bool npp_hal_sdk_http_append(uint64_t byte) { if (!http_live || byte > 255) return false; response_byte = byte; return true; }
+bool npp_hal_sdk_http_reply(uint64_t status) { if (!http_live) return false; response_status = status; return true; }
+bool npp_hal_sdk_ble_start(uint8_t *token, uint64_t length) { if (!token || length != 16 || ble_live) return false; ble_live = true; return true; }
+bool npp_hal_sdk_ble_ready(void) { return ble_live; }
+int64_t npp_hal_sdk_ble_take(uint8_t *data, uint64_t capacity) {
+    if (!ble_live || !data || !capacity) return -1;
+    data[0] = 42; return 1;
+}
 static uint64_t usb_report_id, usb_payload;
 bool npp_hal_sdk_usb_start(void) { return true; }
 bool npp_hal_sdk_usb_ready(void) { return true; }
@@ -83,6 +100,19 @@ bool npp_hal_sdk_watchdog_feed(void) { return true; }
 bool npp_hal_sdk_watchdog_remove(void) { return true; }
 
 int main(void) {
+    uint8_t test_token[32] = {0}, packet[128] = {0};
+    assert(!npp_fw_http_server_start(test_token, 31));
+    assert(npp_fw_http_server_start(test_token, 32));
+    assert(npp_fw_http_request_length() == 1 && npp_fw_http_request_byte(0) == 65);
+    assert(npp_fw_http_request_byte(1) == 256);
+    assert(!npp_fw_http_response_append(256));
+    assert(npp_fw_http_response_append(65) && response_byte == 65);
+    assert(npp_fw_http_response_send(200) && response_status == 200);
+    assert(npp_fw_http_server_stop());
+    assert(!npp_fw_ble_mailbox_start(test_token, 15));
+    assert(npp_fw_ble_mailbox_start(test_token, 16) && npp_fw_ble_mailbox_ready());
+    assert(npp_fw_ble_mailbox_take(packet, 129) == -1);
+    assert(npp_fw_ble_mailbox_take(packet, 128) == 1 && packet[0] == 42);
     assert(npp_fw_usb_device_start() && npp_fw_usb_device_ready());
     assert(npp_fw_hid_device_mouse(1, 2, 3, 4, 5));
     assert(usb_report_id == 2 && usb_payload == UINT64_C(0x0504030201));
@@ -169,4 +199,4 @@ int main(void) {
     binary = work / "test"
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(harness), "-o", str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
-print("PASS: generated C for 19 embedded modules against a simulated HAL")
+print("PASS: generated C for 21 embedded modules against a simulated HAL")

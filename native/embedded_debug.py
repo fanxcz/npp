@@ -50,7 +50,7 @@ def debug(path, gdb=None, port=3333, batch=False):
     command = [executable, "-nx", "-q"]
     if batch:
         command.append("--batch")
-    command.extend(["-ex", "set auto-load off", str(Path(path).resolve()),
+    command.extend(["-iex", "set auto-load off", str(Path(path).resolve()),
                     "-ex", f"target extended-remote localhost:{port}"])
     if batch:
         command.extend(["-ex", "info registers", "-ex", "bt", "-ex", "detach"])
