@@ -1,0 +1,15 @@
+import std.ble_mailbox
+import std.tasks
+extern "C" fn npp_hal_demo_received(count: i64)
+
+fn run() {
+    let mut buffer: [u8; 128] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    while true {
+        let count: i64 = ble_mailbox_take(&buffer[0], 128)
+        if count > 0 {
+            // Demo deliberately does not act on incoming data.
+            npp_hal_demo_received(count)
+        }
+        tasks_sleep(20)
+    }
+}

@@ -1,0 +1,22 @@
+// Optional NimBLE GATT mailbox. Application polls from its own task.
+extern "C" fn npp_hal_sdk_ble_start(token: *u8, length: u64) -> bool
+extern "C" fn npp_hal_sdk_ble_ready() -> bool
+extern "C" fn npp_hal_sdk_ble_take(data: *u8, capacity: u64) -> i64
+
+fn ble_mailbox_start(token: *u8, length: u64) -> bool {
+    if length != 16 {
+        return false
+    }
+    return npp_hal_sdk_ble_start(token, length)
+}
+
+fn ble_mailbox_ready() -> bool {
+    return npp_hal_sdk_ble_ready()
+}
+
+fn ble_mailbox_take(data: *u8, capacity: u64) -> i64 {
+    if capacity == 0 || capacity > 128 {
+        return -1
+    }
+    return npp_hal_sdk_ble_take(data, capacity)
+}
