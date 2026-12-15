@@ -12,3 +12,37 @@ fn ota_chunk_fits(offset: u64, length: u64, image_size: u64) -> bool {
     }
     return embedded_span_fits(offset, length, image_size)
 }
+
+// Digest is the trusted SHA-256 of the entire image. No automatic reboot.
+extern "C" fn npp_hal_sdk_ota_begin(size: u64, digest: *u8, digest_length: u64) -> bool
+extern "C" fn npp_hal_sdk_ota_write(data: *u8, length: u64) -> bool
+extern "C" fn npp_hal_sdk_ota_finish() -> bool
+extern "C" fn npp_hal_sdk_ota_activate() -> bool
+extern "C" fn npp_hal_sdk_ota_abort()
+
+fn ota_begin(size: u64, digest: *u8, digest_length: u64) -> bool {
+    let capacity: u64 = ota_capacity()
+    if size == 0 || size > capacity || digest_length != 32 {
+        return false
+    }
+    return npp_hal_sdk_ota_begin(size, digest, digest_length)
+}
+
+fn ota_write(data: *u8, length: u64) -> bool {
+    if length == 0 || length > 4096 {
+        return false
+    }
+    return npp_hal_sdk_ota_write(data, length)
+}
+
+fn ota_finish() -> bool {
+    return npp_hal_sdk_ota_finish()
+}
+
+fn ota_activate() -> bool {
+    return npp_hal_sdk_ota_activate()
+}
+
+fn ota_abort() {
+    npp_hal_sdk_ota_abort()
+}

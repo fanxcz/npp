@@ -40,6 +40,15 @@ bool npp_hal_sdk_nvs_get(uint64_t k, uint64_t *v) { if (k != 1 || !v) return fal
 uint64_t npp_hal_sdk_psram(uint64_t f) { return f == 0 ? 2097152 : 1048576; }
 bool npp_hal_sdk_sha256(uint8_t *input, uint64_t len, uint8_t *output) { (void)input; (void)len; (void)output; return false; }
 uint64_t npp_hal_sdk_ota_capacity(void) { return 1048576; }
+static bool ota_live, ota_verified;
+bool npp_hal_sdk_ota_begin(uint64_t size, uint8_t *digest, uint64_t length) {
+    if (!digest || length != 32 || size != 10 || ota_live) return false;
+    ota_live = true; return true;
+}
+bool npp_hal_sdk_ota_write(uint8_t *data, uint64_t length) { return ota_live && data && length == 10; }
+bool npp_hal_sdk_ota_finish(void) { if (!ota_live) return false; ota_live = false; ota_verified = true; return true; }
+bool npp_hal_sdk_ota_activate(void) { if (!ota_verified) return false; ota_verified = false; return true; }
+void npp_hal_sdk_ota_abort(void) { ota_live = false; ota_verified = false; }
 void npp_hal_sdk_sleep(uint64_t ms) { assert(ms == 1); }
 uint64_t npp_hal_sdk_task_count(void) { return 3; }
 bool npp_hal_sdk_irq_attach(uint64_t p) { return p == 4; }
@@ -101,6 +110,15 @@ int main(void) {
     assert(npp_fw_ota_chunk_fits(1023, 1, 1024));
     assert(!npp_fw_ota_chunk_fits(1024, 1, 1024));
     assert(!npp_fw_ota_chunk_fits(0, 1, 1048577));
+    uint8_t digest[32] = {0}, payload[10] = {0};
+    assert(!npp_fw_ota_begin(0, digest, 32));
+    assert(!npp_fw_ota_begin(10, digest, 31));
+    assert(!npp_fw_ota_activate());
+    assert(npp_fw_ota_begin(10, digest, 32));
+    assert(!npp_fw_ota_write(payload, 4097));
+    assert(npp_fw_ota_write(payload, 10));
+    assert(npp_fw_ota_finish() && npp_fw_ota_activate());
+    npp_fw_ota_abort();
     assert(npp_fw_tasks_count() == 3);
     npp_fw_tasks_sleep(1);
     assert(npp_fw_interrupts_attach_rising(4) && npp_fw_interrupts_take(4) == 2);
