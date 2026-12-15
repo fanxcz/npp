@@ -1,0 +1,13 @@
+extern "C" fn npp_hal_sdk_psram(field: u64) -> u64
+
+fn psram_total() -> u64 {
+    return npp_hal_sdk_psram(0)
+}
+
+fn psram_free() -> u64 {
+    return npp_hal_sdk_psram(1)
+}
+
+fn psram_largest_block() -> u64 {
+    return npp_hal_sdk_psram(2)
+}

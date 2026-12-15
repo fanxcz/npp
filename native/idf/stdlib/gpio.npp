@@ -1,0 +1,20 @@
+extern "C" fn npp_hal_sdk_gpio_mode(pin: u64, output: bool) -> bool
+extern "C" fn npp_hal_sdk_gpio_write(pin: u64, high: bool) -> bool
+extern "C" fn npp_hal_sdk_gpio_read(pin: u64) -> u64
+
+fn gpio_output(pin: u64) -> bool {
+    return npp_hal_sdk_gpio_mode(pin, true)
+}
+
+fn gpio_input(pin: u64) -> bool {
+    return npp_hal_sdk_gpio_mode(pin, false)
+}
+
+fn gpio_write(pin: u64, high: bool) -> bool {
+    return npp_hal_sdk_gpio_write(pin, high)
+}
+
+// 0/1 = level; 2 = invalid GPIO.
+fn gpio_read(pin: u64) -> u64 {
+    return npp_hal_sdk_gpio_read(pin)
+}

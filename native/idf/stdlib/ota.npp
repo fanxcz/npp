@@ -1,0 +1,14 @@
+import std.embedded
+extern "C" fn npp_hal_sdk_ota_capacity() -> u64
+
+fn ota_capacity() -> u64 {
+    return npp_hal_sdk_ota_capacity()
+}
+
+fn ota_chunk_fits(offset: u64, length: u64, image_size: u64) -> bool {
+    let capacity: u64 = ota_capacity()
+    if capacity == 0 || image_size == 0 || image_size > capacity || length == 0 {
+        return false
+    }
+    return embedded_span_fits(offset, length, image_size)
+}
