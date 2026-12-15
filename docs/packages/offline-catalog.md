@@ -38,3 +38,7 @@ npp pkg archive fetch https://packages.example.org/index.json demo 1.0.0 --index
 ```
 
 The index digest is required for every network operation; the package digest and identity are checked again before installation. HTTPS certificate verification is enabled, redirects are refused, downloads are bounded, and archive URLs must be plain filenames on the same origin. There is no official hosted N++ registry, publisher login, signing service or automatic dependency solver yet. The user must review source code before compiling it.
+
+## Visual builder project export
+
+The Studio GPIO builder can export a new ESP32-S3 project with N++ source, CMake files, build script and editable JSON program. The JSON model supports up to eight distinct GPIOs, 32 write/delay steps and 100 repetitions; the GUI currently edits a single pin. Example: `python native/firmware_project.py native/gpio-project-example.json ./gpio_demo --name gpio_demo`. The example uses GPIO 13 with 50 ms high and 950 ms low. Export never writes an existing project or flashes hardware. The generated project uses ESP-IDF and the existing SDK adapters; verify the physical pinout before use.

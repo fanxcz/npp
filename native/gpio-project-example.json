@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "pins": [
+    13
+  ],
+  "cycles": 3,
+  "watchdog": true,
+  "steps": [
+    {
+      "op": "write",
+      "pin": 13,
+      "high": true
+    },
+    {
+      "op": "delay",
+      "ms": 50
+    },
+    {
+      "op": "write",
+      "pin": 13,
+      "high": false
+    },
+    {
+      "op": "delay",
+      "ms": 950
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 """Visual GPIO program builder. Generates N++ source; never flashes a board."""
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
+from firmware_project import export_project
 
 PINS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21)
 
@@ -67,6 +68,7 @@ class Builder(tk.Tk):
         actions = ttk.Frame(panel)
         actions.pack(fill="x", pady=8)
         ttk.Button(actions, text="Generate preview", command=self.refresh).pack(side="left")
+        ttk.Button(actions, text="Export ESP32-S3 project", command=self.export).pack(side="left", padx=8)
         ttk.Button(actions, text="Save new .npp file", command=self.save).pack(side="right")
         self.status = tk.StringVar(value="")
         ttk.Label(panel, textvariable=self.status, wraplength=680).pack(anchor="w")
@@ -102,6 +104,27 @@ class Builder(tk.Tk):
         self.wave.create_line(*points, fill="#7ee0c3", width=2)
         self.wave.create_text(20, 7, anchor="nw", text=f"GPIO {pin} · {shown}/{count} cycles", fill="white")
         self.status.set(f"Total delay: {count * (high + low)} ms · output LOW at finish")
+
+    def export(self):
+        self.refresh()
+        if self.source is None:
+            return
+        parent = filedialog.askdirectory(title="Choose parent directory")
+        if not parent:
+            return
+        name = simpledialog.askstring("New firmware project", "Project name (lowercase ASCII):", parent=self)
+        if not name:
+            return
+        pin, high, low, count = [int(v.get()) for v in (self.pin, self.on, self.off, self.cycles)]
+        model = {"schema":1, "pins":[pin], "cycles":count, "watchdog":self.watchdog.get(),
+                 "steps":[{"op":"write","pin":pin,"high":True}, {"op":"delay","ms":high},
+                          {"op":"write","pin":pin,"high":False}, {"op":"delay","ms":low}]}
+        try:
+            path = export_project(Path(parent)/name, name, model)
+        except (ValueError, OSError) as error:
+            messagebox.showerror("Export failed", str(error))
+            return
+        self.status.set(f"Exported {path}. Build manually after activating ESP-IDF.")
 
     def save(self):
         self.refresh()
