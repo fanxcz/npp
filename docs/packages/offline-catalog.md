@@ -48,3 +48,9 @@ The Embedded menu also includes Firmware sequence designer: a multi-pin editor w
 ## Example registry artifact
 
 The package-registry example contains a pure N++ library and a consumer application. Build the static catalog with `python examples/package-registry/build_catalog.py --compiler build/npp --output registry-demo`. The script publishes the library, constructs index.json and its SHA-256, installs it in a temporary consumer project, then checks and runs the consumer. CI uploads the resulting archive and index as NppRegistry-demo. No public hosting is enabled by this example.
+
+## Graph editor and Packages menu
+
+Studio now has an experimental Firmware graph editor under Embedded. Drag Start, End, GPIO write, delay and digital-input branch blocks, connect their output ports, preview N++ and simulate chosen virtual input levels. Every reachable branch must terminate, the graph has at most 32 nodes and the repetition count is bounded. Export produces a new ESP32-S3 project with graph.json. This is a control-flow editor, not an electrical circuit simulator. Analog sensors, displays, Wi-Fi/BLE graph blocks and changing inputs over time remain future work.
+
+The Packages menu opens a dedicated manager for the current project. Enter a reviewed registry HTTPS URL and independently trusted index digest, search, select an exact version and confirm installation. Local archives require an independently trusted archive digest. List and Verify use native pkg commands. It does not publish to a registry, resolve version ranges or run package code automatically. The GUI is a development preview pending end-to-end testing.

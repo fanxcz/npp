@@ -142,6 +142,8 @@ class Studio(Workspace, tk.Tk):
         for label,cmd,key in [('New',self.new,'Ctrl+N'),('Open…',self.open_file,'Ctrl+O'),('Open folder…',self.open_folder,''),('Save',self.save,'Ctrl+S'),('Save as…',lambda:self.save(save_as=True),''),('Close tab',self.close_tab,'Ctrl+W'),('Exit',self.quit_studio,'')]: file.add_command(label=label,command=cmd,accelerator=key)
         view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
         self.ide_menu(menu)
+        package_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Packages",menu=package_menu)
+        package_menu.add_command(label="Package Manager…",command=self.package_manager)
         embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
         embedded_menu.add_command(label="Firmware graph editor…",command=lambda:self.launch([sys.executable,ROOT/"native/graph_editor.py"]))
         embedded_menu.add_command(label="Firmware sequence designer…",command=lambda:self.launch([sys.executable,ROOT/"native/sequence_editor.py"]))
@@ -278,6 +280,13 @@ class Studio(Workspace, tk.Tk):
         if int(self.output.index('end-1c').split('.')[0])>5000:self.output.delete('1.0','1000.0')
         self.output.see('end'); self.output.configure(state='disabled')
     def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
+    def package_manager(self):
+        compiler=find_compiler()
+        if not compiler:
+            messagebox.showerror("N++ compiler","Compiler not found",parent=self)
+            return
+        self.launch([sys.executable,ROOT/"native/package_manager_ui.py","--compiler",str(compiler),"--project",str(self.workspace)])
+
     def launch(self,args,cwd=None,done=None,env=None):
         if self.busy: self.log('Another task is running. Stop it first.');return
         self.busy=True; self.log('> '+subprocess.list2cmdline([str(a) for a in args]))
