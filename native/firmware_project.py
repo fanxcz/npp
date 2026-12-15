@@ -96,9 +96,14 @@ TOP, MAIN, EMIT = (s.replace("@{", "$" + "{") for s in (TOP, MAIN, EMIT))
 
 
 def export_project(destination, name, model):
+    return export_source_project(destination, name, source(model), model, "program.json")
+
+
+def export_source_project(destination, name, code, model, model_filename):
     if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}", name):
         raise ValueError("project name must be lowercase ASCII, digits and underscores")
-    code = source(model)
+    if model_filename not in ("program.json", "graph.json"):
+        raise ValueError("invalid model filename")
     target = Path(destination).absolute()
     if target.exists() or target.is_symlink() or not target.parent.is_dir():
         raise ValueError("choose a new directory inside an existing parent")
@@ -109,7 +114,7 @@ def export_project(destination, name, model):
         "main/main.npp": code,
         "main/main.c": "void npp_fw_run(void);\nvoid app_main(void) { npp_fw_run(); }\n",
         "sdkconfig.defaults": "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\nCONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y\nCONFIG_FREERTOS_HZ=1000\n",
-        "program.json": json.dumps(model, indent=2) + "\n",
+        model_filename: json.dumps(model, indent=2) + "\n",
         ".gitignore": "/build/\n/sdkconfig\n/sdkconfig.old\n/managed_components/\n/backups/\n",
         "BUILD.bat": '@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\nif not defined NPP_COMPILER exit /b 1\r\nif not defined NPP_SDK_ROOT exit /b 1\r\nif not defined IDF_PATH exit /b 1\r\nidf.py set-target esp32s3 || exit /b 1\r\nidf.py build\r\nexit /b %errorlevel%\r\n',
         "README.md": "# " + name + "\n\nGenerated ESP32-S3 development project. Verify pinout, voltage and connected loads. Activate ESP-IDF, set NPP_COMPILER and NPP_SDK_ROOT, run BUILD.bat or idf.py set-target esp32s3 followed by idf.py build. Simulate main/main.npp first. No automatic flashing. Back up the full flash before manual flashing.\n",
