@@ -1,9 +1,9 @@
 name: ESP32 firmware demo
 on:
   push:
-    paths: ['src/**', 'CMakeLists.txt', 'examples/esp32/**', 'scripts/test_embedded_c.py', '.github/workflows/embedded.yml']
+    paths: ['src/**', 'CMakeLists.txt', 'examples/esp32/**', 'examples/esp32-usb/**', 'examples/esp32-http/**', 'examples/esp32-ble/**', 'native/**', 'scripts/test_embedded_c.py', '.github/workflows/embedded.yml']
   pull_request:
-    paths: ['src/**', 'CMakeLists.txt', 'examples/esp32/**', 'scripts/test_embedded_c.py', '.github/workflows/embedded.yml']
+    paths: ['src/**', 'CMakeLists.txt', 'examples/esp32/**', 'examples/esp32-usb/**', 'examples/esp32-http/**', 'examples/esp32-ble/**', 'native/**', 'scripts/test_embedded_c.py', '.github/workflows/embedded.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,7 @@ jobs:
           cmake -S . -B out/host -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build out/host --target npp --parallel 2
           python3 scripts/test_embedded_c.py out/host/npp
+          python3 native/test_idf_sdk.py out/host/npp
       - name: Build ESP-IDF application
         shell: bash
         env:
@@ -36,9 +37,43 @@ jobs:
           idf.py set-target "$CHIP"
           idf.py build
           idf.py -B build-sdk -D NPP_SOURCE="$PWD/main/sdk_demo.npp" -D IDF_TARGET="$CHIP" build
+          idf.py -B build-profile -D NPP_SOURCE="$PWD/main/embedded_demo.npp" -D IDF_TARGET="$CHIP" build
+          test -s build-profile/npp_esp32_demo.bin
           test -s build-sdk/npp_esp32_demo.bin
           test -s build/npp_esp32_demo.bin
           test -s build/npp_esp32_demo.elf
+      - name: Build optional USB HID firmware
+        if: matrix.chip == 'esp32s3' || matrix.chip == 'esp32s2'
+        shell: bash
+        env:
+          CHIP: ${{ matrix.chip }}
+        run: |
+          . /opt/esp/idf/export.sh
+          export NPP_COMPILER="$PWD/out/host/npp"
+          cd examples/esp32-usb
+          idf.py set-target "$CHIP"
+          idf.py build
+          test -s build/npp_usb_demo.bin
+      - name: Build authenticated HTTP and WebSocket example
+        if: matrix.chip == 'esp32s3'
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          export NPP_COMPILER="$PWD/out/host/npp"
+          cd examples/esp32-http
+          idf.py set-target esp32s3
+          idf.py build
+          test -s build/npp_http_demo.bin
+      - name: Build optional NimBLE mailbox
+        if: matrix.chip == 'esp32s3'
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          export NPP_COMPILER="$PWD/out/host/npp"
+          cd examples/esp32-ble
+          idf.py set-target esp32s3
+          idf.py build
+          test -s build/npp_ble_demo.bin
       - uses: actions/upload-artifact@v4
         with:
           name: npp-esp32-demo-${{ matrix.chip }}
@@ -47,3 +82,7 @@ jobs:
             examples/esp32/build/bootloader/bootloader.bin
             examples/esp32/build/partition_table/partition-table.bin
             examples/esp32/build/flasher_args.json
+            examples/esp32/build-profile/npp_esp32_demo.bin
+            examples/esp32-usb/build/npp_usb_demo.bin
+            examples/esp32-http/build/npp_http_demo.bin
+            examples/esp32-ble/build/npp_ble_demo.bin

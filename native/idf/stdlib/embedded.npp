@@ -1,0 +1,26 @@
+// Board facts supplied by the IDF HAL.
+extern "C" fn npp_hal_sdk_chip_info(field: u64) -> u64
+extern "C" fn npp_hal_sdk_micros() -> u64
+
+fn embedded_chip_model() -> u64 {
+    return npp_hal_sdk_chip_info(0)
+}
+
+fn embedded_cores() -> u64 {
+    return npp_hal_sdk_chip_info(1)
+}
+
+fn embedded_revision() -> u64 {
+    return npp_hal_sdk_chip_info(2)
+}
+
+fn embedded_micros() -> u64 {
+    return npp_hal_sdk_micros()
+}
+
+fn embedded_span_fits(offset: u64, length: u64, capacity: u64) -> bool {
+    if offset > capacity {
+        return false
+    }
+    return length <= capacity - offset
+}

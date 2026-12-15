@@ -1,0 +1,3 @@
+# Experimental authenticated HTTP and WebSocket echo
+
+Build with ESP-IDF 5.5.2, NPP_COMPILER and idf.py set-target esp32s3 / build. Use a spare board and local private AP. The serial console displays per-boot random credentials and token; never share those logs. GET/POST /api and binary /ws require X-Npp-Token, including WebSocket handshake. Native clients can supply that header; ordinary browser WebSocket APIs cannot. No TLS; do not expose this service outside the private test network. Body/response limit 4096 bytes; no fragmented or text WS frames. N++ dispatch owns application decisions, C provides bounded I/O. Stop only from the application task. Hardware verification remains required.

@@ -13,7 +13,7 @@ cp -R native "$pkg/"
 rm -rf "$pkg/native/build"
 cp -R src/runtime stdlib "$pkg/share/npp/"
 cp -R examples/templates "$pkg/share/npp/project-templates"
-cp -R examples/esp32 "$pkg/examples/"
+cp -R examples/esp32 examples/esp32-usb examples/esp32-http examples/esp32-ble "$pkg/examples/"
 cp studio/README.md "$pkg/"
 find "$pkg" -name __pycache__ -type d -prune -exec rm -r {} +
 printf '%s\n' '#!/bin/sh' 'cd "$(dirname "$0")" || exit 1' 'exec python3 studio.py "$@"' > "$pkg/START.sh"

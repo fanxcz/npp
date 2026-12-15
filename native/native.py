@@ -72,9 +72,9 @@ def ram_image(code, entry, target='esp32s3'):
 
 
 def emit(compiler, source, work, target='esp32s3'):
-    modules = [ROOT / 'modules' / (name + '.npp') for name in ('gpio', 'timer', 'pwm', 'uart', 'spi', 'i2c')]
+    modules = [ROOT / 'modules' / (name + '.npp') for name in ('gpio', 'timer', 'pwm', 'uart', 'spi', 'i2c', 'codec')]
     if target != 'esp32s3':
-        modules = [ROOT / 'modules/timer.npp']
+        modules = [ROOT / 'modules/timer.npp', ROOT / 'modules/codec.npp']
     combined = work / 'unit.npp'
     # Resolve relative imports against each original file, including the user source.
     paths = [path.resolve().as_posix() for path in modules + [source]]

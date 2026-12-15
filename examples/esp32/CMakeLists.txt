@@ -1,3 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
+set(NPP_IDF_SDK "${CMAKE_CURRENT_LIST_DIR}/../../native/idf")
+set(EXTRA_COMPONENT_DIRS "${NPP_IDF_SDK}/components/npp_sdk")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(npp_esp32_demo)

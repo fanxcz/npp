@@ -1,0 +1,11 @@
+// Read-only raw FAT export. Requires NPP_USB_READONLY_MSC at build time.
+extern "C" fn npp_hal_sdk_msc_ready() -> bool
+extern "C" fn npp_hal_sdk_msc_bytes() -> u64
+
+fn usb_disk_ready() -> bool {
+    return npp_hal_sdk_msc_ready()
+}
+
+fn usb_disk_capacity() -> u64 {
+    return npp_hal_sdk_msc_bytes()
+}

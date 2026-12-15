@@ -1,0 +1,15 @@
+extern "C" fn npp_hal_sdk_watchdog_add() -> bool
+extern "C" fn npp_hal_sdk_watchdog_feed() -> bool
+extern "C" fn npp_hal_sdk_watchdog_remove() -> bool
+
+fn watchdog_subscribe() -> bool {
+    return npp_hal_sdk_watchdog_add()
+}
+
+fn watchdog_feed() -> bool {
+    return npp_hal_sdk_watchdog_feed()
+}
+
+fn watchdog_unsubscribe() -> bool {
+    return npp_hal_sdk_watchdog_remove()
+}

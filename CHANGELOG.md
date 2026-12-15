@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-dev.1] - 2026-12-15
+
+Development preview, not a stable release. The compiler's embedded C backend adds scalar records, checked fixed arrays, typed pointers, immutable strings and 64-bit arithmetic. Native SDK previews expose GPIO, USB HID, read-only MSC, WPA2, TCP, BLE mailbox, HTTP/WebSocket, FAT, OTA, memory statistics, cryptography, tasks, IRQ counters and watchdog through ESP-IDF adapters. Studio adds board enumeration, verified-backup flashing, ELF inspection, external GDB integration and a deterministic host peripheral simulator.
+
+The freestanding RAM targets remain separate. Full independent Xtensa/RISC-V machine code generation and physical peripheral validation are not complete. BLE and OTA security and the USB storage profile remain experimental. Do not treat this development tag as a certified hardware release.
+
+
 ## [3.1.0-rc.2] - 2026-12-14
 
 - Check the compiler version against prerelease documentation as well as stable releases.

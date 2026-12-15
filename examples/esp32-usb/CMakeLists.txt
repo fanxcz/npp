@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+set(NPP_IDF_SDK "${CMAKE_CURRENT_LIST_DIR}/../../native/idf")
+set(EXTRA_COMPONENT_DIRS "${NPP_IDF_SDK}/components/npp_sdk" "${NPP_IDF_SDK}/components/npp_sdk_usb")
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(npp_usb_demo)
+if(NOT IDF_TARGET STREQUAL "esp32s3" AND NOT IDF_TARGET STREQUAL "esp32s2")
+    message(FATAL_ERROR "USB device example supports ESP32-S2/S3 only")
+endif()

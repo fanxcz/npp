@@ -1,0 +1,35 @@
+import std.embedded
+extern "C" fn npp_hal_sdk_flash_size() -> u64
+extern "C" fn npp_hal_sdk_nvs_init() -> bool
+extern "C" fn npp_hal_sdk_nvs_set(key: u64, value: u64) -> bool
+extern "C" fn npp_hal_sdk_nvs_get(key: u64, out: *u64) -> bool
+
+fn flash_size() -> u64 {
+    return npp_hal_sdk_flash_size()
+}
+
+fn flash_span_valid(offset: u64, length: u64) -> bool {
+    let capacity: u64 = flash_size()
+    if capacity == 0 {
+        return false
+    }
+    return embedded_span_fits(offset, length, capacity)
+}
+
+fn flash_settings_init() -> bool {
+    return npp_hal_sdk_nvs_init()
+}
+
+fn flash_settings_set(key: u64, value: u64) -> bool {
+    if key > 999999999 {
+        return false
+    }
+    return npp_hal_sdk_nvs_set(key, value)
+}
+
+fn flash_settings_get(key: u64, out: *u64) -> bool {
+    if key > 999999999 {
+        return false
+    }
+    return npp_hal_sdk_nvs_get(key, out)
+}

@@ -1,0 +1,10 @@
+extern "C" fn npp_hal_sdk_sleep(milliseconds: u64)
+extern "C" fn npp_hal_sdk_task_count() -> u64
+
+fn tasks_sleep(milliseconds: u64) {
+    npp_hal_sdk_sleep(milliseconds)
+}
+
+fn tasks_count() -> u64 {
+    return npp_hal_sdk_task_count()
+}

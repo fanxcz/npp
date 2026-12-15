@@ -1,10 +1,10 @@
 # Versioning Policy
 
-N++ uses Semantic Versioning (`MAJOR.MINOR.PATCH`) for compiler releases and the language contract. Before `1.0.0`, compatibility guarantees may be adjusted explicitly in release notes; the current project is versioned `3.x`.
+N++ uses Semantic Versioning (`MAJOR.MINOR.PATCH`) for compiler releases and the language contract. Before `1.0.0`, compatibility guarantees may be adjusted explicitly in release notes; the next development line is `4.0.0-dev.1`.
 
 - **Major** (`X.0.0`): breaking language syntax or semantics, removal/incompatible change to public standard-library or runtime APIs, or compiler behavior that requires source migration.
-- **Minor** (`3.Y.0`): backward-compatible language additions, new builtins, standard-library functionality, backend capabilities or CLI commands that do not break existing programs.
-- **Patch** (`3.Y.Z`): backward-compatible bug fixes, diagnostics, build/release fixes and documentation corrections.
+- **Minor** (`X.Y.0`): backward-compatible language additions, new builtins, standard-library functionality, backend capabilities or CLI commands that do not break existing programs.
+- **Patch** (`X.Y.Z`): backward-compatible bug fixes, diagnostics, build/release fixes and documentation corrections.
 
 A feature promoted from experimental to stable must state its compatibility promise. Backend support is part of the release contract: a language feature may be supported by LLVM before the builtin native backend. Such differences must be documented in the changelog and [backend support matrix](backend-support-matrix.md).
 

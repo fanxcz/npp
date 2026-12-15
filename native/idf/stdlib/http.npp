@@ -1,0 +1,13 @@
+fn http_admit(authenticated: bool, same_origin: bool, length: u64, maximum: u64) -> u64 {
+    if !authenticated || !same_origin {
+        return 403
+    }
+    if length > maximum {
+        return 413
+    }
+    return 200
+}
+
+fn http_success(status: u64) -> bool {
+    return status >= 200 && status <= 299
+}

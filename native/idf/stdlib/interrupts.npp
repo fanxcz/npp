@@ -1,0 +1,15 @@
+extern "C" fn npp_hal_sdk_irq_attach(pin: u64) -> bool
+extern "C" fn npp_hal_sdk_irq_detach(pin: u64) -> bool
+extern "C" fn npp_hal_sdk_irq_take(pin: u64) -> u64
+
+fn interrupts_attach_rising(pin: u64) -> bool {
+    return npp_hal_sdk_irq_attach(pin)
+}
+
+fn interrupts_detach(pin: u64) -> bool {
+    return npp_hal_sdk_irq_detach(pin)
+}
+
+fn interrupts_take(pin: u64) -> u64 {
+    return npp_hal_sdk_irq_take(pin)
+}

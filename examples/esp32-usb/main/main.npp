@@ -1,0 +1,25 @@
+import std.usb_device
+import std.hid_device
+import std.tasks
+
+// Safe enumeration demo. Only neutral reports are sent, never input actions.
+fn run() {
+    let started: bool = usb_device_start()
+    if !started {
+        return
+    }
+    let mut report: u64 = 1
+    while report <= 3 {
+        let ready: bool = usb_device_ready()
+        if ready {
+            let sent: bool = hid_device_neutral(report)
+            if sent {
+                report = report + 1
+            }
+        }
+        tasks_sleep(20)
+    }
+    while true {
+        tasks_sleep(1000)
+    }
+}

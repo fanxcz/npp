@@ -1,0 +1,31 @@
+import std.embedded
+import std.usb
+import std.hid
+import std.wifi
+import std.ble
+import std.fat
+import std.http
+import std.websocket
+import std.network
+import std.gpio
+import std.flash
+import std.psram
+import std.crypto
+import std.ota
+import std.tasks
+import std.interrupts
+import std.watchdog
+
+// Read-only demonstration; no changes to pins, Wi-Fi or persistent settings.
+fn run() {
+    let capacity: u64 = flash_size()
+    let memory: u64 = psram_total()
+    let cores: u64 = embedded_cores()
+    let count: u64 = tasks_count()
+    if capacity > 0 && cores > 0 && count > 0 {
+        let pause: u64 = 1000 + (memory & 1)
+        while true {
+            tasks_sleep(pause)
+        }
+    }
+}

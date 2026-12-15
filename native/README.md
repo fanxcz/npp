@@ -52,3 +52,35 @@ The driver combines the modules with one fn run(). Peripherals follow the [S3 re
 | i2c | i2c_write(address, byte) uses GPIO7 SCL and GPIO8 SDA with external pull-ups. Single controller, 7-bit address, bounded stretch wait and ACK check. Disconnect SPI before using this bus. |
 
 Use native/test_widths.py and native/test_native.py with the host compiler path as argument. They exercise generated C with simulated register access. Run studio/test_lab.py to test damaged images, cancellation and device swaps without opening a port.
+
+## Embedded codec
+
+`modules/codec.npp` provides a CRC-16/CCITT-FALSE byte update and bounded signed-axis encoding for all RAM targets. Initialize CRC to 65535; update once per byte. CRC detects accidental corruption, not authenticity. `axis_encode` maps -127..127 to 0..254; 255 rejects out-of-range values. The host test checks the standard CRC vector and axis bounds. The embedded C emitter also accepts signed 64-bit scalar arithmetic; this is not a native Xtensa code generator or a USB/radio stack.
+
+### Bounds and timing primitives
+
+- `elapsed32(now, start)`: modular unsigned 32-bit elapsed milliseconds. Poll before a complete counter wrap (approximately 49.7 days).
+- `deadline_due32(now, start, interval)`: compare elapsed milliseconds with an interval, using the same wrap constraint.
+- `span_fits(offset, length, capacity)`: validate a byte range without adding offset and length; an empty range at capacity is valid. This is a bounds helper, not a flash driver.
+
+The generated-C regression harness exercises these primitives alongside CRC and signed-axis encoding. These functions are experimental scalar SDK utilities; no claim of native USB, radio or flash support is made.
+
+## Experimental embedded CLI
+
+`npp embedded boards` lists RAM targets. `npp embedded build --board esp32s3 --ram native/blink.npp` generates RAM-only ELF/BIN. With ESP-IDF activated, `npp embedded build --board esp32s3 --project PATH` builds an existing IDF project (including Pult); `npp embedded monitor --port COM3 --project PATH` opens its monitor. `npp embedded flash --port COM3 --project PATH --confirm` validates the flash map and reads and verifies a full 4 MiB backup before writing the validated build outputs with esptool. Use a spare board: this can replace the existing partition layout. No RAM image is accepted for flash. These commands use ESP-IDF and its toolchain, not an independent persistent flash backend.
+
+## Experimental aggregate support
+
+The embedded C emitter now supports scalar record fields, value copies, fixed integer/bool arrays (1–4096 elements), checked indexing and plain stores, and typed pointers to integer/bool storage, including explicit dereference stores. The existing semantic analyzer checks borrowing and types. Dynamic array bounds use a GCC/Clang trap; raw pointers passed through FFI must be valid. Nested records, slices, dynamically allocated strings, generic functions, floating point and compound aggregate stores remain unsupported in this backend. Host C regression tests cover copies, index bounds and pointer writes.
+
+Flash protection: bootloader and app headers must identify a 4 MiB S3, the device must report a MAC and capacity, and two full reads must match. Recovery metadata contains MAC, size and SHA-256. `--expected-mac` optionally binds the CLI to a previously probed board. The command writes the staged validated files only; no automatic erase or rebuild occurs.
+
+## ELF inspection and external debugger
+
+`npp embedded inspect --elf build/program.elf` reports ELF32 load segments, byte counts, permissions and zero-fill size for Xtensa and RISC-V. Counts are ELF segments, not a measured runtime heap or exact flash usage. Start the target-specific OpenOCD yourself, then use `npp embedded debug --elf build/program.elf --confirm` to connect GDB on localhost:3333. Use `--batch` for registers/backtrace and detach. This is an external GDB integration, not an independent hardware debugger. Studio exposes both tools in its Embedded menu.
+
+Immutable, NUL-terminated UTF-8 strings are supported in the embedded emitter as borrowed C string pointers, with literals, equality, byte length and bounded byte access. No allocation, concatenation, string mutation or embedded NUL support. FFI strings must be valid NUL-terminated storage. Fixed-array `len` is supported. Dynamic array indexes are evaluated once before trapping on out-of-range values.
+
+## Host peripheral simulator
+
+`npp embedded simulate --source native/simulate_demo.npp --steps 100` compiles trusted N++ code to a host executable linked to a virtual GPIO, timer, rising-edge interrupt and watchdog model. It prints timestamped JSON events and uses no real serial port or GPIO. Studio exposes the same command for the current file. This is a deterministic application/HAL model, not an Xtensa instruction emulator or a radio simulator. Requires a host C compiler; `--cc` can select GCC/Clang. Arbitrary firmware must be trusted, and programs that loop without HAL calls are stopped by a host timeout.

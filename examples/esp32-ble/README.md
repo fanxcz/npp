@@ -1,0 +1,3 @@
+# Experimental NimBLE mailbox
+
+ESP32-S3, ESP-IDF 5.5.2. Build with NPP_COMPILER and idf.py set-target esp32s3 / build. The demo advertises Npp-BLE and prints a private 16-byte token as hex over the physical console. The custom write characteristic requires encrypted pairing and the raw 16-byte token followed by 1–128 payload bytes. Negotiate sufficient ATT MTU. Only one packet is pending; writes return a resource error when occupied. No input actions are executed. Just Works pairing is not MITM-resistant; this is a local hardware test, not a production authentication design. No bonding, notification, BLE HID profile or Android integration yet.

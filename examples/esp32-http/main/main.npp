@@ -1,0 +1,22 @@
+import std.wifi
+import std.http_server
+
+// Echo-only example, no input control or device changes.
+fn http_dispatch(kind: u64) {
+    if kind < 1 || kind > 3 {
+        http_response_send(400)
+        return
+    }
+    let size: u64 = http_request_length()
+    let mut i: u64 = 0
+    while i < size {
+        let byte: u64 = http_request_byte(i)
+        let added: bool = http_response_append(byte)
+        if !added {
+            http_response_send(500)
+            return
+        }
+        i = i + 1
+    }
+    http_response_send(200)
+}

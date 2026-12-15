@@ -47,7 +47,8 @@ if (WIN32 AND NPP_USE_CLANG)
 endforeach()
 endif()
 
-project(npp VERSION 3.1.0 LANGUAGES CXX C)
+project(npp VERSION 4.0.0 LANGUAGES CXX C)
+set(NPP_RELEASE_VERSION "${PROJECT_VERSION}-dev.1")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -323,7 +324,7 @@ target_include_directories(npp PRIVATE
     src/compiler/frontend
     src/compiler/backend)
 target_compile_features(npp PRIVATE cxx_std_20)
-target_compile_definitions(npp PRIVATE NPP_SOURCE_ROOT="${CMAKE_SOURCE_DIR}" NPP_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(npp PRIVATE NPP_SOURCE_ROOT="${CMAKE_SOURCE_DIR}" NPP_VERSION="${NPP_RELEASE_VERSION}")
 target_compile_options(npp PRIVATE ${NPP_COMPILE_OPTIONS})
 if (NPP_LINK_FLAG)
   target_link_options(npp PRIVATE ${NPP_LINK_FLAG})
@@ -404,7 +405,7 @@ if (NPP_BUILD_TESTS)
   target_compile_definitions(npp_tests PRIVATE
       NPP_SOURCE_ROOT="${CMAKE_SOURCE_DIR}"
       NPP_INSTALL_RUNTIME_DIR="${CMAKE_INSTALL_FULL_DATADIR}/npp/runtime"
-      NPP_VERSION="${PROJECT_VERSION}"
+      NPP_VERSION="${NPP_RELEASE_VERSION}"
   )
   target_compile_options(npp_tests PRIVATE ${NPP_COMPILE_OPTIONS})
   if (WIN32)

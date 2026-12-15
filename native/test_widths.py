@@ -14,6 +14,9 @@ fn mul32(x: u32) -> u32 { return x * x }
 fn nonnegative8(x: i8) -> i8 { if x < 0 { return 0 } return x }
 fn minus16(x: i16) -> i16 { return x - 2 }
 fn signed_right(x: i32) -> i32 { return x >> 2 }
+fn wide_add(x: i64) -> i64 { return x + 1 }
+fn wide_shift(x: i64) -> i64 { return x >> 2 }
+fn wide_negate(x: i64) -> i64 { return -x }
 """)
     code = subprocess.check_output([sys.argv[1], 'emit-embedded-c', source], text=True)
     c = root / 'test.c'
@@ -27,6 +30,9 @@ int main(void) {
     assert(npp_fw_nonnegative8(-128) == 0);
     assert(npp_fw_minus16(-32768) == 32766);
     assert(npp_fw_signed_right(-8) == -2);
+    assert(npp_fw_wide_add(INT64_MAX) == INT64_MIN);
+    assert(npp_fw_wide_shift(-8) == -2);
+    assert(npp_fw_wide_negate(INT64_MIN) == INT64_MIN);
 }
 """)
     subprocess.run(['cc','-Wall','-Werror','-std=c11',c,'-o',root/'run'], check=True)

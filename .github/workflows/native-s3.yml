@@ -17,6 +17,14 @@ jobs:
       - run: cmake --build build --target npp --parallel 2
       - run: python native/test_native.py build/npp
       - run: python native/test_widths.py build/npp
+      - run: python native/test_codec.py build/npp
+      - run: python native/test_aggregates.py build/npp
+      - run: python native/test_idf_sdk.py build/npp
+      - run: python native/test_simulator.py build/npp
+      - run: ./build/npp embedded simulate --source native/simulate_demo.npp --steps 100
+      - run: python native/test_embedded_cli.py
+      - run: python scripts/test_main_release_gate.py
+      - run: ./build/npp embedded boards
       - run: python studio/test_lab.py
       - run: python native/native.py --target esp32c3 --install
       - run: python native/native.py --install

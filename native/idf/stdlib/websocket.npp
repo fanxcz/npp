@@ -1,0 +1,15 @@
+// Admit complete, nonfragmented masked client frames.
+fn websocket_client_frame(opcode: u64, final: bool, masked: bool, length: u64, maximum: u64) -> bool {
+    if !final || !masked || length > maximum {
+        return false
+    }
+    if opcode == 8 || opcode == 9 || opcode == 10 {
+        return length <= 125
+    }
+    return opcode == 1 || opcode == 2
+}
+
+fn websocket_unmask(byte: u64, key: u64, index: u64) -> u64 {
+    let shift: u64 = (index & 3) * 8
+    return (byte ^ (key >> shift)) & 255
+}

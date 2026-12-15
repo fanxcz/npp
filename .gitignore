@@ -65,3 +65,6 @@ __pycache__/
 
 # Local Studio image output
 /native/build/
+
+# Local full-flash backups (may contain user data)
+backups/
