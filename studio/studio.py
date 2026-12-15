@@ -142,6 +142,11 @@ class Studio(Workspace, tk.Tk):
         for label,cmd,key in [('New',self.new,'Ctrl+N'),('Open…',self.open_file,'Ctrl+O'),('Open folder…',self.open_folder,''),('Save',self.save,'Ctrl+S'),('Save as…',lambda:self.save(save_as=True),''),('Close tab',self.close_tab,'Ctrl+W'),('Exit',self.quit_studio,'')]: file.add_command(label=label,command=cmd,accelerator=key)
         view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
         self.ide_menu(menu)
+        embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
+        embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
+        embedded_menu.add_command(label="Build Pult / IDF project…",command=lambda:self.embedded_project("build"))
+        embedded_menu.add_command(label="Flash S3 project with backup…",command=lambda:self.embedded_project("flash"))
+        embedded_menu.add_command(label="Open USB HID example",command=lambda:self.open_file(ROOT/"examples/esp32-usb/main/main.npp"))
         top=ttk.Frame(self,padding=(14,10)); top.pack(fill='x'); ttk.Label(top,text='N++   /   fanxcz',style='Brand.TLabel').pack(side='left',padx=(0,22))
         for label,cmd in [('New',self.new),('Open',self.open_file),('Save',self.save),('Check',lambda:self.desktop('check')),('Build',lambda:self.desktop('build')),('Run ▶',lambda:self.desktop('run')),('Format',lambda:self.desktop('fmt')),('Stop',self.stop_process)]: ttk.Button(top,text=label,command=cmd,width=8).pack(side='left',padx=3)
         ttk.Button(top,text='Theme',command=self.switch_theme,width=8).pack(side='right')
@@ -345,6 +350,36 @@ class Studio(Workspace, tk.Tk):
                 self.chip.set(info.chip);self.probed=(port,info.chip);self.chip_info=info;self.board_status.set(f'{port} · {board_description(info)}')
             else:self.board_status.set('Probe failed. Enter BOOT / RESET; verify esptool installed.')
         self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=done)
+    def embedded_project(self, action):
+        compiler=find_compiler()
+        if not compiler:
+            self.log("N++ compiler not found.")
+            return
+        if action=="boards":
+            self.launch([compiler,"embedded","boards"])
+            return
+        chosen=filedialog.askdirectory(initialdir=self.workspace,parent=self)
+        if not chosen:return
+        project=Path(chosen)
+        if action=="build":
+            if self.chip.get()!="esp32s3":
+                self.log("The embedded project CLI currently supports S3 IDF builds only.")
+                return
+            self.launch([compiler,"embedded","build","--board","esp32s3","--project",project])
+            return
+        port=self.port.get()
+        info=self.chip_info
+        if not info or not info.mac or info.chip!="esp32s3" or self.probed!=(port,"esp32s3"):
+            self.log("Probe the selected ESP32-S3 before flashing.")
+            return
+        if self.serial_thread and self.serial_thread.is_alive():
+            self.log("Disconnect the serial monitor first.")
+            return
+        if not messagebox.askyesno("Replace flash layout?",f"{port} · {info.mac}\nThe CLI will read and verify a full backup before writing the selected project. Existing partition layout and files may be replaced. Continue?",parent=self,default="no"):
+            return
+        self.launch([compiler,"embedded","flash","--project",project,"--port",port,
+                     "--expected-mac",info.mac,"--confirm"])
+
     def embedded(self,flash):
         d=self.doc(); compiler=find_compiler(); idf=os.environ.get('IDF_PATH');port=self.port.get();chip=self.chip.get()
         if not d or not compiler or not idf:self.log('Open Studio from an activated ESP-IDF 5.5 terminal; ensure npp is available.');return

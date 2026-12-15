@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 ENV = dict(os.environ, NPP_STD_DIR=str(ROOT / "idf/stdlib"))
-IMPORTS = "import std.embedded\nimport std.usb\nimport std.hid\nimport std.wifi\nimport std.ble\nimport std.fat\nimport std.http\nimport std.websocket\nimport std.network\nimport std.gpio\nimport std.flash\nimport std.psram\nimport std.crypto\nimport std.ota\nimport std.tasks\nimport std.interrupts\nimport std.watchdog\n"
+IMPORTS = "import std.embedded\nimport std.usb\nimport std.hid\nimport std.wifi\nimport std.ble\nimport std.fat\nimport std.http\nimport std.websocket\nimport std.network\nimport std.gpio\nimport std.flash\nimport std.psram\nimport std.crypto\nimport std.ota\nimport std.tasks\nimport std.interrupts\nimport std.watchdog\n" + "import std.usb_device\nimport std.hid_device\n"
 
 with tempfile.TemporaryDirectory() as directory:
     work = Path(directory)
@@ -18,6 +18,14 @@ with tempfile.TemporaryDirectory() as directory:
     harness.write_text(code + """
 #include <assert.h>
 
+static uint64_t usb_report_id, usb_payload;
+bool npp_hal_sdk_usb_start(void) { return true; }
+bool npp_hal_sdk_usb_ready(void) { return true; }
+bool npp_hal_sdk_usb_report(uint64_t report, uint64_t payload) {
+    usb_report_id = report;
+    usb_payload = payload;
+    return true;
+}
 uint64_t npp_hal_sdk_chip_info(uint64_t f) { return f == 1 ? 2 : 9; }
 uint64_t npp_hal_sdk_micros(void) { return 100; }
 bool npp_hal_sdk_gpio_mode(uint64_t p, bool o) { return p == 4 && o; }
@@ -42,6 +50,16 @@ bool npp_hal_sdk_watchdog_feed(void) { return true; }
 bool npp_hal_sdk_watchdog_remove(void) { return true; }
 
 int main(void) {
+    assert(npp_fw_usb_device_start() && npp_fw_usb_device_ready());
+    assert(npp_fw_hid_device_mouse(1, 2, 3, 4, 5));
+    assert(usb_report_id == 2 && usb_payload == UINT64_C(0x0504030201));
+    assert(!npp_fw_hid_device_mouse(1, 128, 0, 0, 0));
+    assert(npp_fw_hid_device_gamepad(1, 2, 3, 4, 0xabcd));
+    assert(usb_report_id == 3 && usb_payload == UINT64_C(0xabcd04030201));
+    assert(npp_fw_hid_device_keyboard(2, 4));
+    assert(usb_report_id == 1 && usb_payload == UINT64_C(0x40002));
+    assert(npp_fw_hid_device_neutral(3) && usb_payload == 0);
+    assert(!npp_fw_hid_device_neutral(4));
     assert(npp_fw_embedded_cores() == 2);
     assert(npp_fw_embedded_span_fits(UINT64_MAX - 1, 1, UINT64_MAX));
     assert(!npp_fw_embedded_span_fits(UINT64_MAX - 1, 2, UINT64_MAX));
@@ -93,4 +111,4 @@ int main(void) {
     binary = work / "test"
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(harness), "-o", str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
-print("PASS: generated C for 17 embedded modules against a simulated HAL")
+print("PASS: generated C for 19 embedded modules against a simulated HAL")

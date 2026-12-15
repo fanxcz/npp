@@ -1,9 +1,9 @@
 name: N++ Studio desktop
 on:
   push:
-    paths: ['native/**', 'START.bat', 'studio/**', 'examples/esp32/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
+    paths: ['native/**', 'START.bat', 'studio/**', 'examples/esp32/**', 'examples/esp32-usb/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
   pull_request:
-    paths: ['native/**', 'START.bat', 'studio/**', 'examples/esp32/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
+    paths: ['native/**', 'START.bat', 'studio/**', 'examples/esp32/**', 'examples/esp32-usb/**', 'src/**', 'stdlib/**', 'CMakeLists.txt', '.github/workflows/studio-desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,6 +55,7 @@ jobs:
           Copy-Item LICENSE package/LICENSE
           New-Item -ItemType Directory -Force package/examples | Out-Null
           Copy-Item examples/esp32 package/examples/esp32 -Recurse
+          Copy-Item examples/esp32-usb package/examples/esp32-usb -Recurse
           python package/studio.py --smoke
           if ($LASTEXITCODE -ne 0) { throw 'Packaged editor smoke failed' }
           & package/bin/npp.exe check examples/esp32/main/blink.npp

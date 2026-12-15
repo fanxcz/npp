@@ -3,7 +3,7 @@ if(NOT DEFINED ENV{NPP_COMPILER})
 endif()
 set(source "${CMAKE_CURRENT_LIST_DIR}/main.npp")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/firmware.c")
-file(GLOB sdk_modules CONFIGURE_DEPENDS "${NPP_IDF_SDK}/stdlib/*.npp")
+file(GLOB sdk_modules "${NPP_IDF_SDK}/stdlib/*.npp")
 idf_component_register(SRCS main.c "${generated}" PRIV_REQUIRES npp_sdk npp_sdk_usb)
 add_custom_command(OUTPUT "${generated}"
     COMMAND "${CMAKE_COMMAND}" "-DNPP_COMPILER=$ENV{NPP_COMPILER}" "-DINPUT=${source}"
