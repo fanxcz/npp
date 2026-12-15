@@ -143,6 +143,7 @@ class Studio(Workspace, tk.Tk):
         view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
         self.ide_menu(menu)
         embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
+        embedded_menu.add_command(label="Firmware graph editor…",command=lambda:self.launch([sys.executable,ROOT/"native/graph_editor.py"]))
         embedded_menu.add_command(label="Firmware sequence designer…",command=lambda:self.launch([sys.executable,ROOT/"native/sequence_editor.py"]))
         embedded_menu.add_command(label="Visual GPIO builder…",command=lambda:self.launch([sys.executable,ROOT/"native/visual_builder.py"]))
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
