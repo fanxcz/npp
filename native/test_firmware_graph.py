@@ -1,6 +1,7 @@
 import copy
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from firmware_graph import example, validate, simulate, source, export
 
@@ -45,4 +46,19 @@ class GraphTest(unittest.TestCase):
 
 
 if __name__=="__main__":
+    if len(sys.argv)>1:
+        compiler=str(Path(sys.argv.pop(1)).resolve())
+        from simulator import simulate as compiled_simulate
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"graph.npp"
+            model=example()
+            path.write_text(source(model), encoding="utf-8")
+            for level in (False,True):
+                expected=simulate(model,{13:level})
+                events,status=compiled_simulate(compiler,path,500,inputs={13:level})
+                assert status==0 and events[-1]["event"]=="complete"
+                assert events[-1]["us"]==expected["duration_ms"]*1000
+                actual=[(e["us"]//1000,e["pin"],bool(e["value"])) for e in events if e["event"]=="gpio_write"]
+                wanted=[(e["ms"],e["pin"],e["high"]) for e in expected["events"] if e["kind"]=="write"]
+                assert actual==wanted, (actual,wanted)
     unittest.main()

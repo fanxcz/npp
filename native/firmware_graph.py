@@ -27,7 +27,7 @@ def validate(model):
         ident, kind = node["id"], node["kind"]
         if type(ident) is not int or not 1 <= ident <= MAX_NODES or ident in by_id:
             raise ValueError("Invalid or duplicate node ID")
-        if kind not in KINDS or any(type(node[k]) is not int or not 0 <= node[k] <= 4000 for k in ("x", "y")):
+        if not isinstance(kind, str) or kind not in KINDS or any(type(node[k]) is not int or not 0 <= node[k] <= 4000 for k in ("x", "y")):
             raise ValueError("Invalid node kind or position")
         extra = {"write": {"pin", "high"}, "input": {"pin"}, "delay": {"ms"}}.get(kind, set())
         if set(node) != {"id", "kind", "x", "y"} | extra:
@@ -55,7 +55,7 @@ def validate(model):
         if type(a) is not int or type(b) is not int or a not in by_id or b not in by_id or a == b or b == starts[0]:
             raise ValueError("Invalid connection")
         allowed = ("high", "low") if by_id[a]["kind"] == "input" else () if by_id[a]["kind"] == "end" else ("next",)
-        if port not in allowed or (a, port) in links:
+        if not isinstance(port, str) or port not in allowed or (a, port) in links:
             raise ValueError("Invalid or duplicate output connection")
         links[a,port] = b
     for ident,node in by_id.items():

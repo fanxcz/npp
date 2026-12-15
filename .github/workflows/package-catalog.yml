@@ -36,6 +36,7 @@ jobs:
       - run: cmake --build build --target npp --parallel 2
       - run: python native/test_visual_builder.py build/npp
       - run: python native/test_firmware_project.py build/npp
+      - run: python native/test_firmware_graph.py build/npp
       - run: ./build/npp pkg archive --help
       - run: python native/test_pkg_integration.py build/npp
       - run: python examples/package-registry/build_catalog.py --compiler build/npp --output registry-demo

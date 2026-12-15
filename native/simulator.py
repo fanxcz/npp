@@ -9,9 +9,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 
 
-def simulate(compiler, source, steps=500, cc=None):
+def simulate(compiler, source, steps=500, cc=None, inputs=None):
     if not 1 <= steps <= 10000:
         raise ValueError("Simulation steps must be between 1 and 10000")
+    inputs = {} if inputs is None else inputs
+    if not isinstance(inputs, dict) or any(type(pin) is not int or not 0 <= pin < 49 or type(level) is not bool for pin, level in inputs.items()):
+        raise ValueError("Invalid virtual input pins")
     host = shutil.which(cc or os.environ.get("CC", "cc")) or (shutil.which("clang") if not cc else None)
     if not host:
         raise ValueError("Host C compiler not found; supply --cc")
@@ -25,7 +28,9 @@ def simulate(compiler, source, steps=500, cc=None):
         subprocess.run([host, "-std=c11", "-Wall", "-Wextra", "-Werror",
                         str(generated), str(ROOT / "simulator_hal.c"), "-o", str(executable)],
                        check=True, timeout=30)
-        result = subprocess.run([str(executable), str(steps)], capture_output=True,
+        arguments = [str(executable), str(steps)]
+        arguments.extend(f"{pin}={int(level)}" for pin, level in sorted(inputs.items()))
+        result = subprocess.run(arguments, capture_output=True,
                                 text=True, timeout=10)
         events = [json.loads(line) for line in result.stdout.splitlines()]
         return events, result.returncode

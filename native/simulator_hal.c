@@ -7,7 +7,7 @@
 
 void npp_fw_run(void);
 static uint64_t now_us, steps, limit, watchdog_at;
-static bool modes[49], levels[49], attached[49], watchdog;
+static bool modes[49], levels[49], attached[49], watchdog, input_set[49], input_level[49];
 static uint64_t edges[49];
 
 static void event(const char *kind, uint64_t pin, uint64_t value) {
@@ -34,7 +34,13 @@ bool npp_hal_sdk_gpio_write(uint64_t pin, bool high) {
     if (high && !levels[pin] && attached[pin] && edges[pin] != UINT64_MAX) ++edges[pin];
     levels[pin] = high; event("gpio_write", pin, high); return true;
 }
-uint64_t npp_hal_sdk_gpio_read(uint64_t pin) { tick(); return pin < 49 ? levels[pin] : 2; }
+uint64_t npp_hal_sdk_gpio_read(uint64_t pin) {
+    tick();
+    if (pin >= 49) return 2;
+    uint64_t value = !modes[pin] && input_set[pin] ? input_level[pin] : levels[pin];
+    event("gpio_read", pin, value);
+    return value;
+}
 void npp_hal_sdk_sleep(uint64_t ms) {
     tick();
     if (ms > 60000 || now_us > UINT64_MAX - ms * 1000) {
@@ -72,8 +78,15 @@ bool npp_hal_sdk_watchdog_remove(void) {
     watchdog = false; return true;
 }
 int main(int argc, char **argv) {
-    if (argc != 2) return 2;
+    if (argc < 2 || argc > 51) return 2;
     limit = strtoull(argv[1], NULL, 10);
     if (!limit || limit > 10000) return 2;
+    for (int i = 2; i < argc; ++i) {
+        char *end;
+        unsigned long pin = strtoul(argv[i], &end, 10);
+        if (end == argv[i] || pin >= 49 || *end != '=' ||
+            (end[1] != '0' && end[1] != '1') || end[2] || input_set[pin]) return 2;
+        input_set[pin] = true; input_level[pin] = end[1] == '1';
+    }
     npp_fw_run(); event("complete", 0, steps); return 0;
 }
