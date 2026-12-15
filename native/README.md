@@ -71,10 +71,12 @@ The generated-C regression harness exercises these primitives alongside CRC and 
 
 ## Experimental aggregate support
 
-The embedded C emitter now supports scalar record fields, value copies, fixed integer/bool arrays (1–4096 elements), checked indexing and plain stores, and typed pointers to integer/bool storage, including explicit dereference stores. The existing semantic analyzer checks borrowing and types. Dynamic array bounds use a GCC/Clang trap; raw pointers passed through FFI must be valid. Nested records, slices, strings, generic functions, floating point and compound aggregate stores remain unsupported in this backend. Host C regression tests cover copies, index bounds and pointer writes.
+The embedded C emitter now supports scalar record fields, value copies, fixed integer/bool arrays (1–4096 elements), checked indexing and plain stores, and typed pointers to integer/bool storage, including explicit dereference stores. The existing semantic analyzer checks borrowing and types. Dynamic array bounds use a GCC/Clang trap; raw pointers passed through FFI must be valid. Nested records, slices, dynamically allocated strings, generic functions, floating point and compound aggregate stores remain unsupported in this backend. Host C regression tests cover copies, index bounds and pointer writes.
 
 Flash protection: bootloader and app headers must identify a 4 MiB S3, the device must report a MAC and capacity, and two full reads must match. Recovery metadata contains MAC, size and SHA-256. `--expected-mac` optionally binds the CLI to a previously probed board. The command writes the staged validated files only; no automatic erase or rebuild occurs.
 
 ## ELF inspection and external debugger
 
 `npp embedded inspect --elf build/program.elf` reports ELF32 load segments, byte counts, permissions and zero-fill size for Xtensa and RISC-V. Counts are ELF segments, not a measured runtime heap or exact flash usage. Start the target-specific OpenOCD yourself, then use `npp embedded debug --elf build/program.elf --confirm` to connect GDB on localhost:3333. Use `--batch` for registers/backtrace and detach. This is an external GDB integration, not an independent hardware debugger. Studio exposes both tools in its Embedded menu.
+
+Immutable, NUL-terminated UTF-8 strings are supported in the embedded emitter as borrowed C string pointers, with literals, equality, byte length and bounded byte access. No allocation, concatenation, string mutation or embedded NUL support. FFI strings must be valid NUL-terminated storage. Fixed-array `len` is supported. Dynamic array indexes are evaluated once before trapping on out-of-range values.

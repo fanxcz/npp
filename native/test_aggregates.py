@@ -28,6 +28,27 @@ fn buffer_sum(index: i64) -> i64 {
     return data[index] + copy[index]
 }
 
+fn string_size(text: string) -> i64 {
+    return string.len(text)
+}
+
+fn string_byte(text: string, index: i64) -> i64 {
+    return string.byte_at(text, index)
+}
+
+fn string_match(text: string) -> bool {
+    return text == "Pult"
+}
+
+fn string_literal() -> string {
+    return "N++"
+}
+
+fn array_len() -> i64 {
+    let data = [1, 2, 3]
+    return len(data)
+}
+
 fn pointer_value() -> i64 {
     let mut value: i64 = 10
     let p = &value
@@ -51,6 +72,13 @@ int main(int argc, char **argv) {
     assert(npp_fw_buffer_sum(0) == 10);
     assert(npp_fw_buffer_sum(2) == 12);
     assert(npp_fw_pointer_value() == 43);
+    assert(npp_fw_string_size("Pult") == 4);
+    assert(npp_fw_string_byte("Pult", 0) == 80);
+    assert(npp_fw_string_byte("Pult", -1) == -1);
+    assert(npp_fw_string_byte("Pult", 4) == -1);
+    assert(npp_fw_string_match("Pult") && !npp_fw_string_match("PULt"));
+    assert(npp_fw_string_size(npp_fw_string_literal()) == 3);
+    assert(npp_fw_array_len() == 3);
     return 0;
 }
 """, encoding="utf-8")

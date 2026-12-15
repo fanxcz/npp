@@ -29,6 +29,8 @@ namespace npp {
                 return "uint64_t";
             case TypeKind::Bool:
                 return "bool";
+            case TypeKind::String:
+                return "const char*";
             case TypeKind::Void:
                 return "void";
             case TypeKind::Pointer:
@@ -46,7 +48,7 @@ namespace npp {
                        std::to_string(type.arraySize);
             default:
                 unsupported(span,
-                            "only u64, other integers, bool, void and scalar aggregates supported");
+                            "only u64, other integers, bool, string, void and scalar aggregates supported");
             }
         }
 
@@ -100,31 +102,89 @@ namespace npp {
             std::map<std::string, Type> locals_;
             std::map<std::string, const StructDecl*> records_;
             std::map<std::string, Type> arrays_;
+            bool strings_ = false;
 
             void registerType(const Type& type, const SourceSpan& span) {
                 const auto name = cType(type, span);
+                if (type.kind == TypeKind::String)
+                    strings_ = true;
                 if (type.kind == TypeKind::Array)
                     arrays_.emplace(name, type);
             }
 
+            void registerExpr(const Expr& expr) {
+                if (dynamic_cast<const StringExpr*>(&expr)) {
+                    strings_ = true;
+                } else if (const auto* binary = dynamic_cast<const BinaryExpr*>(&expr)) {
+                    registerExpr(*binary->lhs);
+                    registerExpr(*binary->rhs);
+                } else if (const auto* unary = dynamic_cast<const UnaryExpr*>(&expr)) {
+                    registerExpr(*unary->rhs);
+                } else if (const auto* call = dynamic_cast<const CallExpr*>(&expr)) {
+                    for (const auto& arg : call->args)
+                        registerExpr(*arg);
+                } else if (const auto* record = dynamic_cast<const StructInitExpr*>(&expr)) {
+                    for (const auto& field : record->fields)
+                        registerExpr(*field.second);
+                } else if (const auto* member = dynamic_cast<const MemberExpr*>(&expr)) {
+                    registerExpr(*member->object);
+                } else if (const auto* index = dynamic_cast<const IndexExpr*>(&expr)) {
+                    registerExpr(*index->object);
+                    registerExpr(*index->index);
+                } else if (const auto* array = dynamic_cast<const ArrayExpr*>(&expr)) {
+                    for (const auto& item : array->elements)
+                        registerExpr(*item);
+                }
+            }
+
             void registerBlock(const Block& block) {
                 for (const auto& stmt : block.statements) {
-                    if (const auto* local = dynamic_cast<const LetStmt*>(stmt.get()))
+                    if (const auto* local = dynamic_cast<const LetStmt*>(stmt.get())) {
                         registerType(local->type, local->span);
-                    else if (const auto* branch = dynamic_cast<const IfStmt*>(stmt.get())) {
+                        registerExpr(*local->init);
+                    } else if (const auto* branch = dynamic_cast<const IfStmt*>(stmt.get())) {
+                        registerExpr(*branch->cond);
                         registerBlock(*branch->thenBlock);
                         if (branch->elseBlock)
                             registerBlock(*branch->elseBlock);
-                    } else if (const auto* loop = dynamic_cast<const WhileStmt*>(stmt.get()))
+                    } else if (const auto* loop = dynamic_cast<const WhileStmt*>(stmt.get())) {
+                        registerExpr(*loop->cond);
                         registerBlock(*loop->body);
+                    } else if (const auto* ret = dynamic_cast<const ReturnStmt*>(stmt.get())) {
+                        if (ret->expr)
+                            registerExpr(*ret->expr);
+                    } else if (const auto* value = dynamic_cast<const ExprStmt*>(stmt.get())) {
+                        registerExpr(*value->expr);
+                    } else if (const auto* assign = dynamic_cast<const AssignStmt*>(stmt.get())) {
+                        registerExpr(*assign->value);
+                    } else if (const auto* member = dynamic_cast<const MemberAssignStmt*>(stmt.get())) {
+                        registerExpr(*member->object);
+                        registerExpr(*member->value);
+                    } else if (const auto* index = dynamic_cast<const IndexAssignStmt*>(stmt.get())) {
+                        registerExpr(*index->object);
+                        registerExpr(*index->index);
+                        registerExpr(*index->value);
+                    } else if (const auto* pointer = dynamic_cast<const DerefAssignStmt*>(stmt.get())) {
+                        registerExpr(*pointer->target);
+                        registerExpr(*pointer->value);
+                    }
                 }
             }
 
             void emitTypes(const Program& program) {
                 if (!arrays_.empty()) {
-                    out_ << "#define npp_checked_index(i, n) "
-                            "((uint64_t)(i) < (uint64_t)(n) ? (uint64_t)(i) : "
-                            "(__builtin_trap(), UINT64_C(0)))\n";
+                    out_ << "static inline uint64_t npp_checked_index(int64_t i, uint64_t n) {\n"
+                            "    if (i < 0 || (uint64_t)i >= n) __builtin_trap();\n"
+                            "    return (uint64_t)i;\n}\n";
+                }
+                // Helpers are inline so unused operations do not require a runtime.
+                if (strings_) {
+                    out_ << "static inline int64_t npp_emb_strlen(const char* s) {\n"
+                            "    int64_t n = 0; while (s[n]) ++n; return n;\n}\n"
+                            "static inline int64_t npp_emb_byte_at(const char* s, int64_t i) {\n"
+                            "    return i >= 0 && i < npp_emb_strlen(s) ? (unsigned char)s[i] : -1;\n}\n"
+                            "static inline bool npp_emb_streq(const char* a, const char* b) {\n"
+                            "    while (*a && *a == *b) { ++a; ++b; } return *a == *b;\n}\n";
                 }
                 for (const auto& [name, type] : arrays_) {
                     out_ << "typedef struct { " << cType(*type.element, {}) << " data["
@@ -146,6 +206,8 @@ namespace npp {
                     return i->literalType;
                 if (dynamic_cast<const BoolExpr*>(&expr))
                     return Type::boolean();
+                if (dynamic_cast<const StringExpr*>(&expr))
+                    return Type::string();
                 if (auto* v = dynamic_cast<const VarExpr*>(&expr))
                     return locals_.at(v->name);
                 if (auto* b = dynamic_cast<const BinaryExpr*>(&expr)) {
@@ -230,6 +292,15 @@ namespace npp {
                     out_ << "UINT64_C(" << integer->value << "))";
                 } else if (const auto* boolean = dynamic_cast<const BoolExpr*>(&expr)) {
                     out_ << (boolean->value ? "true" : "false");
+                } else if (const auto* string = dynamic_cast<const StringExpr*>(&expr)) {
+                    if (string->value.find('\0') != std::string::npos)
+                        unsupported(expr.span, "embedded strings cannot contain NUL bytes");
+                    out_ << '"';
+                    for (const unsigned char byte : string->value) {
+                        out_ << '\\' << char('0' + ((byte >> 6) & 7))
+                             << char('0' + ((byte >> 3) & 7)) << char('0' + (byte & 7));
+                    }
+                    out_ << '"';
                 } else if (const auto* variable = dynamic_cast<const VarExpr*>(&expr)) {
                     out_ << "v_" << variable->name;
                 } else if (const auto* array = dynamic_cast<const ArrayExpr*>(&expr)) {
@@ -279,6 +350,18 @@ namespace npp {
                     expression(*unary->rhs);
                     out_ << ')';
                 } else if (const auto* binary = dynamic_cast<const BinaryExpr*>(&expr)) {
+                    if (operandType(*binary->lhs).kind == TypeKind::String) {
+                        if (binary->op != TokenKind::EqualEqual && binary->op != TokenKind::BangEqual)
+                            unsupported(expr.span, "embedded strings support equality only");
+                        if (binary->op == TokenKind::BangEqual)
+                            out_ << '!';
+                        out_ << "npp_emb_streq(";
+                        expression(*binary->lhs);
+                        out_ << ", ";
+                        expression(*binary->rhs);
+                        out_ << ')';
+                        return;
+                    }
                     const char* op;
                     switch (binary->op) {
                     case TokenKind::Ampersand:
@@ -358,6 +441,26 @@ namespace npp {
                     expression(*binary->rhs);
                     out_ << ')';
                 } else if (const auto* call = dynamic_cast<const CallExpr*>(&expr)) {
+                    if (allowCall && (call->callee == "len" || call->callee == "string.len" ||
+                                      call->callee == "string.byte_at")) {
+                        const auto type = operandType(*call->args[0]);
+                        if (type.kind == TypeKind::Array && call->callee == "len") {
+                            out_ << "((void)(";
+                            expression(*call->args[0]);
+                            out_ << "), INT64_C(" << type.arraySize << "))";
+                            return;
+                        }
+                        if (type.kind != TypeKind::String)
+                            unsupported(expr.span, "embedded length expects a fixed array or string");
+                        out_ << (call->callee == "string.byte_at" ? "npp_emb_byte_at(" : "npp_emb_strlen(");
+                        expression(*call->args[0]);
+                        if (call->args.size() == 2) {
+                            out_ << ", ";
+                            expression(*call->args[1]);
+                        }
+                        out_ << ')';
+                        return;
+                    }
                     if (!allowCall || !names_.contains(call->callee))
                         unsupported(expr.span,
                                     "use declared calls as separate statements or assign their "
