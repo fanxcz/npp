@@ -72,3 +72,5 @@ The generated-C regression harness exercises these primitives alongside CRC and 
 ## Experimental aggregate support
 
 The embedded C emitter now supports scalar record fields, value copies, fixed integer/bool arrays (1–4096 elements), checked indexing and plain stores, and typed pointers to integer/bool storage, including explicit dereference stores. The existing semantic analyzer checks borrowing and types. Dynamic array bounds use a GCC/Clang trap; raw pointers passed through FFI must be valid. Nested records, slices, strings, generic functions, floating point and compound aggregate stores remain unsupported in this backend. Host C regression tests cover copies, index bounds and pointer writes.
+
+Flash protection: bootloader and app headers must identify a 4 MiB S3, the device must report a MAC and capacity, and two full reads must match. Recovery metadata contains MAC, size and SHA-256. `--expected-mac` optionally binds the CLI to a previously probed board. The command writes the staged validated files only; no automatic erase or rebuild occurs.

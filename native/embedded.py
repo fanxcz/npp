@@ -1,6 +1,8 @@
 """Experimental embedded CLI: RAM builds or ESP-IDF project operations."""
 import argparse
+import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -57,32 +59,73 @@ def validate_flash_map(project):
             raise ValueError("Overlapping image ranges")
         ranges.append((offset, offset + size))
         images.append((offset, path))
-    if not any(lo == 0 for lo, _ in ranges) or not any(lo == 0x8000 for lo, _ in ranges) or not any(lo >= 0x10000 for lo, _ in ranges):
-        raise ValueError("Expected complete bootloader, partition table and app image")
+    by_offset = dict(images)
+    if 0 not in by_offset or 0x8000 not in by_offset:
+        raise ValueError("Expected complete bootloader and partition table")
+    app = data.get("app", {})
+    app_offset = int(str(app.get("offset", "0x10000")), 0)
+    if app_offset < 0x10000 or app_offset not in by_offset:
+        raise ValueError("Expected application image")
+    for offset in (0, app_offset):
+        with by_offset[offset].open("rb") as stream:
+            header = stream.read(24)
+        if len(header) != 24 or header[0] != 0xE9 or int.from_bytes(header[12:14], "little") != 9:
+            raise ValueError("Image header is not ESP32-S3")
+        if header[3] >> 4 != 2:
+            raise ValueError("Image header does not declare 4 MiB flash")
     return sorted(images)
 
 
-def flash(project, port):
+def probe_identity(text):
+    size = re.search(r"Detected flash size:\s*4\s*MB\b", text, re.I)
+    mac = re.search(r"\bMAC:\s*((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\b", text, re.I)
+    if not size or not mac:
+        raise ValueError("Expected 4 MiB flash and verified MAC")
+    return mac.group(1).lower()
+
+
+def flash(project, port, expected_mac=None):
     images = validate_flash_map(project)
-    # Back up before writing. A second read must match exactly.
+    # Keep a snapshot of the validated images. Never rebuild during flash.
     esptool = [sys.executable, "-m", "esptool", "--chip", "esp32s3", "--port", port]
-    info = subprocess.check_output(esptool + ["flash-id"], text=True)
-    if "Detected flash size: 4MB" not in info:
-        raise ValueError("Expected detected 4 MB ESP32-S3 flash")
+    probe = esptool + ["--after", "no-reset", "flash-id"]
+    mac = probe_identity(subprocess.check_output(probe, text=True))
+    if expected_mac and mac != expected_mac.lower():
+        raise ValueError("Selected board identity changed")
     backup_dir = project / "backups"
     backup_dir.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = backup_dir / ("esp32s3-" + stamp + ".bin")
-    subprocess.run(esptool + ["read-flash", "0", "0x400000", str(backup)], check=True)
-    if backup.stat().st_size != S3_CAPACITY:
-        raise ValueError("Incomplete backup; refusing to flash")
     with tempfile.TemporaryDirectory() as tmp:
-        verify = Path(tmp) / "verify.bin"
-        subprocess.run(esptool + ["read-flash", "0", "0x400000", str(verify)], check=True)
-        if backup.read_bytes() != verify.read_bytes():
+        work = Path(tmp)
+        staged = []
+        for offset, path in images:
+            copy = work / (hex(offset) + ".bin")
+            copy.write_bytes(path.read_bytes())
+            staged.append((offset, copy))
+        # Two complete independent reads before any write.
+        read = esptool + ["--after", "no-reset", "read-flash", "0", "0x400000"]
+        partial = backup.with_suffix(".partial")
+        subprocess.run(read + [str(partial)], check=True)
+        if partial.stat().st_size != S3_CAPACITY:
+            raise ValueError("Incomplete backup; refusing to flash")
+        verify = work / "verify.bin"
+        subprocess.run(read + [str(verify)], check=True)
+        data = partial.read_bytes()
+        if data != verify.read_bytes():
             raise ValueError("Backup verification failed; refusing to flash")
-    print("Verified backup:", backup, flush=True)
-    # Write exactly the validated images, rather than asking IDF to rebuild.\n    command = esptool + ["write-flash", "--flash-size", "4MB"]\n    for offset, path in images:\n        command.extend([hex(offset), str(path)])\n    subprocess.run(command, check=True)
+        if probe_identity(subprocess.check_output(probe, text=True)) != mac:
+            raise ValueError("Board changed during backup; refusing to flash")
+        partial.rename(backup)
+        backup.with_suffix(".bin.json").write_text(json.dumps({
+            "chip": "esp32s3", "mac": mac, "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }, indent=2) + "\n", encoding="utf-8")
+        print("Verified backup:", backup, flush=True)
+        command = esptool + ["write-flash", "--flash-size", "4MB"]
+        for offset, path in staged:
+            command.extend([hex(offset), str(path)])
+        subprocess.run(command, check=True)
 
 
 def main(argv=None):
@@ -101,6 +144,7 @@ def main(argv=None):
         p.add_argument("--project", type=Path, default=Path.cwd())
         if name == "flash":
             p.add_argument("--confirm", action="store_true", help="Allow replacement of the existing flash layout after backup")
+            p.add_argument("--expected-mac", help="Refuse to flash if the probed board differs")
     args = parser.parse_args(argv)
     if args.action == "boards":
         for name, profile in PROFILES.items():
@@ -110,8 +154,8 @@ def main(argv=None):
         build(args.compiler, args.ram.resolve(), args.out.resolve(), args.board)
         return
     project = project_root(args.project)
-    idf = idf_command()
     if args.action == "build":
+        idf = idf_command()
         if args.board != "esp32s3":
             parser.error("IDF project mode currently supports ESP32-S3 only")
         env = dict(os.environ, NPP_COMPILER=str(Path(args.compiler).resolve()))
@@ -120,9 +164,9 @@ def main(argv=None):
     elif args.action == "flash":
         if not args.confirm:
             parser.error("Flash replaces the existing layout. Use --confirm to authorize after reviewing recovery instructions.")
-        flash(project, args.port)
+        flash(project, args.port, args.expected_mac)
     else:
-        subprocess.run(idf + ["-p", args.port, "monitor"], cwd=project, check=True)
+        subprocess.run(idf_command() + ["-p", args.port, "monitor"], cwd=project, check=True)
 
 
 if __name__ == "__main__":
