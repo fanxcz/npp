@@ -105,6 +105,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'staged npp self-test failed' }
 
       - name: Smoke test installed embedded SDK
+        if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/v4.')
         shell: pwsh
         run: |
           $exe = if ($IsWindows) { './dist/bin/npp.exe' } else { './dist/bin/npp' }
@@ -142,6 +143,7 @@ jobs:
           }
           if (-not $makensis) { throw 'makensis.exe not found after choco install nsis' }
           $version = (Select-String -Path 'CMakeLists.txt' -Pattern 'VERSION ([0-9]+[.][0-9]+[.][0-9]+)').Matches[0].Groups[1].Value
+          if ($version -eq '4.0.0') { $version = '4.0.0-dev.1' }
           # NSIS resolves File paths relative to the script; pass an absolute stage dir.
           $dist = Join-Path (Get-Location).Path 'dist'
           & $makensis "/DNPP_VERSION=$version" "/DDIST_DIR=$dist" scripts/npp-setup.nsi
@@ -207,6 +209,10 @@ jobs:
             echo 'Expected a version tag such as v3.1.0 or v3.1.0-rc.1' >&2
             exit 1
           fi
+          if grep -q 'project(npp VERSION 4.0.0 ' CMakeLists.txt; then
+            test "$tag" = v4.0.0-dev.1
+            test "$GITHUB_REF" = refs/heads/main
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Check out the resolved tag for its changelog
@@ -259,18 +265,15 @@ jobs:
           tag="$TAG"
           shopt -s nullglob
           manifests=(artifacts/*.sha256)
-          test "${#manifests[@]}" -eq 4
+          expected=4
+          if [[ "$tag" == v4.* ]]; then expected=7; fi
+          test "${#manifests[@]}" -eq "$expected"
           (cd artifacts && sha256sum --strict -c -- *.sha256)
           flags=()
           if [[ "$tag" == *-* ]]; then flags+=(--prerelease --latest=false); fi
           gh release view "$tag" >/dev/null 2>&1 && exists=1 || exists=0
-          if [ "$exists" = "1" ] && [[ "$tag" == v4.* ]]; then
-            echo "Existing 4.x release is immutable; refusing to replace assets."
+          if [ "$exists" = "1" ]; then
+            echo "Existing release is immutable; refusing to replace assets."
             exit 0
           fi
-          if [ "$exists" = "1" ]; then
-            gh release edit "$tag" --notes-file release-notes.md
-            gh release upload "$tag" artifacts/* --clobber
-          else
-            gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md "${flags[@]}"
-          fi
+          gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md "${flags[@]}"

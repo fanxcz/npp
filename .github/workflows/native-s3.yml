@@ -23,6 +23,7 @@ jobs:
       - run: python native/test_simulator.py build/npp
       - run: ./build/npp embedded simulate --source native/simulate_demo.npp --steps 100
       - run: python native/test_embedded_cli.py
+      - run: python scripts/test_main_release_gate.py
       - run: ./build/npp embedded boards
       - run: python studio/test_lab.py
       - run: python native/native.py --target esp32c3 --install
