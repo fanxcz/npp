@@ -1,0 +1,96 @@
+"""Host C ABI and policy tests for the embedded standard profile."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+ENV = dict(os.environ, NPP_STD_DIR=str(ROOT / "idf/stdlib"))
+IMPORTS = "import std.embedded\nimport std.usb\nimport std.hid\nimport std.wifi\nimport std.ble\nimport std.fat\nimport std.http\nimport std.websocket\nimport std.network\nimport std.gpio\nimport std.flash\nimport std.psram\nimport std.crypto\nimport std.ota\nimport std.tasks\nimport std.interrupts\nimport std.watchdog\n"
+
+with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    source = work / "sdk.npp"
+    source.write_text(IMPORTS + "\nfn run() {}\n")
+    code = subprocess.check_output([sys.argv[1], "emit-embedded-c", str(source)], env=ENV, text=True)
+    harness = work / "test.c"
+    harness.write_text(code + """
+#include <assert.h>
+
+uint64_t npp_hal_sdk_chip_info(uint64_t f) { return f == 1 ? 2 : 9; }
+uint64_t npp_hal_sdk_micros(void) { return 100; }
+bool npp_hal_sdk_gpio_mode(uint64_t p, bool o) { return p == 4 && o; }
+bool npp_hal_sdk_gpio_write(uint64_t p, bool h) { return p == 4 && h; }
+uint64_t npp_hal_sdk_gpio_read(uint64_t p) { return p == 4 ? 1 : 2; }
+bool npp_hal_sdk_wifi_connected(void) { return false; }
+int64_t npp_hal_sdk_wifi_rssi(void) { return -128; }
+uint64_t npp_hal_sdk_flash_size(void) { return 4194304; }
+bool npp_hal_sdk_nvs_init(void) { return true; }
+bool npp_hal_sdk_nvs_set(uint64_t k, uint64_t v) { return k == 1 && v == 42; }
+bool npp_hal_sdk_nvs_get(uint64_t k, uint64_t *v) { if (k != 1 || !v) return false; *v = 42; return true; }
+uint64_t npp_hal_sdk_psram(uint64_t f) { return f == 0 ? 2097152 : 1048576; }
+bool npp_hal_sdk_sha256(uint8_t *input, uint64_t len, uint8_t *output) { (void)input; (void)len; (void)output; return false; }
+uint64_t npp_hal_sdk_ota_capacity(void) { return 1048576; }
+void npp_hal_sdk_sleep(uint64_t ms) { assert(ms == 1); }
+uint64_t npp_hal_sdk_task_count(void) { return 3; }
+bool npp_hal_sdk_irq_attach(uint64_t p) { return p == 4; }
+bool npp_hal_sdk_irq_detach(uint64_t p) { return p == 4; }
+uint64_t npp_hal_sdk_irq_take(uint64_t p) { return p == 4 ? 2 : UINT64_MAX; }
+bool npp_hal_sdk_watchdog_add(void) { return true; }
+bool npp_hal_sdk_watchdog_feed(void) { return true; }
+bool npp_hal_sdk_watchdog_remove(void) { return true; }
+
+int main(void) {
+    assert(npp_fw_embedded_cores() == 2);
+    assert(npp_fw_embedded_span_fits(UINT64_MAX - 1, 1, UINT64_MAX));
+    assert(!npp_fw_embedded_span_fits(UINT64_MAX - 1, 2, UINT64_MAX));
+    assert(npp_fw_usb_endpoint_valid(0x81, 64));
+    assert(!npp_fw_usb_endpoint_valid(0x80, 64));
+    assert(npp_fw_hid_axis_wire(-127) == 129);
+    assert(npp_fw_hid_axis_wire(-128) == 256);
+    assert(npp_fw_hid_mouse_pack(1, 2, 3, 4, 5) == UINT64_C(0x0504030201));
+    assert(npp_fw_hid_gamepad_pack(1, 2, 3, 4, 0xabcd) == UINT64_C(0xabcd04030201));
+    assert(npp_fw_hid_modifier_mask(231) == 128);
+    assert(npp_fw_wifi_passphrase_length(8));
+    assert(!npp_fw_wifi_passphrase_length(7));
+    assert(!npp_fw_wifi_connected() && npp_fw_wifi_rssi() == -128);
+    assert(npp_fw_ble_scan_window_valid(16, 8));
+    assert(!npp_fw_ble_scan_window_valid(8, 16));
+    assert(npp_fw_fat_sector_size_valid(512));
+    assert(!npp_fw_fat_cluster_size_valid(3));
+    assert(npp_fw_http_admit(true, true, 9, 8) == 413);
+    assert(npp_fw_http_admit(false, true, 0, 8) == 403);
+    assert(npp_fw_websocket_client_frame(9, true, true, 125, 1024));
+    assert(!npp_fw_websocket_client_frame(9, true, true, 126, 1024));
+    assert(npp_fw_websocket_unmask(0x55, 0x44332211, 1) == 0x77);
+    assert(npp_fw_network_ipv4(192, 168, 4, 1) == UINT64_C(0xc0a80401));
+    assert(!npp_fw_network_port_valid(0));
+    assert(npp_fw_gpio_output(4) && !npp_fw_gpio_output(1000));
+    assert(npp_fw_gpio_read(4) == 1);
+    assert(npp_fw_flash_size() == 4194304);
+    assert(!npp_fw_flash_span_valid(4194304, 1));
+    uint64_t value = 0;
+    assert(npp_fw_flash_settings_init());
+    assert(npp_fw_flash_settings_set(1, 42));
+    assert(npp_fw_flash_settings_get(1, &value) && value == 42);
+    assert(!npp_fw_flash_settings_get(1000000000, &value));
+    assert(npp_fw_psram_total() == 2097152);
+    const char *check = "123456789";
+    uint64_t crc = 65535;
+    for (; *check; ++check) crc = npp_fw_crypto_crc16_byte(crc, (uint8_t)*check);
+    assert(crc == 0x29b1);
+    assert(npp_fw_ota_chunk_fits(1023, 1, 1024));
+    assert(!npp_fw_ota_chunk_fits(1024, 1, 1024));
+    assert(!npp_fw_ota_chunk_fits(0, 1, 1048577));
+    assert(npp_fw_tasks_count() == 3);
+    npp_fw_tasks_sleep(1);
+    assert(npp_fw_interrupts_attach_rising(4) && npp_fw_interrupts_take(4) == 2);
+    assert(npp_fw_interrupts_detach(4));
+    assert(npp_fw_watchdog_subscribe() && npp_fw_watchdog_feed() && npp_fw_watchdog_unsubscribe());
+}
+""")
+    binary = work / "test"
+    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(harness), "-o", str(binary)], check=True)
+    subprocess.run([str(binary)], check=True)
+print("PASS: generated C for 17 embedded modules against a simulated HAL")

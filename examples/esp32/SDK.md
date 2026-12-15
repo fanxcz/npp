@@ -24,3 +24,7 @@ HAL functions (declare as extern "C" fn):
 Choose pins from the board schematic; valid GPIO numbers are not necessarily safe on a particular board. Avoid flash, PSRAM, USB and strapping pins. This SDK does not yet expose SPI, I2C, BLE, USB HID, Wi-Fi credentials or network transport. Hardware validation is pending. Flashing the example can overwrite an existing Pult installation; back up first and use a spare board.
 
 The build matrix includes ESP32-C6 as an experimental target. Both the blink and NVS SDK examples are built by CI; hardware support requires separate verification.
+
+## Embedded standard profile (experimental)
+
+The example project automatically selects `native/idf/stdlib` via NPP_STD_DIR when emitting C. The separate profile keeps desktop `std.crypto` unchanged. The profile includes all 15 named module files plus GPIO and IPv4 network helpers. GPIO, NVS, memory statistics, SHA-256 (mbedTLS), task sleep/count, IRQ counters, task watchdog and Wi-Fi status have IDF-backed calls. USB/HID, BLE, FAT, HTTP, WebSocket, network and OTA include policy/codec or capacity helpers; they do not yet provide full device, radio, file, socket or firmware-update drivers. Build `main/embedded_demo.npp` to exercise linkage without changing GPIO or persistent memory. A host simulation and target build matrix verify ABI and policy; physical hardware testing is still required. For integration use the `native/idf/components/npp_sdk` component and set NPP_STD_DIR when emitting C.
