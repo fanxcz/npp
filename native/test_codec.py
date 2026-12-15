@@ -18,6 +18,13 @@ int main(void) {
     for (int i = -127; i <= 127; ++i) assert(npp_fw_axis_encode(i) == i + 127);
     assert(npp_fw_axis_encode(INT64_MIN) == 255);
     assert(npp_fw_axis_encode(INT64_MAX) == 255);
+    assert(npp_fw_elapsed32(5, UINT32_MAX - 4) == 10);
+    assert(npp_fw_deadline_due32(5, UINT32_MAX - 4, 10));
+    assert(!npp_fw_deadline_due32(5, UINT32_MAX - 4, 11));
+    assert(npp_fw_span_fits(4096, 0, 4096));
+    assert(!npp_fw_span_fits(4097, 0, 4096));
+    assert(!npp_fw_span_fits(UINT64_MAX - 1, 8, UINT64_MAX));
+    assert(npp_fw_span_fits(UINT64_MAX - 1, 1, UINT64_MAX));
 }
 """, encoding="utf-8")
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(harness), "-o", str(work/"test")], check=True)
