@@ -56,3 +56,11 @@ Use native/test_widths.py and native/test_native.py with the host compiler path 
 ## Embedded codec
 
 `modules/codec.npp` provides a CRC-16/CCITT-FALSE byte update and bounded signed-axis encoding for all RAM targets. Initialize CRC to 65535; update once per byte. CRC detects accidental corruption, not authenticity. `axis_encode` maps -127..127 to 0..254; 255 rejects out-of-range values. The host test checks the standard CRC vector and axis bounds. The embedded C emitter also accepts signed 64-bit scalar arithmetic; this is not a native Xtensa code generator or a USB/radio stack.
+
+### Bounds and timing primitives
+
+- `elapsed32(now, start)`: modular unsigned 32-bit elapsed milliseconds. Poll before a complete counter wrap (approximately 49.7 days).
+- `deadline_due32(now, start, interval)`: compare elapsed milliseconds with an interval, using the same wrap constraint.
+- `span_fits(offset, length, capacity)`: validate a byte range without adding offset and length; an empty range at capacity is valid. This is a bounds helper, not a flash driver.
+
+The generated-C regression harness exercises these primitives alongside CRC and signed-axis encoding. These functions are experimental scalar SDK utilities; no claim of native USB, radio or flash support is made.
