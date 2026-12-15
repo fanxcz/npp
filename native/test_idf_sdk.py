@@ -47,6 +47,16 @@ int64_t npp_hal_sdk_tcp_receive(uint8_t *data, uint64_t length) { return tcp_ope
 void npp_hal_sdk_tcp_close(void) { tcp_open = false; }
 bool npp_hal_sdk_wifi_connected(void) { return false; }
 int64_t npp_hal_sdk_wifi_rssi(void) { return -128; }
+static bool fat_mounted;
+bool npp_hal_sdk_fat_mount(void) { fat_mounted = true; return true; }
+bool npp_hal_sdk_fat_unmount(void) { fat_mounted = false; return true; }
+int64_t npp_hal_sdk_fat_read(uint8_t *name, uint64_t n, uint64_t o, uint8_t *data, uint64_t len) {
+    return fat_mounted && name && n && !o && data ? (int64_t)len : -1;
+}
+int64_t npp_hal_sdk_fat_write(uint8_t *name, uint64_t n, uint64_t o, uint8_t *data, uint64_t len) {
+    return fat_mounted && name && n && !o && data ? (int64_t)len : -1;
+}
+bool npp_hal_sdk_fat_remove(uint8_t *name, uint64_t n) { return fat_mounted && name && n; }
 uint64_t npp_hal_sdk_flash_size(void) { return 4194304; }
 bool npp_hal_sdk_nvs_init(void) { return true; }
 bool npp_hal_sdk_nvs_set(uint64_t k, uint64_t v) { return k == 1 && v == 42; }
@@ -100,6 +110,12 @@ int main(void) {
     assert(!npp_fw_ble_scan_window_valid(8, 16));
     assert(npp_fw_fat_sector_size_valid(512));
     assert(!npp_fw_fat_cluster_size_valid(3));
+    uint8_t file_name[] = "TEST.TXT", file_data[4] = {0};
+    assert(npp_fw_fat_mount());
+    assert(npp_fw_fat_write(file_name, 8, 0, file_data, 4) == 4);
+    assert(npp_fw_fat_read(file_name, 8, 0, file_data, 4) == 4);
+    assert(npp_fw_fat_write(file_name, 8, 4194304, file_data, 4) == -1);
+    assert(npp_fw_fat_remove(file_name, 8) && npp_fw_fat_unmount());
     assert(npp_fw_http_admit(true, true, 9, 8) == 413);
     assert(npp_fw_http_admit(false, true, 0, 8) == 403);
     assert(npp_fw_websocket_client_frame(9, true, true, 125, 1024));

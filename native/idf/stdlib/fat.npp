@@ -9,3 +9,42 @@ fn fat_cluster_size_valid(sectors: u64) -> bool {
     }
     return (sectors & (sectors - 1)) == 0
 }
+
+// Existing FAT partition named nppfat. Mount never formats the volume.
+extern "C" fn npp_hal_sdk_fat_mount() -> bool
+extern "C" fn npp_hal_sdk_fat_unmount() -> bool
+extern "C" fn npp_hal_sdk_fat_read(name: *u8, name_len: u64, offset: u64, data: *u8, length: u64) -> i64
+extern "C" fn npp_hal_sdk_fat_write(name: *u8, name_len: u64, offset: u64, data: *u8, length: u64) -> i64
+extern "C" fn npp_hal_sdk_fat_remove(name: *u8, name_len: u64) -> bool
+
+fn fat_mount() -> bool {
+    return npp_hal_sdk_fat_mount()
+}
+
+fn fat_unmount() -> bool {
+    return npp_hal_sdk_fat_unmount()
+}
+
+fn fat_read(name: *u8, name_len: u64, offset: u64, data: *u8, length: u64) -> i64 {
+    if name_len == 0 || name_len > 12 || length == 0 || length > 4096 || offset > 4194304 {
+        return -1
+    }
+    return npp_hal_sdk_fat_read(name, name_len, offset, data, length)
+}
+
+fn fat_write(name: *u8, name_len: u64, offset: u64, data: *u8, length: u64) -> i64 {
+    if name_len == 0 || name_len > 12 || length == 0 || length > 4096 || offset > 4194304 {
+        return -1
+    }
+    if length > 4194304 - offset {
+        return -1
+    }
+    return npp_hal_sdk_fat_write(name, name_len, offset, data, length)
+}
+
+fn fat_remove(name: *u8, name_len: u64) -> bool {
+    if name_len == 0 || name_len > 12 {
+        return false
+    }
+    return npp_hal_sdk_fat_remove(name, name_len)
+}
