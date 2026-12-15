@@ -98,7 +98,7 @@ uint64_t npp_hal_sdk_psram(uint64_t field) {
 
 bool npp_hal_sdk_sha256(uint8_t *input, uint64_t length, uint8_t *output) {
     if (!input || !output || length > 4096) return false;
-    return mbedtls_sha256(input, (size_t)length, output) == 0;
+    return mbedtls_sha256(input, (size_t)length, output, 0) == 0;
 }
 
 uint64_t npp_hal_sdk_ota_capacity(void) {
