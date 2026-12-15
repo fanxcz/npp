@@ -20,6 +20,8 @@ jobs:
       - run: python native/test_codec.py build/npp
       - run: python native/test_aggregates.py build/npp
       - run: python native/test_idf_sdk.py build/npp
+      - run: python native/test_simulator.py build/npp
+      - run: ./build/npp embedded simulate --source native/simulate_demo.npp --steps 100
       - run: python native/test_embedded_cli.py
       - run: ./build/npp embedded boards
       - run: python studio/test_lab.py

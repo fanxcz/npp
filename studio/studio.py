@@ -144,6 +144,7 @@ class Studio(Workspace, tk.Tk):
         self.ide_menu(menu)
         embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
+        embedded_menu.add_command(label="Simulate current N++ file",command=lambda:self.embedded_project("simulate"))
         embedded_menu.add_command(label="Inspect ELF memory segments…",command=lambda:self.embedded_project("inspect"))
         embedded_menu.add_command(label="Read debug registers via OpenOCD…",command=lambda:self.embedded_project("debug"))
         embedded_menu.add_command(label="Build Pult / IDF project…",command=lambda:self.embedded_project("build"))
@@ -359,6 +360,11 @@ class Studio(Workspace, tk.Tk):
             return
         if action=="boards":
             self.launch([compiler,"embedded","boards"])
+            return
+        if action=="simulate":
+            doc=self.doc()
+            if not doc or not self.save(doc) or not doc.path or doc.path.suffix.lower()!=".npp":return
+            self.launch([compiler,"embedded","simulate","--source",doc.path])
             return
         if action in ("inspect","debug"):
             elf=filedialog.askopenfilename(initialdir=self.workspace,parent=self,filetypes=[("ELF files","*.elf"),("All files","*")])

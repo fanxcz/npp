@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from native import PROFILES, build
 from embedded_debug import debug, print_report
+from simulator import run_simulation
 
 S3_CAPACITY = 4 * 1024 * 1024
 
@@ -134,6 +135,10 @@ def main(argv=None):
     parser.add_argument("--compiler", required=True)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("boards")
+    sim = sub.add_parser("simulate")
+    sim.add_argument("--source", type=Path, required=True)
+    sim.add_argument("--steps", type=int, default=500)
+    sim.add_argument("--cc")
     info = sub.add_parser("inspect")
     info.add_argument("--elf", type=Path, required=True)
     dbg = sub.add_parser("debug")
@@ -155,6 +160,9 @@ def main(argv=None):
             p.add_argument("--confirm", action="store_true", help="Allow replacement of the existing flash layout after backup")
             p.add_argument("--expected-mac", help="Refuse to flash if the probed board differs")
     args = parser.parse_args(argv)
+    if args.action == "simulate":
+        run_simulation(args.compiler, args.source, args.steps, args.cc)
+        return
     if args.action == "inspect":
         print_report(args.elf)
         return
