@@ -23,7 +23,7 @@ fn run() {
     let cores: u64 = embedded_cores()
     let count: u64 = tasks_count()
     if capacity > 0 && cores > 0 && count > 0 {
-        let pause: u64 = 1000 + (memory & 1)
+        let pause: u64 = 1000 +(memory & 1)
         while true {
             tasks_sleep(pause)
         }

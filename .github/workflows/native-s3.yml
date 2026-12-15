@@ -1,7 +1,6 @@
 name: Native S3 RAM
 on:
   push:
-    paths: ['native/**', 'src/**', '.github/workflows/native-s3.yml']
   workflow_dispatch:
 permissions:
   contents: read

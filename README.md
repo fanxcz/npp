@@ -17,10 +17,12 @@ This repository is the source of truth for the language. The documentation disti
 
 ## Start here
 
+**Stable:** [3.0.0](https://github.com/fanxcz/nplusplus/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/nplusplus/actions) · [Platform preview PR](https://github.com/fanxcz/nplusplus/pull/5).
+
 [Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2)
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
-support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
+Published archives support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
 start](studio/README.md) for the Arduino-free ESP32-S3 SuperMini example,
 verification commands and a short interview demo. The SDK builds a RAM-only
 image; physical-board validation is separate from build, image and loopback tests.

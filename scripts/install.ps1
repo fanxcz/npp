@@ -13,7 +13,7 @@ $Prefix = if ($env:NPP_PREFIX) { $env:NPP_PREFIX } else { Join-Path $env:LOCALAP
 function Info($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Die($msg)  { Write-Host "error: $msg" -ForegroundColor Red; exit 1 }
 
-$arch = if ([Environment]::Is64BitOperatingSystem) { 'x86_64' } else { Die 'only x86_64 Windows builds are published' }
+$arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -eq 'X64') { 'x86_64' } else { Die 'only x86_64 Windows builds are published' }
 $asset = "npp-windows-$arch.zip"
 
 if ($env:NPP_VERSION) {
@@ -33,13 +33,34 @@ try {
     $zip = Join-Path $tmp $asset
     Invoke-WebRequest -Uri "$base/$asset" -OutFile $zip -UseBasicParsing
     $sumUrl = "$base/$asset.sha256"
-    try {
-        $expected = (Invoke-WebRequest -Uri $sumUrl -UseBasicParsing).Content.Trim().Split(' ')[0]
-        $actual   = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
-        if ($actual -ne $expected) { Die 'checksum mismatch' }
-    } catch [System.Net.WebException] {
-        # No checksum published; continue without verification.
-    }
+    $sidecar = (Invoke-WebRequest -Uri $sumUrl -UseBasicParsing).Content.Trim()
+    if ($sidecar -notmatch '^([0-9a-fA-F]{64})\s+\*?([^\r\n]+)
+
+    New-Item -ItemType Directory -Path $Prefix -Force | Out-Null
+    Expand-Archive -Path $zip -DestinationPath $Prefix -Force
+} finally {
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+}
+
+$bin = Join-Path $Prefix 'bin\npp.exe'
+if (-not (Test-Path $bin)) { Die "installed binary not found at $bin" }
+
+# Persist the bin directory on the user PATH (idempotent).
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$binDir   = Split-Path -Parent $bin
+if (($userPath -split ';') -notcontains $binDir) {
+    [Environment]::SetEnvironmentVariable('Path', "$userPath;$binDir", 'User')
+    Info "added $binDir to your user PATH (restart your terminal to pick it up)"
+}
+
+Info "installed: $((& $bin --version) -join ' ')"
+Write-Host ''
+Write-Host 'Verify with:  npp --version ; npp doctor'
+) { Die 'invalid checksum sidecar' }
+    $expected = $Matches[1].ToLowerInvariant()
+    if ($Matches[2] -ne $asset) { Die 'checksum filename mismatch' }
+    $actual = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
+    if ($actual -ne $expected) { Die 'checksum mismatch' }
 
     New-Item -ItemType Directory -Path $Prefix -Force | Out-Null
     Expand-Archive -Path $zip -DestinationPath $Prefix -Force
