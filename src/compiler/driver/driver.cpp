@@ -41,7 +41,8 @@ namespace npp {
             }
             if (cmd == "embedded") {
                 if (argc < 3)
-                    throw std::runtime_error("usage: npp embedded <boards|build|flash|monitor|inspect|debug|simulate>");
+                    throw std::runtime_error(
+                        "usage: npp embedded <boards|build|flash|monitor|inspect|debug|simulate>");
                 const std::string action = argv[2];
                 if (action != "boards" && action != "build" && action != "flash" &&
                     action != "monitor" && action != "inspect" && action != "debug" &&
@@ -77,12 +78,13 @@ namespace npp {
                     throw std::runtime_error("native/embedded.py missing from compiler package");
 #ifdef _WIN32
                 const auto local = root / "python" / "python.exe";
-                const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
+                const std::string python =
+                    fs::is_regular_file(local) ? local.string() : "python.exe";
 #else
                 const std::string python = "python3";
 #endif
-                std::vector<std::string> args{python, script.string(), "--compiler",
-                                              executable.string()};
+                std::vector<std::string> args{
+                    python, script.string(), "--compiler", executable.string()};
                 for (int i = 2; i < argc; ++i)
                     args.emplace_back(argv[i]);
                 return runCommand(args);
@@ -101,16 +103,24 @@ namespace npp {
                     throw std::runtime_error("native/native.py missing from compiler package");
 #ifdef _WIN32
                 const auto local = root / "python" / "python.exe";
-                const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
+                const std::string python =
+                    fs::is_regular_file(local) ? local.string() : "python.exe";
 #else
                 const std::string python = "python3";
 #endif
-                const auto out = argc == 4 ? fs::absolute(argv[3]) : fs::current_path() / "build/s3";
-                return runCommand({python, sdk.string(), "--compiler", gExecutable.string(),
-                                   "--out", out.string(), source.string()});
+                const auto out =
+                    argc == 4 ? fs::absolute(argv[3]) : fs::current_path() / "build/s3";
+                return runCommand({python,
+                                   sdk.string(),
+                                   "--compiler",
+                                   gExecutable.string(),
+                                   "--out",
+                                   out.string(),
+                                   source.string()});
             }
             if (cmd == "emit-embedded-c") {
-                if (argc != 3) throw std::runtime_error("usage: npp emit-embedded-c file.npp");
+                if (argc != 3)
+                    throw std::runtime_error("usage: npp emit-embedded-c file.npp");
                 emitEmbeddedC(argv[2]);
                 return 0;
             }
@@ -150,8 +160,8 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
-                    templ != "raylib" && templ != "godot")
+                    templ != "paint" && templ != "server" && templ != "library" &&
+                    templ != "embed" && templ != "raylib" && templ != "godot")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path projectPath = fs::absolute(argv[2]);
@@ -177,8 +187,8 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
-                    templ != "raylib" && templ != "godot")
+                    templ != "paint" && templ != "server" && templ != "library" &&
+                    templ != "embed" && templ != "raylib" && templ != "godot")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path root = fs::current_path();
@@ -535,8 +545,8 @@ namespace npp {
 
                 const auto out = defaultOutput(in, explicitOutput, release, windowsTarget);
 
-                const int rc = compileFile(in, out, target, emitIR, release ? 3 : 2, backend,
-                                           false, sanitize);
+                const int rc =
+                    compileFile(in, out, target, emitIR, release ? 3 : 2, backend, false, sanitize);
 
                 if (rc == 0 && windowsTarget)
                     deployRuntimeLibraries(out);
