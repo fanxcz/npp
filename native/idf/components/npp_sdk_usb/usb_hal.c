@@ -85,6 +85,9 @@ static const uint8_t configuration[] = {
 #if NPP_USB_READONLY_MSC
     TUD_CONFIG_DESCRIPTOR(
         1, 2, 0, TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_MSC_DESC_LEN, 0, 100),
+#elif CFG_TUD_CDC
+    TUD_CONFIG_DESCRIPTOR(
+        1, 3, 0, TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_CDC_DESC_LEN, 0, 100),
 #else
     TUD_CONFIG_DESCRIPTOR(1, 1, 0, TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN, 0, 100),
 #endif
@@ -92,6 +95,8 @@ static const uint8_t configuration[] = {
     TUD_HID_DESCRIPTOR(0, 4, HID_ITF_PROTOCOL_NONE, sizeof(reports), 0x81, 16, 1),
 #if NPP_USB_READONLY_MSC
     TUD_MSC_DESCRIPTOR(1, 5, 0x02, 0x82, 64),
+#elif CFG_TUD_CDC
+    TUD_CDC_DESCRIPTOR(1, 0, 0x82, 8, 0x03, 0x83, 64),
 #endif
 };
 
