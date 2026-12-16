@@ -14,3 +14,11 @@ Example in bytes, with [used, total] and [0,0] meaning unavailable:
 RAM and PSRAM must be reported separately. Flash refers to filesystem usage.
 The firmware must emit this format. Hardware integration is pending.
 The Linux archive includes a local compiler and embedding library. Windows and firmware binaries are not included.
+
+## Local interpreter debugger
+Open studio/debug_demo.npp, then Lab → Debug N++ file. Click line 3 before Start.
+Start executes trusted code and pauses before the first statement. Continue runs to the next
+breakpoint. Step advances one statement. The variables list shows the current function only.
+This preview requires the accompanying debug-capable compiler. It uses standard input for
+debug commands. Programs using interactive input or printing @NPP_ markers are unsupported.
+This is a desktop interpreter, without hardware breakpoints or a sandbox.

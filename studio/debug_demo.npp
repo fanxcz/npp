@@ -1,0 +1,5 @@
+fn main() {
+    let count = 7
+    let total = count + 5
+    print(total)
+}

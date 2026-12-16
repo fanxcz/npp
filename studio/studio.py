@@ -159,6 +159,7 @@ class Studio(Workspace, tk.Tk):
         self.ide_menu(menu)
         tools = tk.Menu(menu, tearoff=False)
         menu.add_cascade(label='Lab', menu=tools)
+        tools.add_command(label='Debug N++ file…', command=self.debug_file)
         tools.add_command(label='Memory monitor', command=lambda: insights.memory_window(self))
         tools.add_command(label='Panel designer', command=lambda: insights.Designer(self))
         tools.add_command(label='Benchmark current N++ file…', command=self.benchmark)
@@ -381,6 +382,16 @@ class Studio(Workspace, tk.Tk):
         if int(self.output.index('end-1c').split('.')[0])>5000:self.output.delete('1.0','1000.0')
         self.output.see('end'); self.output.configure(state='disabled')
     def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
+    def debug_file(self):
+        from studio_debug import Debugger
+        doc = self.doc()
+        compiler = find_compiler()
+        if not doc or not compiler or self.busy:
+            self.log('Open a document and select the local N++ debug compiler first.')
+            return
+        if self.save(doc) and doc.path.suffix.lower() == '.npp':
+            Debugger(self, str(Path(compiler).resolve()), doc.path, doc.content())
+
     def benchmark(self):
         doc = self.doc()
         compiler = find_compiler()
