@@ -1,0 +1,47 @@
+name: Studio single EXE packaging
+on:
+  push:
+    branches: ['studio/single-exe']
+    paths: ['studio/installer.iss', '.github/workflows/studio-installer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NppStudio-windows-x64
+          run-id: 49795284904
+          github-token: ${{ github.token }}
+          path: input
+      - name: Create complete installer
+        shell: pwsh
+        run: |
+          Expand-Archive input/NppStudio-windows-x64.zip package
+          if (!(Test-Path package/Studio.exe) -or !(Test-Path package/bin/npp.exe) -or !(Test-Path package/python/pythonw.exe)) { throw 'Incomplete package' }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          & $iscc studio/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          $exe = (Resolve-Path dist/NppStudio-Setup-Windows-x64.exe).Path
+          $dest = Join-Path $env:RUNNER_TEMP 'Studio Install Test'
+          $p = Start-Process $exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $dest + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer exit $($p.ExitCode)" }
+          & (Join-Path $dest 'python/python.exe') (Join-Path $dest 'studio.py') --smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Installed GUI smoke failed' }
+          & (Join-Path $dest 'bin/npp.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'Installed compiler check failed' }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NppStudio-Setup-Windows-x64.exe" | Set-Content -Encoding ascii dist/NppStudio-Setup-Windows-x64.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NppStudio-Setup-Windows-x64
+          path: dist/NppStudio-Setup-Windows-x64.exe*
+          if-no-files-found: error
