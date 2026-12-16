@@ -194,7 +194,7 @@ See installation and prerequisites and building from source.
 | tests/ | C++ unit tests, N++ fixtures, golden tests, parity tests and fuzz harnesses |
 | docs/ | Language, backend, runtime, platform and contributor documentation |
 | scripts/ | Installers, repository audits and documentation/site scripts |
-| native/ | Embedded CLI, RAM tools, simulator and ESP-IDF SDK |
+| native/ | Embedded CLI, RAM tools, [Virtual Lab](native/lab/README.ru.md) and ESP-IDF SDK |
 | studio/ | Desktop editor and device-development tools |
 
 ## Tests

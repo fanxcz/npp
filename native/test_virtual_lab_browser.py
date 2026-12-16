@@ -1,5 +1,6 @@
 """Browser tests and actual Virtual Lab screenshots. No real device required."""
 import json
+import os
 from pathlib import Path
 import tempfile
 from playwright.sync_api import sync_playwright
@@ -8,11 +9,37 @@ root = Path(__file__).resolve().parent
 output = root.parent / "ui-screenshots"
 output.mkdir(exist_ok=True)
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
+    browser = p.chromium.launch(headless=True,channel=os.environ.get("NPP_BROWSER"))
     page = browser.new_page(viewport={"width":1360,"height":1000}, device_scale_factor=1)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.set_content((root/"virtual_lab.html").read_text(encoding="utf-8"))
+    page.goto((root/"virtual_lab.html").as_uri())
+    assert page.locator("#esp").evaluate("img=>img.naturalWidth")>0
+    page.locator(".switch").click()
+    assert page.locator("#part1.live").count()==1
+    assert page.locator("#part1 footer").inner_text().startswith("HIGH")
+    assert page.locator("#m-1-GND").inner_text()=="GND"
+    page.screenshot(path=str(output/"00_workbench.png"),full_page=True)
+    page.locator("#links button").last.click()
+    assert page.locator("#part1.live").count()==0
+    page.locator("#m-1-GND").drag_to(page.locator("#p17"))
+    assert page.locator("#part1.live").count()==1
+    page.locator("#clear").click()
+    page.locator("[data-kind=sensor]").click()
+    page.locator("[data-kind=relay]").click()
+    for k,signal,pin in [(0,"OUT",2),(1,"IN",5)]:
+        for name,i in [("GND",8),("VCC",0),(signal,pin)]:
+            page.locator(f"#m-{k}-{name}").click()
+            page.locator(f"#p{i}").click()
+    page.locator(".face input").press("End")
+    assert page.locator(".relay").inner_text()=="ON"
+    page.reload()
+    assert page.locator(".relay").inner_text()=="ON"
+    page.locator("#logic").select_option("manual")
+    assert page.locator(".relay").inner_text()=="OFF"
+    page.locator("#io5").click()
+    assert page.locator(".relay").inner_text()=="ON"
+    page.locator("#scopeTab").click()
     def position(ms):
         page.locator("#position").evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",ms)
     position(50)

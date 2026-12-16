@@ -57,6 +57,16 @@ The Packages menu opens a dedicated manager for the current project. Enter a rev
 
 ## Virtual Lab
 
-Open Embedded → Virtual Lab in Studio or open native/virtual_lab.html in a browser. This self-contained local model includes a virtual GPIO button/LED, ADC threshold and PWM scenarios, timeline playback, event export and NDJSON import for GPIO13 reads and GPIO14 writes recorded by the host HAL simulator. ADC and PWM are behavioral demonstrations, not compiled ADC/PWM firmware or an Xtensa CPU emulator. No radio, physical device, or network access occurs. Browser tests exercise controls, import validation and screenshots. The synthetic trace test does not claim that a real board was measured.
+Open Embedded → Virtual Lab in Studio or open native/virtual_lab.html in a browser.
+Keep the lab/ directory next to the HTML file.
+Click two ports or drag a wire between a module and the Blender-rendered
+board. The pads represent virtual GPIO numbers, not a physical pinout.
+Try a button, threshold sensor, LED, relay or digital indicator. A signal
+needs ground, plus 3V3 for modules with VCC. The default logic ORs the inputs;
+manual mode toggles output pins individually. Save/load exports the wiring,
+positions and input settings as JSON. Import HAL NDJSON to replay recorded pin
+levels on GPIO 1–14. The separate signal analyzer has GPIO13/14 traces, ADC
+and PWM scenarios and event export. This is a local behavioral model, not an
+Xtensa CPU, electrical circuit or radio emulator.
 
 The UI screenshot job captures actual Tk windows under Xvfb (GPIO builder, sequence editor, graph editor and package manager) and the tested browser lab. Download the NppPlatform-UI-screenshots artifact after a successful run. No physical device or live registry is simulated as connected.

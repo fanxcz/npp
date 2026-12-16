@@ -44,8 +44,11 @@ def find_compiler():
     bundled = ROOT / 'bin' / ('npp.exe' if os.name == 'nt' else 'npp')
     if bundled.is_file():
         return str(bundled)
-    built = ROOT / 'build' / bundled.name
-    return str(built) if built.is_file() else shutil.which('npp')
+    for folder in ('build', 'build/Release', 'build/RelWithDebInfo', 'build/Debug'):
+        built = ROOT / folder / bundled.name
+        if built.is_file():
+            return str(built)
+    return shutil.which('npp')
 
 def detect_chip(text):
     info = parse_probe(text)
