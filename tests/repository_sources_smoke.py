@@ -51,7 +51,9 @@ def sources(root: Path) -> list[Path]:
 
 def sdk_source(relative: Path) -> bool:
     parts = relative.parts
-    return (parts[:2] == ("native", "idf") or
+    # simulator.py compiles this host-side demo against the same HAL as ESP-IDF.
+    return (relative == Path("native/simulate_demo.npp") or
+            parts[:2] == ("native", "idf") or
             len(parts) >= 3 and parts[0] == "examples" and parts[1].startswith("esp32"))
 
 
