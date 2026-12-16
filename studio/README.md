@@ -1,5 +1,7 @@
 # N++ Studio 1.0 Preview
 
+Studio for the N++ 4.0 development line. Download published packages or successful Actions artifacts; the compiler source version does not imply a published Studio release.
+
 ## Release candidate quick start
 
 - **Windows x64:** extract the full archive into an ASCII path such as
@@ -41,13 +43,21 @@ Windows source checkout — run START.bat at the repository root with Python 3.1
 
 Use Native SDK → Install verified Xtensa GCC, open the GPIO4 example, then press RAM. This builds a RAM-only experiment under build/s3 beside your source. Never flash this BIN. See native/README.md. The IDF buttons still require the existing IDF project environment.
 
-Files toggles the sidebar. Split opens a second view of the same buffer. Fold hides one brace block starting on the current line and restores it on the next press. Map toggles a clickable document overview. Use the primary pane for LSP navigation. Check uses system cc, c++, rustc, as or node for .c, .cpp, .rs, .s and .js. There is no integrated debugger or emulator.
+Files toggles the sidebar. Split opens a second view of the same buffer. Fold hides one brace block starting on the current line and restores it on the next press. Map toggles a clickable document overview. Use the primary pane for LSP navigation. Check uses system cc, c++, rustc, as or node for .c, .cpp, .rs, .s and .js. External GDB/OpenOCD integration and a deterministic host peripheral simulator are available through Embedded; neither is a built-in hardware debugger or CPU emulator.
 
-## Earlier desktop features
+## Current desktop features
 
-New: N++ LSP integration (completion, diagnostics, hover, references, definition, signature, outline, formatting, restricted open-file rename), project commands, Git status/diff, serial send and single-channel plotter, explicit full-flash backup and same-device verified recovery, and native Espressif USB discovery. COM enumeration never probes/reset automatically; use Probe to verify the chip. A matching S3 with 4 MB flash and 2 MB PSRAM is labeled SuperMini-compatible, not uniquely identified by USB. Hardware functions remain unverified on physical boards. The editor uses Tkinter; Qt migration, debugger, emulator remain planned.
+N++ LSP integration (completion, diagnostics, hover, references, definition, signature, outline, formatting, restricted open-file rename), project commands, Git status/diff, serial send and single-channel plotter, explicit full-flash backup and same-device verified recovery, and native Espressif USB discovery. COM enumeration never probes/reset automatically; use Probe to verify the chip. A matching S3 with 4 MB flash and 2 MB PSRAM is labeled SuperMini-compatible, not uniquely identified by USB. Hardware functions remain unverified on physical boards. The editor uses Tkinter. A fully integrated debugger, CPU emulator and Qt migration are not implemented.
 
-## Experimental N++-only interface (0.2)
+## Embedded tools
+
+The Embedded menu supports board enumeration, simulation of the current N++ file, ELF memory inspection with a graphical static segment report, external OpenOCD/GDB register inspection, IDF project build and verified-backup ESP32-S3 flashing. It can open the USB HID example. For persistent firmware install ESP-IDF 5.5.2 separately; the freestanding RAM build does not require the ESP-IDF runtime. Use trusted code, verify the board identity, and never flash a RAM BIN.
+
+[SDK instructions](../native/README.md) · [Pult Native 6](https://github.com/fanxcz/pultesp32s3) · [Russian installation](../docs/getting-started/installation.ru.md)
+
+The separate [Platform preview PR #5](https://github.com/fanxcz/nplusplus/pull/5) contains the package manager GUI, graph/sequence editor and Virtual Lab. Those interfaces are not yet in main.
+
+## Historical SDL-based interface (0.2)
 
 The earlier SDL editor remains available through START.bat in this source directory and start.sh. It is not the primary frontend.
 
@@ -110,3 +120,8 @@ serial tools in the same Python environment that launches Studio.
 0.4 also restores editor session preferences, provides a hierarchical project tree and a buffer find/replace command. The Windows ZIP includes pyserial. Recovery checks SHA-256, flash size, chip and MAC, and requires explicit confirmation. No physical flash tests are performed by CI.
 
 The Embedded menu supports board enumeration, S3 IDF project builds, and flashing with the CLI's image validation, double-read full backup and MAC check. The optional USB HID example builds a TinyUSB keyboard, relative mouse and four-axis gamepad with neutral reports only. This is a hardware-validation candidate, not an already verified device release.
+
+
+### Studio workspace refresh
+
+The editor has a restrained dark/light teal palette, dedicated **Project** and **Device** tabs, explicit run/build controls and a direct **ELF Memory** action. The explorer shows the current file count and scrolls independently; the device panel scrolls on smaller displays. Active source lines and console outcomes are color-coded with text labels. The status footer shows the selected file, position, encoding and task outcome. Memory reports describe static ELF segments, not live MCU heap. Flashing retains the explicit probe, confirmation and verified backup safeguards.

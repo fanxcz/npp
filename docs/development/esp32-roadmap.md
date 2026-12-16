@@ -1,36 +1,29 @@
-# N++ on ESP32
+# N++ on ESP32 — implementation and roadmap
 
-[Platform support](platform-support.md) · [Current C FFI](../language/ffi.md) · [Pult firmware project](https://github.com/fanxcz/pultesp32s3)
+[Platform support](platform-support.md) · [Current C FFI](../language/ffi.md) · [Embedded SDK](../../native/README.md) · [Pult Native 6](https://github.com/fanxcz/pultesp32s3)
 
-The first goal is to run a small N++ program on the ESP32-S3 SuperMini. The program should drive a documented GPIO and print a startup message over serial. The experimental C backend is available as `npp emit-embedded-c file.npp`. The [ESP-IDF demo](../../examples/esp32) contains the supported build workflow. It accepts `u64`, `bool` and `void`, and does not link the desktop runtime. The current built-in compiler emits x86-64, and the current LLVM path has no validated ESP32 ABI, embedded runtime or firmware packaging.
+## Current 4.0 development source
 
-## Implementation and remaining verification
+The embedded C backend emits C for a documented subset of N++ and uses a target toolchain to compile and link it. It supports signed and unsigned integers, booleans, scalar records, fixed arrays with checked indexing, typed pointers, immutable strings, functions and structured control flow. It does not provide the desktop runtime, arbitrary dynamic allocation, general generics or a direct Xtensa/RISC-V machine-code emitter.
 
-1. **Generate C for a small subset.** The current emitter supports unsigned 64-bit arithmetic with wraparound, booleans, functions, branches and loops. It rejects signed arithmetic, shifts, division, and unsupported language constructs.
-2. **Link it into ESP-IDF.** Build the generated translation unit with the Espressif toolchain as an ESP-IDF component. A small C entry point calls the exported N++ function. ESP-IDF handles startup, scheduling, drivers, the linker and firmware packaging.
-3. **Expose a small C interface.** Provide a versioned wrapper for GPIO, a monotonic timer and serial logging. Begin with fixed-width scalar arguments and explicitly sized buffers. Record status codes at the boundary. Defer desktop runtime modules, dynamic allocation and strings that require the desktop ABI.
-4. **Verify the same program in CI and on hardware.** Compile for an ESP32-S3 target in CI, assert ELF architecture and app partition fit, and compare a few generated functions against VM results. Flash a known board, confirm serial output, measure the GPIO toggle and verify that the board still boots after a power cycle.
+Two independent build paths exist:
 
-The C backend reduces the initial toolchain work and can use the compiler already supported by ESP-IDF. A later direct object backend needs a verified Xtensa target, ABI and data layout. After S3 works, repeat the same tests on a RISC-V ESP32-C3.
+- Freestanding RAM ELF/BIN for ESP32, S2, S3, C3 and C6, with a small startup and linker script. Do not write RAM images to Flash.
+- Persistent firmware with ESP-IDF 5.5.2, using the embedded SDK component and optional hardware adapters. The [examples](../../examples/esp32/SDK.md) document GPIO, USB, HTTP, BLE and related APIs.
 
-## Use N++ inside Pult
+N++ Embedded CLI supports board lists, build, backup-protected flash, monitor, ELF inspection, external GDB and a host HAL simulator. Studio exposes these workflows.
 
-Keep ESP-IDF or Arduino responsible for USB, BLE, networking and persistent storage. [Pult Portable](https://github.com/fanxcz/pultesp32s3/tree/main/firmware/portable) already uses generated C for motion bounds and the companion timeout, with tests for both limits. Move more logic after the flash size, RAM and timing of the embedded build are measured.
+## Pult Native 6
 
-Keep the wire protocol independent of the language that implements it. Advertise a protocol version and supported features such as USB HID, BLE, mass storage and SD. Older Pult firmware can retain its current behavior. A newer client should hide or explain unavailable actions rather than assuming every board has the same USB device interfaces.
+The current Pult source includes a binary protocol controller in N++, private Wi-Fi and authenticated local HTTP, optional BLE, HID, and separate FAT, OTA and read-only MSC builds. ESP-IDF/TinyUSB still implement the hardware layer. Other Pult board variants use the legacy/portable path; they are not automatically compatible with V6.
 
-## Proposed board and host support
+## Remaining work
 
-| Chip | Recommended Pult role | Limits |
-| --- | --- | --- |
-| ESP32-S3 | First target. Wi-Fi or BLE to the phone, native USB HID and storage to the computer | Select an explicit board profile for native USB pins, flash size, storage layout and optional peripherals |
-| ESP32-S2 | Wi-Fi version with native USB HID and storage | No BLE |
-| ESP32-C3 | Wi-Fi or BLE remote with a desktop companion | USB Serial/JTAG cannot expose Pult USB HID or mass storage |
-| Classic ESP32 | Wi-Fi or BLE remote with a desktop companion | No native USB device peripheral |
-
-Store pin assignments, USB capability, flash layout and safe defaults in board profiles. Keep input parsing and control logic in a common core with adapters for Wi-Fi, BLE, native USB and any desktop companion. A desktop companion is a separate deliverable for Windows, Linux and macOS. Test host input permissions and behavior on each OS. Keep the Android client and browser panel editor as the first supported user interfaces. List browser and iOS support only for features actually tested on them.
-
-For the next Pult release, verify one complete hardware scenario on S3 before adding more boards. Transfer a small presentation to PULT, remount storage on the computer and switch a slide from the phone. For N++, publish a minimal repository example that builds and runs on a known board with the toolchain version recorded.
+1. Complete exact-revision CI for the compiler, SDK and Pult; keep hardware validation separate.
+2. Test the firmware on a spare ESP32-S3 with a verified full backup. Record profile, chip, flash size, USB, Wi-Fi, BLE, filesystem and OTA results separately.
+3. Validate peripheral timing, memory budgets and target ABI across supported chips.
+4. Develop and test a direct machine-code/object backend and independent startup/driver support before claiming an SDK without ESP-IDF.
+5. Expand board profiles, virtual peripherals and tooling; the graph editor and browser lab are separate development work.
 
 ## References
 

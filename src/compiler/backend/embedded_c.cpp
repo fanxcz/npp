@@ -47,8 +47,9 @@ namespace npp {
                 return "npp_array_" + cType(*type.element, span) + "_" +
                        std::to_string(type.arraySize);
             default:
-                unsupported(span,
-                            "only u64, other integers, bool, string, void and scalar aggregates supported");
+                unsupported(
+                    span,
+                    "only u64, other integers, bool, string, void and scalar aggregates supported");
             }
         }
 
@@ -157,14 +158,17 @@ namespace npp {
                         registerExpr(*value->expr);
                     } else if (const auto* assign = dynamic_cast<const AssignStmt*>(stmt.get())) {
                         registerExpr(*assign->value);
-                    } else if (const auto* member = dynamic_cast<const MemberAssignStmt*>(stmt.get())) {
+                    } else if (const auto* member =
+                                   dynamic_cast<const MemberAssignStmt*>(stmt.get())) {
                         registerExpr(*member->object);
                         registerExpr(*member->value);
-                    } else if (const auto* index = dynamic_cast<const IndexAssignStmt*>(stmt.get())) {
+                    } else if (const auto* index =
+                                   dynamic_cast<const IndexAssignStmt*>(stmt.get())) {
                         registerExpr(*index->object);
                         registerExpr(*index->index);
                         registerExpr(*index->value);
-                    } else if (const auto* pointer = dynamic_cast<const DerefAssignStmt*>(stmt.get())) {
+                    } else if (const auto* pointer =
+                                   dynamic_cast<const DerefAssignStmt*>(stmt.get())) {
                         registerExpr(*pointer->target);
                         registerExpr(*pointer->value);
                     }
@@ -182,7 +186,8 @@ namespace npp {
                     out_ << "static inline int64_t npp_emb_strlen(const char* s) {\n"
                             "    int64_t n = 0; while (s[n]) ++n; return n;\n}\n"
                             "static inline int64_t npp_emb_byte_at(const char* s, int64_t i) {\n"
-                            "    return i >= 0 && i < npp_emb_strlen(s) ? (unsigned char)s[i] : -1;\n}\n"
+                            "    return i >= 0 && i < npp_emb_strlen(s) ? (unsigned char)s[i] : "
+                            "-1;\n}\n"
                             "static inline bool npp_emb_streq(const char* a, const char* b) {\n"
                             "    while (*a && *a == *b) { ++a; ++b; } return *a == *b;\n}\n";
                 }
@@ -351,7 +356,8 @@ namespace npp {
                     out_ << ')';
                 } else if (const auto* binary = dynamic_cast<const BinaryExpr*>(&expr)) {
                     if (operandType(*binary->lhs).kind == TypeKind::String) {
-                        if (binary->op != TokenKind::EqualEqual && binary->op != TokenKind::BangEqual)
+                        if (binary->op != TokenKind::EqualEqual &&
+                            binary->op != TokenKind::BangEqual)
                             unsupported(expr.span, "embedded strings support equality only");
                         if (binary->op == TokenKind::BangEqual)
                             out_ << '!';
@@ -451,8 +457,10 @@ namespace npp {
                             return;
                         }
                         if (type.kind != TypeKind::String)
-                            unsupported(expr.span, "embedded length expects a fixed array or string");
-                        out_ << (call->callee == "string.byte_at" ? "npp_emb_byte_at(" : "npp_emb_strlen(");
+                            unsupported(expr.span,
+                                        "embedded length expects a fixed array or string");
+                        out_ << (call->callee == "string.byte_at" ? "npp_emb_byte_at("
+                                                                  : "npp_emb_strlen(");
                         expression(*call->args[0]);
                         if (call->args.size() == 2) {
                             out_ << ", ";

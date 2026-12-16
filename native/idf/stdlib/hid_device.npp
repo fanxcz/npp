@@ -23,7 +23,7 @@ fn hid_device_keyboard(modifiers: u64, keys: u64) -> bool {
     if modifiers > 255 || keys > 281474976710655 {
         return false
     }
-    return npp_hal_sdk_usb_report(1, modifiers | (keys << 16))
+    return npp_hal_sdk_usb_report(1, modifiers |(keys << 16))
 }
 
 fn hid_device_neutral(report: u64) -> bool {

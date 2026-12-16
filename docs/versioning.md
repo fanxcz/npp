@@ -13,7 +13,7 @@ A feature promoted from experimental to stable must state its compatibility prom
 1. Update `project(VERSION ...)` in `CMakeLists.txt` and any intentionally derived version sources.
 2. Move completed entries from `Unreleased` in `CHANGELOG.md` into a dated release section.
 3. Run CMake build, CTest, formatting, negative, differential and available fuzz checks.
-4. Create an annotated `vX.Y.Z` tag from the reviewed `main` commit.
-5. Publish platform artifacts with SHA-256 checksum files; keep the source tag and release notes aligned.
+4. Publish from the reviewed `main` commit only after exact-revision CI; for the 4.0 preview the release workflow creates the `v4.0.0-dev.1` prerelease. A stable tag needs separate approval and validation.
+5. Attach platform artifacts with SHA-256 checksum files; keep the source tag and release notes aligned.
 
 Never change source compatibility silently in a patch release. Deprecations should be documented for at least one minor release before removal where practical.

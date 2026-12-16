@@ -2,6 +2,8 @@
 
 ## Install from a release
 
+[Русская инструкция](installation.ru.md). Select a published release tag; install a preview in a separate directory. Both installers require the checksum sidecar.
+
 Pre-built archives for Windows, Linux and macOS are attached to
 [GitHub Releases](https://github.com/fanxcz/nplusplus/releases). Each archive
 contains the `npp` compiler plus the runtime, standard library and project

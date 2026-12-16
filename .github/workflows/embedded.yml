@@ -1,7 +1,6 @@
 name: ESP32 firmware demo
 on:
   push:
-    paths: ['src/**', 'CMakeLists.txt', 'examples/esp32/**', 'examples/esp32-usb/**', 'examples/esp32-http/**', 'examples/esp32-ble/**', 'native/**', 'scripts/test_embedded_c.py', '.github/workflows/embedded.yml']
   pull_request:
     paths: ['src/**', 'CMakeLists.txt', 'examples/esp32/**', 'examples/esp32-usb/**', 'examples/esp32-http/**', 'examples/esp32-ble/**', 'native/**', 'scripts/test_embedded_c.py', '.github/workflows/embedded.yml']
   workflow_dispatch:

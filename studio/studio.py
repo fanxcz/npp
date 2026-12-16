@@ -27,8 +27,14 @@ if (ROOT / "vendor").is_dir():
     sys.path.insert(0, str(ROOT / "vendor"))
 
 PALETTES = {
-    'Dark': dict(bg='#141922', panel='#1c2430', surface='#222d3b', editor='#111720', fg='#e1e8f2', muted='#91a2b9', border='#344357', accent='#387bd8', selected='#314d70', comment='#81a995', keyword='#c8a9ff', string='#abd69a', number='#f1c891'),
-    'Light': dict(bg='#e9eef5', panel='#f6f8fc', surface='#e0e7f0', editor='#ffffff', fg='#202c3b', muted='#55687d', border='#c5d0df', accent='#2869ba', selected='#cce2fb', comment='#387853', keyword='#7040ad', string='#246c29', number='#9d5808'),
+    'Dark': dict(bg='#101821', panel='#182530', surface='#21323e', editor='#0f1820',
+                 fg='#e1ecf3', muted='#93aab7', border='#2e4350', accent='#85dfc2',
+                 action='#237f70', selected='#284b52', comment='#82a994', keyword='#b9adf5',
+                 string='#d4db9d', number='#f1c891', line='#182b33', error='#f2a4a4', success='#85dfc2'),
+    'Light': dict(bg='#e8f0f2', panel='#f4f8fa', surface='#dce8eb', editor='#ffffff',
+                  fg='#20353e', muted='#536d79', border='#c1d4d8', accent='#14786a',
+                  action='#167467', selected='#cce8df', comment='#387853', keyword='#7040ad',
+                  string='#246c29', number='#9d5808', line='#eef6f4', error='#a4373b', success='#167467'),
 }
 
 def find_compiler():
@@ -77,7 +83,7 @@ class Document(ttk.Frame):
         sy.pack(side='right', fill='y'); sx.pack(side='bottom', fill='x'); self.text.pack(expand=True, fill='both')
         self.text.insert('1.0', content); self.text.edit_reset(); self.text.edit_modified(False)
         self.text.bind('<<Modified>>', self.changed); self.text.bind('<Configure>', lambda e: self.draw_gutter())
-        self.text.bind('<KeyRelease>', lambda e: (app.update_status(), mark_pair(self))); self.text.bind('<ButtonRelease-1>', lambda e: (app.update_status(), mark_pair(self)))
+        self.text.bind('<KeyRelease>', lambda e: (app.update_status(), mark_pair(self), self.mark_current_line())); self.text.bind('<ButtonRelease-1>', lambda e: (app.update_status(), mark_pair(self), self.mark_current_line()))
         self.text.bind('<Tab>', self.indent); self.text.bind('<Return>', self.newline)
         self.apply_theme(); self.highlight(); self.after_idle(self.draw_gutter)
     def content(self): return self.text.get('1.0','end-1c')
@@ -98,14 +104,19 @@ class Document(ttk.Frame):
         self.text.configure(bg=p['editor'],fg=p['fg'],insertbackground=p['fg'],selectbackground=p['selected'],selectforeground=p['fg'])
         self.gutter.configure(bg=p['panel'])
         for tag in ('comment','keyword','string','number'): self.text.tag_configure(tag,foreground=p[tag])
-        self.text.tag_configure('match',background=p['selected']); self.draw_gutter()
+        self.text.tag_configure('match',background=p['selected']); self.text.tag_configure('current_line',background=p['line']); self.mark_current_line(); self.draw_gutter()
+    def mark_current_line(self):
+        self.text.tag_remove('current_line','1.0','end')
+        self.text.tag_add('current_line','insert linestart','insert lineend+1c')
+        self.text.tag_lower('current_line')
+        self.draw_gutter()
     def draw_gutter(self):
         if not self.winfo_exists(): return
-        self.gutter.delete('all'); line=int(self.text.index('@0,0').split('.')[0]); last=int(self.text.index('end-1c').split('.')[0]); p=self.app.p
+        self.gutter.delete('all'); line=int(self.text.index('@0,0').split('.')[0]); last=int(self.text.index('end-1c').split('.')[0]); p=self.app.p; active=int(self.text.index('insert').split('.')[0])
         while line<=last:
             info=self.text.dlineinfo(f'{line}.0')
             if info is None: break
-            self.gutter.create_text(43,info[1],anchor='ne',text=str(line),font=self.app.codefont,fill=p['muted']); line+=1
+            self.gutter.create_text(43,info[1],anchor='ne',text=str(line),font=self.app.codefont,fill=p['accent'] if line==active else p['muted']); line+=1
     def destroy(self):
         if self.pending:
             self.after_cancel(self.pending); self.pending=None
@@ -126,13 +137,15 @@ class Document(ttk.Frame):
 
 class Studio(Workspace, tk.Tk):
     def __init__(self):
-        super().__init__(); self.title('N++ Studio 1.0 Preview   ·   fanxcz'); self.geometry('1320x860'); self.minsize(1100,760)
+        super().__init__(); self.title('N++ Studio 1.0 Preview   ·   fanxcz'); self.geometry('1440x880'); self.minsize(1024,680)
         self.theme='Dark'; self.p=PALETTES[self.theme]; self.style=ttk.Style(self); self.style.theme_use('clam')
         families=set(tkfont.families(self)); ui=next((x for x in ('Segoe UI','Inter','DejaVu Sans','Arial') if x in families),'TkDefaultFont')
         code=next((x for x in ('Cascadia Mono','Consolas','DejaVu Sans Mono','Courier New') if x in families),'TkFixedFont')
-        self.uifont=tkfont.Font(family=ui,size=11); self.codefont=tkfont.Font(family=code,size=12)
+        self.uifont=tkfont.Font(family=ui,size=10); self.codefont=tkfont.Font(family=code,size=12)
         self.option_add('*Font', self.uifont); self.events=queue.Queue(); self.proc=None; self.busy=False; self.probed=None; self.serial_stop=threading.Event(); self.serial_thread=None; self.serial_writes=queue.Queue(maxsize=32); self.chip_info=None; self.port_identity=None
         self.port=tk.StringVar(); self.chip=tk.StringVar(value='esp32s3'); self.baud=tk.StringVar(value='115200'); self.search=tk.StringVar(); self.status=tk.StringVar(value='Ready'); self.board_status=tk.StringVar(value='No device probed'); self.workspace=ROOT
+        self.task_status=tk.StringVar(value='Ready'); self.compiler_status=tk.StringVar(value='Compiler ready' if find_compiler() else 'Compiler not found')
+        self.workspace_status=tk.StringVar(value=str(self.workspace.name)); self.file_count=tk.StringVar(value='')
         self.port.trace_add('write',lambda *_: self.invalidate_probe()); self.chip.trace_add('write',lambda *_: self.invalidate_probe())
         self.make_ui(); self.apply_theme(); self.init_ide(find_compiler); self.restore_session(); self.refresh_files(); self.scan_ports(); self.drain_timer=self.after(80,self.drain); self.scan_timer=self.after(2500,self.periodic_scan); self.protocol('WM_DELETE_WINDOW',self.quit_studio)
         self.log('N++ Studio 1.0 Preview · compiler: '+str(find_compiler() or 'not found'))
@@ -152,26 +165,56 @@ class Studio(Workspace, tk.Tk):
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
         embedded_menu.add_command(label="Simulate current N++ file",command=lambda:self.embedded_project("simulate"))
         embedded_menu.add_command(label="Inspect ELF memory segments…",command=lambda:self.embedded_project("inspect"))
+        embedded_menu.add_command(label="Visual ELF memory report…",command=self.elf_memory_report)
         embedded_menu.add_command(label="Read debug registers via OpenOCD…",command=lambda:self.embedded_project("debug"))
         embedded_menu.add_command(label="Build Pult / IDF project…",command=lambda:self.embedded_project("build"))
         embedded_menu.add_command(label="Flash S3 project with backup…",command=lambda:self.embedded_project("flash"))
         embedded_menu.add_command(label="Open USB HID example",command=lambda:self.open_file(ROOT/"examples/esp32-usb/main/main.npp"))
-        top=ttk.Frame(self,padding=(14,10)); top.pack(fill='x'); ttk.Label(top,text='N++   /   fanxcz',style='Brand.TLabel').pack(side='left',padx=(0,22))
-        for label,cmd in [('New',self.new),('Open',self.open_file),('Save',self.save),('Check',lambda:self.desktop('check')),('Build',lambda:self.desktop('build')),('Run ▶',lambda:self.desktop('run')),('Format',lambda:self.desktop('fmt')),('Stop',self.stop_process)]: ttk.Button(top,text=label,command=cmd,width=8).pack(side='left',padx=3)
-        ttk.Button(top,text='Theme',command=self.switch_theme,width=8).pack(side='right')
-        pane=ttk.Panedwindow(self,orient='horizontal'); pane.pack(fill='both',expand=True,padx=10,pady=(0,8))
-        sidebar=ttk.Frame(pane,padding=10,width=280); main=ttk.Panedwindow(pane,orient='vertical'); pane.add(sidebar,weight=0); pane.add(main,weight=1)
+        header=ttk.Frame(self,padding=(16,12),style='Panel.TFrame'); header.pack(fill='x')
+        ttk.Label(header,text='N++ Studio',style='Brand.TLabel').pack(side='left',padx=(0,12))
+        ttk.Label(header,textvariable=self.workspace_status,style='PanelMuted.TLabel').pack(side='left')
+        ttk.Button(header,text='Theme',command=self.switch_theme,style='Quiet.TButton').pack(side='right')
+        ttk.Label(header,textvariable=self.compiler_status,style='PanelMuted.TLabel').pack(side='right',padx=(0,14))
+        tools=ttk.Frame(self,padding=(12,7)); tools.pack(fill='x')
+        for label,cmd in [('New',self.new),('Open',self.open_file),('Save',self.save),('Format',lambda:self.desktop('fmt'))]:
+            ttk.Button(tools,text=label,command=cmd,style='Quiet.TButton').pack(side='left',padx=2)
+        ttk.Separator(tools,orient='vertical').pack(side='left',fill='y',padx=8)
+        for label,cmd in [('Check',lambda:self.desktop('check')),('Build',lambda:self.desktop('build'))]:
+            ttk.Button(tools,text=label,command=cmd).pack(side='left',padx=2)
+        ttk.Button(tools,text='Run',command=lambda:self.desktop('run'),style='Primary.TButton').pack(side='left',padx=3)
+        ttk.Button(tools,text='Stop',command=self.stop_process).pack(side='left',padx=2)
+        ttk.Button(tools,text='ELF Memory',command=self.elf_memory_report).pack(side='right',padx=2)
+        pane=ttk.Panedwindow(self,orient='horizontal'); pane.pack(fill='both',expand=True,padx=10,pady=(0,5))
+        sidebar=ttk.Frame(pane,padding=6,width=286,style='Panel.TFrame'); main=ttk.Panedwindow(pane,orient='vertical'); pane.add(sidebar,weight=0); pane.add(main,weight=1)
         self.workspace_ui(menu,pane,sidebar,ROOT,find_compiler)
-        ttk.Label(sidebar,text='WORKSPACE',style='Heading.TLabel').pack(anchor='w'); ttk.Button(sidebar,text='Open folder…',command=self.open_folder).pack(fill='x',pady=6)
-        self.tree=ttk.Treeview(sidebar,show='tree',height=4); self.tree.pack(fill='both',expand=True); self.tree.bind('<Double-1>',self.tree_open)
-        ttk.Separator(sidebar).pack(fill='x',pady=8); ttk.Label(sidebar,text='ESP32 DEVICE',style='Heading.TLabel').pack(anchor='w')
-        ttk.Label(sidebar,textvariable=self.board_status,wraplength=240).pack(anchor='w',pady=6)
-        ttk.Label(sidebar,text='Serial port').pack(anchor='w'); self.ports=ttk.Combobox(sidebar,textvariable=self.port,state='readonly'); self.ports.pack(fill='x',pady=(3,8))
-        ttk.Label(sidebar,text='Target chip').pack(anchor='w'); ttk.Combobox(sidebar,textvariable=self.chip,values=CHIPS,state='readonly').pack(fill='x',pady=(3,8))
-        row=ttk.Frame(sidebar); row.pack(fill='x'); ttk.Button(row,text='Refresh',command=self.scan_ports).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Probe',command=self.probe).pack(side='left',fill='x',expand=True,padx=(5,0))
-        for label,cmd in [('Open blink.npp',lambda:self.open_file(ROOT/'examples/esp32/main/blink.npp')),('Build IDF firmware',lambda:self.embedded(False)),('Flash IDF firmware…',lambda:self.embedded(True)),('Install serial tools',self.install_tools)]: ttk.Button(sidebar,text=label,command=cmd).pack(fill='x',pady=(5,0))
-        ttk.Label(sidebar,text='Serial monitor baud').pack(anchor='w',pady=(10,0)); ttk.Combobox(sidebar,textvariable=self.baud,values=('9600','57600','115200','230400','460800'),state='readonly').pack(fill='x')
-        row=ttk.Frame(sidebar); row.pack(fill='x',pady=6); ttk.Button(row,text='Connect',command=self.serial_connect).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Disconnect',command=self.serial_disconnect).pack(side='left',fill='x',expand=True,padx=(5,0))
+        self.side_tabs=ttk.Notebook(sidebar); self.side_tabs.pack(fill='both',expand=True)
+        project=ttk.Frame(self.side_tabs,padding=10,style='Panel.TFrame')
+        device_page=ttk.Frame(self.side_tabs,style='Panel.TFrame')
+        self.side_tabs.add(project,text='Project'); self.side_tabs.add(device_page,text='Device')
+        self.device_canvas=tk.Canvas(device_page,highlightthickness=0,width=255)
+        device_scroll=ttk.Scrollbar(device_page,orient='vertical',command=self.device_canvas.yview)
+        self.device_canvas.configure(yscrollcommand=device_scroll.set)
+        device_scroll.pack(side='right',fill='y'); self.device_canvas.pack(side='left',fill='both',expand=True)
+        device=ttk.Frame(self.device_canvas,padding=10,style='Panel.TFrame')
+        device_id=self.device_canvas.create_window(0,0,anchor='nw',window=device)
+        device.bind('<Configure>',lambda _:self.device_canvas.configure(scrollregion=self.device_canvas.bbox('all')))
+        self.device_canvas.bind('<Configure>',lambda event:self.device_canvas.itemconfigure(device_id,width=event.width))
+        ttk.Label(project,text='EXPLORER',style='Section.TLabel').pack(anchor='w')
+        ttk.Button(project,text='Open folder…',command=self.open_folder).pack(fill='x',pady=(8,6))
+        ttk.Label(project,textvariable=self.file_count,style='PanelMuted.TLabel').pack(anchor='w',pady=(0,6))
+        file_area=ttk.Frame(project,style='Panel.TFrame'); file_area.pack(fill='both',expand=True)
+        self.tree=ttk.Treeview(file_area,show='tree',height=10); self.tree.pack(side='left',fill='both',expand=True)
+        scroll=ttk.Scrollbar(file_area,orient='vertical',command=self.tree.yview); scroll.pack(side='right',fill='y'); self.tree.configure(yscrollcommand=scroll.set)
+        self.tree.bind('<Double-1>',self.tree_open)
+        ttk.Label(device,text='ESP32 DEVICE',style='Section.TLabel').pack(anchor='w')
+        ttk.Label(device,textvariable=self.board_status,wraplength=242,style='PanelMuted.TLabel').pack(fill='x',pady=(8,14))
+        ttk.Label(device,text='Serial port',style='Panel.TLabel').pack(anchor='w'); self.ports=ttk.Combobox(device,textvariable=self.port,state='readonly'); self.ports.pack(fill='x',pady=(3,8))
+        ttk.Label(device,text='Target chip',style='Panel.TLabel').pack(anchor='w'); ttk.Combobox(device,textvariable=self.chip,values=CHIPS,state='readonly').pack(fill='x',pady=(3,8))
+        row=ttk.Frame(device,style='Panel.TFrame'); row.pack(fill='x'); ttk.Button(row,text='Refresh',command=self.scan_ports).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Probe',command=self.probe,style='Primary.TButton').pack(side='left',fill='x',expand=True,padx=(5,0))
+        ttk.Separator(device).pack(fill='x',pady=12)
+        for label,cmd in [('Open blink.npp',lambda:self.open_file(ROOT/'examples/esp32/main/blink.npp')),('Build IDF firmware',lambda:self.embedded(False)),('Flash with backup…',lambda:self.embedded(True)),('Install serial tools',self.install_tools)]: ttk.Button(device,text=label,command=cmd).pack(fill='x',pady=(4,0))
+        ttk.Label(device,text='Serial monitor baud',style='Panel.TLabel').pack(anchor='w',pady=(12,0)); ttk.Combobox(device,textvariable=self.baud,values=('9600','57600','115200','230400','460800'),state='readonly').pack(fill='x')
+        row=ttk.Frame(device,style='Panel.TFrame'); row.pack(fill='x',pady=6); ttk.Button(row,text='Connect',command=self.serial_connect).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Disconnect',command=self.serial_disconnect).pack(side='left',fill='x',expand=True,padx=(5,0))
         editor_area=ttk.Frame(main); main.add(editor_area,weight=4)
         self.crumbs=ttk.Label(editor_area, padding=(12,4), style='Heading.TLabel')
         self.crumbs.pack(fill='x')
@@ -183,20 +226,49 @@ class Studio(Workspace, tk.Tk):
         bar=ttk.Frame(console); bar.pack(fill='x')
         ttk.Button(bar,text='Clear',command=self.clear_log).pack(side='right')
         self.output=tk.Text(console,height=9,wrap='word',state='disabled',font=self.codefont,relief='flat',padx=8,pady=8)
-        self.output.pack(fill='both',expand=True)
+        self.output.pack(side='left',fill='both',expand=True)
+        out_scroll=ttk.Scrollbar(console,orient='vertical',command=self.output.yview); out_scroll.pack(side='right',fill='y'); self.output.configure(yscrollcommand=out_scroll.set)
         self.problems=ttk.Treeview(self.bottom_tabs,columns=('file','line','code','message'),show='headings',height=6)
         for col,width in [('file',130),('line',55),('code',95),('message',480)]:
             self.problems.heading(col,text=col.title()); self.problems.column(col,width=width)
         self.bottom_tabs.add(self.problems,text='Problems (0)')
         self.problem_locations={}
         self.problems.bind('<Double-1>',lambda e:self.navigate(self.problem_locations.get(self.problems.focus())))
-        ttk.Label(self,textvariable=self.status,padding=(12,5)).pack(fill='x')
+        footer=ttk.Frame(self,style='Panel.TFrame',padding=(12,6)); footer.pack(fill='x')
+        self.task_label=ttk.Label(footer,textvariable=self.task_status,style='Task.TLabel'); self.task_label.pack(side='left',padx=(0,15))
+        ttk.Label(footer,textvariable=self.status,style='PanelMuted.TLabel').pack(side='right')
         for key,cmd in [('n',self.new),('o',self.open_file),('s',self.save),('w',self.close_tab),('f',entry.focus_set)]: self.bind(f'<Control-{key}>',lambda e,fn=cmd:(fn(),'break')[1])
         self.bind('<Control-plus>',lambda e:self.zoom(1)); self.bind('<Control-minus>',lambda e:self.zoom(-1)); self.bind('<F5>',lambda e:self.desktop('run'))
     def apply_theme(self):
         p=self.p; self.configure(bg=p['bg']); s=self.style
         s.configure('.',font=self.uifont,background=p['bg'],foreground=p['fg'],fieldbackground=p['editor'],bordercolor=p['border'],lightcolor=p['border'],darkcolor=p['border'],troughcolor=p['panel'])
-        s.configure('TFrame',background=p['bg']); s.configure('TButton',background=p['surface'],foreground=p['fg'],padding=(8,4),borderwidth=1); s.map('TButton',background=[('active',p['selected']),('pressed',p['accent'])]); s.configure('Brand.TLabel',font=(self.uifont.actual('family'),15,'bold'),foreground=p['fg']); s.configure('Heading.TLabel',font=(self.uifont.actual('family'),10,'bold'),foreground=p['muted']); s.configure('TNotebook',background=p['panel'],borderwidth=0); s.configure('TNotebook.Tab',padding=(13,8),background=p['surface']); s.map('TNotebook.Tab',background=[('selected',p['editor'])]); s.configure('Treeview',background=p['editor'],fieldbackground=p['editor'],foreground=p['fg'],rowheight=25); s.map('Treeview',background=[('selected',p['selected'])]); s.map('TCombobox',fieldbackground=[('readonly',p['editor'])],foreground=[('readonly',p['fg'])]); self.output.configure(bg=p['editor'],fg=p['fg'],selectbackground=p['selected']);
+        family=self.uifont.actual('family')
+        s.configure('TFrame',background=p['bg'])
+        s.configure('Panel.TFrame',background=p['panel'])
+        s.configure('Panel.TLabel',background=p['panel'],foreground=p['fg'])
+        s.configure('PanelMuted.TLabel',background=p['panel'],foreground=p['muted'])
+        s.configure('Section.TLabel',background=p['panel'],foreground=p['accent'],font=(family,10,'bold'))
+        s.configure('Task.TLabel',background=p['panel'],foreground=p['accent'],font=(family,10,'bold'))
+        s.configure('Brand.TLabel',background=p['panel'],font=(family,18,'bold'),foreground=p['fg'])
+        s.configure('Heading.TLabel',font=(family,10,'bold'),foreground=p['muted'])
+        s.configure('TButton',background=p['surface'],foreground=p['fg'],padding=(10,6),borderwidth=1)
+        s.map('TButton',background=[('pressed',p['selected']),('active',p['selected'])])
+        s.configure('Quiet.TButton',background=p['bg'],borderwidth=0,padding=(9,6))
+        s.map('Quiet.TButton',background=[('pressed',p['selected']),('active',p['surface'])])
+        s.configure('Primary.TButton',background=p['action'],foreground='#ffffff',padding=(13,6),borderwidth=0)
+        s.map('Primary.TButton',background=[('pressed',p['action']),('active',p['action'])],foreground=[('active','#ffffff')])
+        s.configure('TNotebook',background=p['panel'],borderwidth=0,tabmargins=(0,0,0,0))
+        s.configure('TNotebook.Tab',padding=(13,8),background=p['surface'],foreground=p['muted'])
+        s.map('TNotebook.Tab',background=[('selected',p['editor'])],foreground=[('selected',p['fg'])])
+        s.configure('Treeview',background=p['editor'],fieldbackground=p['editor'],foreground=p['fg'],rowheight=27,borderwidth=0)
+        s.configure('Treeview.Heading',background=p['panel'],foreground=p['muted'],font=(family,10,'bold'))
+        s.map('Treeview',background=[('selected',p['selected'])],foreground=[('selected',p['fg'])])
+        s.map('TCombobox',fieldbackground=[('readonly',p['editor'])],foreground=[('readonly',p['fg'])])
+        s.configure('TProgressbar',background=p['action'],troughcolor=p['surface'],bordercolor=p['border'])
+        self.output.configure(bg=p['editor'],fg=p['fg'],selectbackground=p['selected'])
+        self.device_canvas.configure(bg=p['panel'])
+        for tag,color in [('command',p['accent']),('error',p['error']),('success',p['success'])]:
+            self.output.tag_configure(tag,foreground=color)
         for d in self.documents(): d.apply_theme()
     def switch_theme(self): self.theme='Light' if self.theme=='Dark' else 'Dark'; self.p=PALETTES[self.theme]; self.apply_theme()
     def zoom(self, delta): self.codefont.configure(size=max(9,min(24,self.codefont.cget('size')+delta))); [d.draw_gutter() for d in self.documents()]
@@ -245,13 +317,14 @@ class Studio(Workspace, tk.Tk):
         d=self.doc()
         self.crumbs.configure(text='  ›  '.join(d.path.parts[-4:]) if d and d.path else 'Untitled')
         if d:
-            row,col=d.text.index('insert').split('.'); self.status.set(f'{d.path or "Untitled"}   |   Ln {row}, Col {int(col)+1}   |   UTF-8   |   {len(d.content())} characters')
+            row,col=d.text.index('insert').split('.'); self.status.set(f'{d.path.name if d.path else "Untitled.npp"}   |   Ln {row}, Col {int(col)+1}   |   UTF-8   |   {len(d.content())} characters')
         else: self.status.set('Ready')
     def open_folder(self):
         path=filedialog.askdirectory(initialdir=self.workspace)
         if path:self.workspace=Path(path);self.refresh_files();self.restart_lsp()
     def refresh_files(self):
         self.tree.delete(*self.tree.get_children()); self.file_nodes={}; count=0
+        self.workspace_status.set(self.workspace.name or str(self.workspace))
         folders={Path('.'): ''}
         for base,dirs,files in os.walk(self.workspace):
             dirs[:]=sorted(d for d in dirs if not d.startswith('.') and d not in {'build','dist','__pycache__','bin','lib','share','third-party','include','node_modules'})
@@ -266,7 +339,9 @@ class Studio(Workspace, tk.Tk):
                         folders[child]=self.tree.insert(folders[parent],'end',text=component,open=len(child.parts)<2)
                     parent=child
                 node=self.tree.insert(folders[parent],'end',text=p.name); self.file_nodes[node]=p; count+=1
-                if count>=350:return
+                if count>=350:
+                    self.file_count.set('350 files shown · limit reached'); return
+        self.file_count.set(f'{count} files')
     def tree_open(self,_):
         path=self.file_nodes.get(self.tree.focus());
         if path:self.open_file(path)
@@ -277,7 +352,9 @@ class Studio(Workspace, tk.Tk):
         if at: d.text.tag_add('match',at,f'{at}+{len(q)}c'); d.text.mark_set('insert',at); d.text.see(at); d.text.focus_set()
         else:self.log('Not found: '+q)
     def log(self,line):
-        self.output.configure(state='normal'); self.output.insert('end',str(line).rstrip('\n')+'\n');
+        self.output.configure(state='normal'); text=str(line).rstrip('\n');
+        tag='command' if text.startswith('> ') else 'error' if re.search(r'\b(error|failed|fatal)\b',text,re.I) else 'success' if text.startswith('Finished · exit code 0') else ''
+        self.output.insert('end',text+'\n',tag);
         if int(self.output.index('end-1c').split('.')[0])>5000:self.output.delete('1.0','1000.0')
         self.output.see('end'); self.output.configure(state='disabled')
     def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
@@ -299,7 +376,7 @@ class Studio(Workspace, tk.Tk):
 
     def launch(self,args,cwd=None,done=None,env=None):
         if self.busy: self.log('Another task is running. Stop it first.');return
-        self.busy=True; self.log('> '+subprocess.list2cmdline([str(a) for a in args]))
+        self.busy=True; self.task_status.set('Running task…'); self.log('> '+subprocess.list2cmdline([str(a) for a in args]))
         def worker():
             output=[]; rc=127
             try:
@@ -318,7 +395,7 @@ class Studio(Workspace, tk.Tk):
             elif kind=='serial':self.log(data);self.serial_value(data)
             elif kind in ('lsp','lsp_error'):self.lsp_event(kind,data)
             elif kind=='done':
-                rc,out,fn=data;self.busy=False;self.log(f'Finished · exit code {rc}')
+                rc,out,fn=data;self.busy=False;self.task_status.set('Task succeeded' if rc==0 else f'Task failed · {rc}');self.log(f'Finished · exit code {rc}')
                 if fn:fn(rc,out)
         self.drain_timer=self.after(80,self.drain)
     def stop_process(self):
@@ -375,6 +452,28 @@ class Studio(Workspace, tk.Tk):
                 self.chip.set(info.chip);self.probed=(port,info.chip);self.chip_info=info;self.board_status.set(f'{port} · {board_description(info)}')
             else:self.board_status.set('Probe failed. Enter BOOT / RESET; verify esptool installed.')
         self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=done)
+    def elf_memory_report(self):
+        elf=filedialog.askopenfilename(initialdir=self.workspace,parent=self,filetypes=[("ELF files","*.elf"),("All files","*")])
+        if not elf:return
+        try:
+            import importlib.util
+            spec=importlib.util.spec_from_file_location("npp_embedded_debug",ROOT/"native"/"embedded_debug.py")
+            if spec is None or spec.loader is None:raise ValueError("Embedded SDK missing")
+            module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+            report=module.inspect(elf)
+        except (OSError,ValueError,ImportError) as error:
+            messagebox.showerror("ELF report",str(error),parent=self);return
+        window=tk.Toplevel(self);window.title("Embedded ELF · static memory report");window.geometry("640x480")
+        panel=ttk.Frame(window,padding=16);panel.pack(fill="both",expand=True)
+        ttk.Label(panel,text=report["architecture"]+" · entry "+report["entry"],font=("TkDefaultFont",14,"bold")).pack(anchor="w")
+        total=max(1,report["load_memory_bytes"])
+        for label,key in [("File-backed load bytes","load_file_bytes"),("Mapped segment bytes","load_memory_bytes"),
+                          ("Executable segments","executable_segment_bytes"),("Writable segments","writable_segment_bytes"),("Zero-fill","zero_fill_bytes")]:
+            value=report[key]
+            ttk.Label(panel,text=f"{label}  ·  {value:,} B").pack(anchor="w",pady=(9,1))
+            ttk.Progressbar(panel,maximum=total,value=min(value,total)).pack(fill="x")
+        ttk.Label(panel,text="Static ELF segments; not measured heap or exact Flash usage.\n"+("; ".join(report["warnings"])),wraplength=570).pack(anchor="w",pady=12)
+
     def embedded_project(self, action):
         compiler=find_compiler()
         if not compiler:
@@ -556,6 +655,9 @@ class Studio(Workspace, tk.Tk):
 
 def smoke():
     app=Studio();app.update()
+    assert len(app.side_tabs.tabs())==2
+    app.side_tabs.select(1);app.update();app.side_tabs.select(0);app.update()
+    assert app.task_status.get()=='Ready'
     app.toggle_sidebar();app.toggle_sidebar()
     app.split();app.minimap();app.update()
     app.fold();app.fold();app.split();app.minimap()
@@ -564,3 +666,4 @@ def smoke():
 if __name__=='__main__':
     if '--smoke' in sys.argv:smoke()
     else:Studio().mainloop()
+

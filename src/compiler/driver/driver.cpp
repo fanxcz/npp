@@ -39,15 +39,16 @@ namespace npp {
 
                 return 0;
             }
-            const bool archiveCommand = cmd == "pkg" && argc >= 3 &&
-                                            std::string(argv[2]) == "archive";
+            const bool archiveCommand =
+                cmd == "pkg" && argc >= 3 && std::string(argv[2]) == "archive";
             if (cmd == "embedded" || archiveCommand) {
                 if (argc < 3)
-                    throw std::runtime_error("usage: npp embedded <boards|build|flash|monitor|inspect|debug|simulate>");
+                    throw std::runtime_error(
+                        "usage: npp embedded <boards|build|flash|monitor|inspect|debug|simulate>");
                 const std::string action = argv[2];
-                if (!archiveCommand && action != "boards" && action != "build" && action != "flash" &&
-                    action != "monitor" && action != "inspect" && action != "debug" &&
-                    action != "simulate" && action != "--help")
+                if (!archiveCommand && action != "boards" && action != "build" &&
+                    action != "flash" && action != "monitor" && action != "inspect" &&
+                    action != "debug" && action != "simulate" && action != "--help")
                     throw std::runtime_error("unknown embedded command: " + action);
                 auto executable = gExecutable;
                 if (!fs::path(argv[0]).has_parent_path()) {
@@ -74,14 +75,15 @@ namespace npp {
                 }
                 executable = fs::canonical(executable);
                 const auto root = executable.parent_path().parent_path();
-                const auto script = root / "native" /
-                                    (archiveCommand ? "pkg_archive.py" : "embedded.py");
+                const auto script =
+                    root / "native" / (archiveCommand ? "pkg_archive.py" : "embedded.py");
                 if (!fs::is_regular_file(script))
                     throw std::runtime_error("Python helper missing from compiler package: " +
                                              script.string());
 #ifdef _WIN32
                 const auto local = root / "python" / "python.exe";
-                const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
+                const std::string python =
+                    fs::is_regular_file(local) ? local.string() : "python.exe";
 #else
                 const std::string python = "python3";
 #endif
@@ -93,7 +95,8 @@ namespace npp {
                 for (int i = archiveCommand ? 3 : 2; i < argc; ++i)
                     args.emplace_back(argv[i]);
                 if (archiveCommand && argc >= 4 &&
-                    (std::string(argv[3]) == "install" || std::string(argv[3]) == "get" || std::string(argv[3]) == "fetch")) {
+                    (std::string(argv[3]) == "install" || std::string(argv[3]) == "get" ||
+                     std::string(argv[3]) == "fetch")) {
                     args.emplace_back("--compiler");
                     args.emplace_back(executable.string());
                 }
@@ -113,16 +116,24 @@ namespace npp {
                     throw std::runtime_error("native/native.py missing from compiler package");
 #ifdef _WIN32
                 const auto local = root / "python" / "python.exe";
-                const std::string python = fs::is_regular_file(local) ? local.string() : "python.exe";
+                const std::string python =
+                    fs::is_regular_file(local) ? local.string() : "python.exe";
 #else
                 const std::string python = "python3";
 #endif
-                const auto out = argc == 4 ? fs::absolute(argv[3]) : fs::current_path() / "build/s3";
-                return runCommand({python, sdk.string(), "--compiler", gExecutable.string(),
-                                   "--out", out.string(), source.string()});
+                const auto out =
+                    argc == 4 ? fs::absolute(argv[3]) : fs::current_path() / "build/s3";
+                return runCommand({python,
+                                   sdk.string(),
+                                   "--compiler",
+                                   gExecutable.string(),
+                                   "--out",
+                                   out.string(),
+                                   source.string()});
             }
             if (cmd == "emit-embedded-c") {
-                if (argc != 3) throw std::runtime_error("usage: npp emit-embedded-c file.npp");
+                if (argc != 3)
+                    throw std::runtime_error("usage: npp emit-embedded-c file.npp");
                 emitEmbeddedC(argv[2]);
                 return 0;
             }
@@ -162,8 +173,8 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
-                    templ != "raylib" && templ != "godot")
+                    templ != "paint" && templ != "server" && templ != "library" &&
+                    templ != "embed" && templ != "raylib" && templ != "godot")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path projectPath = fs::absolute(argv[2]);
@@ -189,8 +200,8 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
-                    templ != "raylib" && templ != "godot")
+                    templ != "paint" && templ != "server" && templ != "library" &&
+                    templ != "embed" && templ != "raylib" && templ != "godot")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path root = fs::current_path();
@@ -547,8 +558,8 @@ namespace npp {
 
                 const auto out = defaultOutput(in, explicitOutput, release, windowsTarget);
 
-                const int rc = compileFile(in, out, target, emitIR, release ? 3 : 2, backend,
-                                           false, sanitize);
+                const int rc =
+                    compileFile(in, out, target, emitIR, release ? 3 : 2, backend, false, sanitize);
 
                 if (rc == 0 && windowsTarget)
                     deployRuntimeLibraries(out);

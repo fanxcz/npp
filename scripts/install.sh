@@ -34,10 +34,10 @@ esac
 asset="npp-${os}-${arch}.tar.gz"
 # Only macOS arm64 binaries are published; Linux is x86_64-only for now.
 if [ "$os" = macos ] && [ "$arch" = x86_64 ]; then
-  die "no macOS x86_64 build is published; use Rosetta with the arm64 build or build from source"
+  die "no macOS x86_64 build is published; build from source"
 fi
 if [ "$os" = linux ] && [ "$arch" = arm64 ]; then
-  info "note: linux/arm64 builds may not be published yet"
+  die "no Linux arm64 binary is published; build from source"
 fi
 
 if [ -n "${NPP_VERSION:-}" ]; then
@@ -54,20 +54,20 @@ info "installing ${tag} (${os}/${arch}) into ${PREFIX}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-curl -fsSL "${base}/${asset}" -o "${tmp}/npp.tar.gz"
+curl -fsSL "${base}/${asset}" -o "${tmp}/${asset}"
 
 # Verification is mandatory: a missing sidecar is a hard failure, never a
 # reason to execute an unverified archive.
-curl -fsSL "${base}/${asset}.sha256" -o "${tmp}/npp.tar.gz.sha256" \
+curl -fsSL "${base}/${asset}.sha256" -o "${tmp}/${asset}.sha256" \
   || die "checksum sidecar for ${asset} is missing; refusing to install"
 if command -v sha256sum >/dev/null 2>&1; then
-  (cd "$tmp" && sha256sum -c npp.tar.gz.sha256) || die "checksum mismatch"
+  (cd "$tmp" && sha256sum --strict -c "$asset.sha256") || die "checksum mismatch"
 else
-  (cd "$tmp" && shasum -a 256 -c npp.tar.gz.sha256) || die "checksum mismatch"
+  (cd "$tmp" && shasum -a 256 -c "$asset.sha256") || die "checksum mismatch"
 fi
 
 mkdir -p "$PREFIX"
-tar -xzf "${tmp}/npp.tar.gz" -C "$PREFIX"
+tar -xzf "${tmp}/${asset}" -C "$PREFIX"
 
 bin="$PREFIX/bin/npp"
 [ -x "$bin" ] || die "installed binary not found at ${bin}"

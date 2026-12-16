@@ -1,5 +1,5 @@
 fn http_admit(authenticated: bool, same_origin: bool, length: u64, maximum: u64) -> u64 {
-    if !authenticated || !same_origin {
+    if ! authenticated || !same_origin {
         return 403
     }
     if length > maximum {

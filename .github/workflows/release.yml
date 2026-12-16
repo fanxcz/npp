@@ -12,7 +12,11 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-npp-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -20,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             asset: npp-linux-x86_64.tar.gz
           - os: windows-latest
             asset: npp-windows-x86_64.zip
@@ -104,6 +108,9 @@ jobs:
           & $exe self-test
           if ($LASTEXITCODE -ne 0) { throw 'staged npp self-test failed' }
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Smoke test installed embedded SDK
         if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/v4.')
         shell: pwsh
@@ -177,6 +184,7 @@ jobs:
   release:
     needs: [build]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: write
       actions: read

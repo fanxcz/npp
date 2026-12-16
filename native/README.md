@@ -1,8 +1,12 @@
-# N++ native RAM targets
+# N++ Embedded — RAM tools and persistent firmware SDK
+
+The 4.0 source line has two different embedded paths. The original freestanding RAM tools below use GNU cross-compilers and no ESP-IDF runtime. The persistent firmware SDK uses ESP-IDF 5.5.2 and N++ modules in `native/idf/stdlib`. See the [SDK guide](../examples/esp32/SDK.md) and [Embedded CLI](#experimental-embedded-cli). A RAM BIN cannot be flashed as an application image.
+
+## Freestanding RAM targets
 
 **Author** · [fanxcz](https://github.com/fanxcz)
 
-The driver uses the N++ compiler, freestanding GNU C, assembly startup and a RAM linker script. No Arduino, IDF or PlatformIO runtime is linked. Toolchain archive digests come from [Espressif metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Espressif distributes the GNU tools. The independent single-segment image writer follows the [image specification](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/firmware-image-format.html).
+The RAM driver uses the N++ compiler, freestanding GNU C, assembly startup and a RAM linker script. No Arduino, IDF or PlatformIO runtime is linked. Toolchain archive digests come from [Espressif metadata](https://github.com/espressif/esp-idf/blob/v5.5.2/tools/tools.json). Espressif distributes the GNU tools. The independent single-segment image writer follows the [image specification](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/firmware-image-format.html).
 
 ## Build with Python 3.12
 
@@ -77,7 +81,7 @@ Flash protection: bootloader and app headers must identify a 4 MiB S3, the devic
 
 ## ELF inspection and external debugger
 
-`npp embedded inspect --elf build/program.elf` reports ELF32 load segments, byte counts, permissions and zero-fill size for Xtensa and RISC-V. Counts are ELF segments, not a measured runtime heap or exact flash usage. Start the target-specific OpenOCD yourself, then use `npp embedded debug --elf build/program.elf --confirm` to connect GDB on localhost:3333. Use `--batch` for registers/backtrace and detach. This is an external GDB integration, not an independent hardware debugger. Studio exposes both tools in its Embedded menu.
+`npp embedded inspect --elf build/program.elf` reports ELF32 load segments, byte counts, permissions and zero-fill size for Xtensa and RISC-V. Counts are ELF segments, not a measured runtime heap or exact flash usage. The report now includes executable, writable and zero-fill segment totals and writable/executable warnings. Use `--max-load-file 1441792 --max-load-memory 2500000` for static CI budgets; a breach returns nonzero. Start the target-specific OpenOCD yourself, then use `npp embedded debug --elf build/program.elf --confirm` to connect GDB on localhost:3333. Use `--batch` for registers/backtrace and detach. This is an external GDB integration, not an independent hardware debugger. Studio exposes both tools in its Embedded menu.
 
 Immutable, NUL-terminated UTF-8 strings are supported in the embedded emitter as borrowed C string pointers, with literals, equality, byte length and bounded byte access. No allocation, concatenation, string mutation or embedded NUL support. FFI strings must be valid NUL-terminated storage. Fixed-array `len` is supported. Dynamic array indexes are evaluated once before trapping on out-of-range values.
 

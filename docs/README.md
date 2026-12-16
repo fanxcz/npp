@@ -2,9 +2,19 @@
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-This is the documentation index for N++ 2.2.x. It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
+This is the documentation index for the N++ 4.0 development source line (4.0.0-dev.1). It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
 
 When documentation and executable behavior disagree, treat the source code and regression tests as authoritative and report the discrepancy.
+
+## Current development components
+
+- [Embedded CLI and RAM tools](../native/README.md)
+- [ESP-IDF Embedded SDK](../examples/esp32/SDK.md)
+- [Studio 1.0 preview](../studio/README.md)
+- [Pult Native 6](https://github.com/fanxcz/pultesp32s3)
+- [Release and CI maintenance](release-process.md)
+- [Russian installation](getting-started/installation.ru.md)
+- [Separate Platform preview PR #5](https://github.com/fanxcz/nplusplus/pull/5)
 
 ## Start here
 

@@ -17,13 +17,16 @@ This repository is the source of truth for the language. The documentation disti
 
 ## Start here
 
+[Release and CI maintenance](docs/release-process.md)
+
+**Stable:** [3.0.0](https://github.com/fanxcz/nplusplus/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/nplusplus/actions) · [Platform preview PR](https://github.com/fanxcz/nplusplus/pull/5).
+
 [Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2)
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
-support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
+Published archives support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
 start](studio/README.md) for the Arduino-free ESP32-S3 SuperMini example,
-verification commands and a short interview demo. The SDK builds a RAM-only
-image; physical-board validation is separate from build, image and loopback tests.
+verification commands and a short interview demo. The RAM image workflow and ESP-IDF persistent firmware workflow are separate; physical-board validation is separate from build, image and loopback tests.
 
 ~~~npp
 fn add(a: i64, b: i64) -> i64 {
@@ -75,7 +78,20 @@ Use npp explain-backend file.npp to see why auto selects a backend. Use npp chec
 
 The built-in emitter is not a cross-platform backend: it currently emits x86-64 Windows and Linux executables. macOS compiler builds are covered by CI, but the built-in emitter has no macOS output emitter. ARM64, Android, iOS and WebAssembly must not be treated as supported release targets merely because LLVM IR can be produced.
 
-See the [ESP32 roadmap](docs/development/esp32-roadmap.md) for the proposed embedded target and its integration with Pult.
+See the [ESP32 roadmap](docs/development/esp32-roadmap.md) for the current embedded implementation and remaining validation.
+
+## Embedded development in 4.0
+
+| Component | Current scope |
+|---|---|
+| Embedded C backend | Typed integers, booleans, scalar records, checked fixed arrays, typed pointers and immutable UTF-8 strings |
+| Freestanding RAM tools | Experimental ELF/BIN generation for ESP32, S2, S3, C3 and C6; no ESP-IDF runtime; never flash RAM images |
+| Embedded SDK | 22 N++ module files, including optional USB HID/MSC, Wi-Fi, BLE, HTTP, WebSocket, FAT and OTA adapters built with ESP-IDF |
+| Studio 1.0 preview | Editor, LSP, board discovery, verified-backup flasher, ELF analysis, external GDB and host simulation |
+| Pult Native 6 | N++ controller with separately built ESP-IDF hardware profiles |
+| Platform preview (separate PR) | Package catalog, visual firmware editor and Virtual Lab; not part of main until merged |
+
+See [Embedded SDK](examples/esp32/SDK.md), [native tools](native/README.md), [Studio](studio/README.md), and [Platform preview PR #5](https://github.com/fanxcz/nplusplus/pull/5). Neither the IDF firmware path nor the RAM experiment constitutes a direct Xtensa/RISC-V machine-code compiler. Hardware validation is separate from build checks.
 
 ## Language at a glance
 
@@ -178,6 +194,8 @@ See installation and prerequisites and building from source.
 | tests/ | C++ unit tests, N++ fixtures, golden tests, parity tests and fuzz harnesses |
 | docs/ | Language, backend, runtime, platform and contributor documentation |
 | scripts/ | Installers, repository audits and documentation/site scripts |
+| native/ | Embedded CLI, RAM tools, simulator and ESP-IDF SDK |
+| studio/ | Desktop editor and device-development tools |
 
 ## Tests
 
@@ -195,16 +213,7 @@ Tests are only considered passed when those commands have actually completed suc
 
 ## Documentation
 
-Start with docs/README.md. Key references:
-
-- Language specification
-- Manual
-- Backend support matrix
-- Platform support matrix
-- Standard library reference
-- Runtime reference
-- CLI commands
-- Build and testing
+Start with [documentation index](docs/README.md), [language specification](docs/language-spec.md), [manual](docs/manual.md), [backend support](docs/backend-support-matrix.md), [platform support](docs/development/platform-support.md), [standard library](stdlib/README.md) and [CLI reference](docs/tooling/commands.md).
 
 ## License
 

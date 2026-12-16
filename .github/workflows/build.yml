@@ -97,6 +97,16 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+      - name: Produce reviewable N++ formatting patch on Linux failure
+        if: failure() && runner.os == 'Linux'
+        run: python scripts/format_repair.py --compiler build/npp
+      - uses: actions/upload-artifact@v4
+        if: failure() && runner.os == 'Linux'
+        with:
+          name: npp-format-repair
+          path: npp-format.patch
+          if-no-files-found: warn
+
       # CTest's npp_repository_sources test runs per-file format and lint
       # checks while intentionally excluding invalid fuzz-corpus inputs.
 
