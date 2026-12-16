@@ -1,5 +1,7 @@
 """N++ Studio 1.0 Preview — native Tk editor and ESP-IDF development frontend."""
 from __future__ import annotations
+import studio_insights as insights
+import studio_storage as storage
 import glob
 import os
 import queue
@@ -155,6 +157,11 @@ class Studio(Workspace, tk.Tk):
         for label,cmd,key in [('New',self.new,'Ctrl+N'),('Open…',self.open_file,'Ctrl+O'),('Open folder…',self.open_folder,''),('Save',self.save,'Ctrl+S'),('Save as…',lambda:self.save(save_as=True),''),('Close tab',self.close_tab,'Ctrl+W'),('Exit',self.quit_studio,'')]: file.add_command(label=label,command=cmd,accelerator=key)
         view=tk.Menu(menu,tearoff=False); menu.add_cascade(label='View',menu=view); view.add_command(label='Switch light / dark',command=self.switch_theme); view.add_command(label='Increase editor font',command=lambda:self.zoom(1)); view.add_command(label='Decrease editor font',command=lambda:self.zoom(-1))
         self.ide_menu(menu)
+        tools = tk.Menu(menu, tearoff=False)
+        menu.add_cascade(label='Lab', menu=tools)
+        tools.add_command(label='Memory monitor', command=lambda: insights.memory_window(self))
+        tools.add_command(label='Panel designer', command=lambda: insights.Designer(self))
+        tools.add_command(label='Benchmark current N++ file…', command=self.benchmark)
         embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
         embedded_menu.add_command(label="Simulate current N++ file",command=lambda:self.embedded_project("simulate"))
@@ -278,7 +285,10 @@ class Studio(Workspace, tk.Tk):
             for d in self.documents():
                 if d.path==path: self.tabs.select(d); return
             if path.stat().st_size>2_000_000: raise ValueError('File exceeds 2 MB editor limit.')
-            data=path.read_text(encoding='utf-8-sig'); d=Document(self,path,data); self.tabs.add(d,text=path.name); self.tabs.select(d); d.text.focus_set(); self.update_status()
+            raw = storage.snapshot(path)
+            d = Document(self, path, storage.decode(raw))
+            d.disk = raw
+            self.tabs.add(d,text=path.name); self.tabs.select(d); d.text.focus_set(); self.update_status()
         except (OSError,UnicodeError,ValueError) as e: messagebox.showerror('Open file',str(e),parent=self)
     def save(self,doc=None,save_as=False):
         d=doc or self.doc()
@@ -289,8 +299,27 @@ class Studio(Workspace, tk.Tk):
             if not chosen: return False
             path=Path(chosen).resolve()
         try:
-            path.write_text(d.content(),encoding='utf-8',newline='\n'); d.path=path; d.saved=d.content(); self.update_status(); self.refresh_files(); return True
-        except OSError as e: messagebox.showerror('Save failed',str(e),parent=self); return False
+            if any(other is not d and other.path == path for other in self.documents()):
+                raise ValueError('This file is open in another tab.')
+            current = storage.snapshot(path)
+            if path == d.path:
+                if current != getattr(d, 'disk', None):
+                    if not messagebox.askyesno(
+                        'External changes', 'The file changed or was deleted outside Studio. '
+                        'Overwrite it with this tab? Choose No to cancel and use Save As.',
+                        default='no', parent=self):
+                        return False
+                elif not d.dirty:
+                    return True
+            content = d.content()
+            d.disk = storage.commit(path, content, current)
+            d.path, d.saved = path, content
+            self.update_status()
+            self.refresh_files()
+            return True
+        except (OSError, ValueError) as error:
+            messagebox.showerror('Save failed', str(error), parent=self)
+            return False
     def confirm_close(self,d):
         if not d.dirty:return True
         ans=messagebox.askyesnocancel('Unsaved changes','Save changes before closing?',parent=self)
@@ -352,6 +381,19 @@ class Studio(Workspace, tk.Tk):
         if int(self.output.index('end-1c').split('.')[0])>5000:self.output.delete('1.0','1000.0')
         self.output.see('end'); self.output.configure(state='disabled')
     def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
+    def benchmark(self):
+        doc = self.doc()
+        compiler = find_compiler()
+        if not compiler or not doc or self.busy:
+            self.log('A compiler, an open document and an idle task queue are required.')
+            return
+        if not self.save(doc) or doc.path.suffix.lower() != '.npp':
+            return
+        runs = simpledialog.askinteger('Benchmark', f'Run {doc.path.name} repeatedly. Only run trusted code.\nNumber of runs:',
+                                       minvalue=1, maxvalue=100, initialvalue=5, parent=self)
+        if runs:
+            self.launch([compiler, 'bench', doc.path, '--runs', str(runs)], cwd=doc.path.parent)
+
     def launch(self,args,cwd=None,done=None,env=None):
         if self.busy: self.log('Another task is running. Stop it first.');return
         self.busy=True; self.task_status.set('Running task…'); self.log('> '+subprocess.list2cmdline([str(a) for a in args]))
@@ -370,7 +412,15 @@ class Studio(Workspace, tk.Tk):
             try: kind,data=self.events.get_nowait()
             except queue.Empty:break
             if kind=='log':self.log(data)
-            elif kind=='serial':self.log(data);self.serial_value(data)
+            elif kind=='serial':
+                import time
+                port, line = data
+                sample = insights.parse_memory(line)
+                if sample is not None:
+                    self.memory_sample = (port, time.monotonic(), sample)
+                else:
+                    self.log(line)
+                    self.serial_value(line)
             elif kind in ('lsp','lsp_error'):self.lsp_event(kind,data)
             elif kind=='done':
                 rc,out,fn=data;self.busy=False;self.task_status.set('Task succeeded' if rc==0 else f'Task failed · {rc}');self.log(f'Finished · exit code {rc}')
@@ -401,8 +451,11 @@ class Studio(Workspace, tk.Tk):
             if action=='fmt' and rc==0 and not d.dirty:
                 try:
                     if not d.winfo_exists():return
-                    text=d.path.read_text(encoding='utf-8-sig');d.text.delete('1.0','end');d.text.insert('1.0',text);d.saved=text;self.update_status()
-                except (OSError,tk.TclError):pass
+                    raw = storage.snapshot(d.path)
+                    text = storage.decode(raw)
+                    d.disk = raw
+                    d.text.delete('1.0','end');d.text.insert('1.0',text);d.saved=text;self.update_status()
+                except (OSError, ValueError, tk.TclError) as error: self.log(str(error))
         self.launch([compiler,action,d.path],cwd=d.path.parent,done=done)
     def invalidate_probe(self):self.probed=None;self.chip_info=None;self.board_status.set('Probe required')
     def scan_ports(self):
@@ -534,7 +587,7 @@ class Studio(Workspace, tk.Tk):
                     self.events.put(('log',f'Serial connected {port} @ {baud}'))
                     while not self.serial_stop.is_set():
                         data=stream.readline(4096)
-                        if data:self.events.put(('serial',data.decode('utf-8','replace')))
+                        if data:self.events.put(('serial',(port,data.decode('utf-8','replace'))))
                         try: pending=self.serial_writes.get_nowait()
                         except queue.Empty: pending=None
                         if pending is not None: stream.write(pending)

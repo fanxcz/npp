@@ -1,0 +1,19 @@
+CXX ?= g++
+MODE ?= release
+OUT := build/obj/$(MODE)
+FLAGS := -std=c++20 $(if $(filter release,$(MODE)),-O2,-Og -g) -MMD -MP
+INC := $(shell find src -type d -printf '-I%p ')
+SOURCES := $(shell find src/cli src/compiler -name '*.cpp' | sort)
+OBJECTS := $(SOURCES:%.cpp=$(OUT)/%.o)
+EMBED := $(OUT)/src/embed/embed.o
+.PHONY: all
+all: $(OUT)/npp $(OUT)/libnpp_embed.a
+$(OUT)/%.o: %.cpp Makefile.local
+	@mkdir -p $(@D)
+	$(CXX) $(FLAGS) $(INC) -DNPP_VERSION='"4.0.0-local-preview"' -DNPP_SOURCE_ROOT='"$(CURDIR)"' -c $< -o $@
+$(OUT)/npp: $(OBJECTS)
+	$(CXX) $^ -ldl -pthread -o $@
+$(OUT)/libnpp_embed.a: $(EMBED) $(filter-out $(OUT)/src/cli/main.o,$(OBJECTS))
+	rm -f $@
+	ar rcs $@ $^
+-include $(OBJECTS:.o=.d) $(EMBED:.o=.d)
