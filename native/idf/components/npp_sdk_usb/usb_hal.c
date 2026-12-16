@@ -59,7 +59,27 @@ static const uint8_t reports[] = {
     0x10,
     0x81,
     0x02,
-    0xc0};
+    0xc0,
+#if NPP_USB_FEATURE_CHANNEL
+    // Vendor page 0xff42, usage 1. Report ID 4 + 15 data bytes on EP0.
+    HID_USAGE_PAGE_N(0xff42, 2),
+    HID_USAGE(1),
+    HID_COLLECTION(HID_COLLECTION_APPLICATION),
+    HID_REPORT_ID(4) HID_USAGE(2),
+    HID_LOGICAL_MIN(0),
+    HID_LOGICAL_MAX_N(255, 2),
+    HID_REPORT_SIZE(8),
+    HID_REPORT_COUNT(15),
+    HID_FEATURE(HID_DATA | HID_VARIABLE | HID_ABSOLUTE),
+    HID_COLLECTION_END,
+#endif
+};
+
+#if NPP_USB_FEATURE_CHANNEL
+// Application hooks execute in the TinyUSB task and must not block.
+void npp_usb_feature_read(uint8_t data[15]);
+void npp_usb_feature_write(const uint8_t data[15]);
+#endif
 
 static const uint8_t configuration[] = {
 #if NPP_USB_READONLY_MSC
@@ -92,6 +112,12 @@ uint16_t tud_hid_get_report_cb(uint8_t instance,
                                uint8_t* buffer,
                                uint16_t length) {
     (void)instance;
+#if NPP_USB_FEATURE_CHANNEL
+    if (report_id == 4 && report_type == HID_REPORT_TYPE_FEATURE && length >= 15) {
+        npp_usb_feature_read(buffer);
+        return 15;
+    }
+#endif
     (void)report_id;
     (void)report_type;
     (void)buffer;
@@ -105,6 +131,10 @@ void tud_hid_set_report_cb(uint8_t instance,
                            uint8_t const* buffer,
                            uint16_t length) {
     (void)instance;
+#if NPP_USB_FEATURE_CHANNEL
+    if (report_id == 4 && report_type == HID_REPORT_TYPE_FEATURE && length == 15)
+        npp_usb_feature_write(buffer);
+#endif
     (void)report_id;
     (void)report_type;
     (void)buffer;
