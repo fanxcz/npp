@@ -9,6 +9,7 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -37,6 +38,9 @@ jobs:
       - run: python native/test_visual_builder.py build/npp
       - run: python native/test_firmware_project.py build/npp
       - run: python native/test_firmware_graph.py build/npp
+      - run: python native/test_firmware_graph.py build/npp
+        env:
+          CC: clang
       - run: ./build/npp pkg archive --help
       - run: python native/test_pkg_integration.py build/npp
       - run: python examples/package-registry/build_catalog.py --compiler build/npp --output registry-demo

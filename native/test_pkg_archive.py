@@ -29,9 +29,15 @@ class PackageArchiveTest(unittest.TestCase):
         self.assertEqual(result["sha256"], hashlib.sha256(raw).hexdigest())
 
     def test_unsafe(self):
-        for name in ("../escape", "/absolute", "src/../escape", "src/CON.txt", "src/MAIN.NPP", "src/a\\b", "src/trailing."):
+        for name in ("../escape", "/absolute", "src/../escape", "src/CON.txt", "src/MAIN.NPP", "src//b", "src/trailing."):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 inspect(archive((name, "bad")))
+        # zipfile would normalize these names on write. Preserve the raw bytes
+        # in both ZIP headers so all hosts exercise the same reader behavior.
+        raw = archive(("src/a-b", "bad"))
+        for name in (b"src/a\\b", b"src/a\0b"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                inspect(raw.replace(b"src/a-b", name))
         info = zipfile.ZipInfo("src/link")
         info.create_system = 3
         info.external_attr = 0o120777 << 16
@@ -46,7 +52,7 @@ class PackageArchiveTest(unittest.TestCase):
             index = root / "index.json"
             index.write_text(json.dumps(catalog(root)))
             file, digest = select(index, "demo", "1.2.3")
-            self.assertEqual(file, path)
+            self.assertTrue(file.samefile(path))
             project = root / "project"
             project.mkdir()
             (project / "npp.toml").write_text(MANIFEST)

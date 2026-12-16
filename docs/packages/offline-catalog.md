@@ -21,7 +21,7 @@ npp pkg archive get ./packages/index.json library 1.0.0 --project ./app
 ```
 
 The index is a local trust input, not a signature. Review or authenticate it
-before installation. Exact versions only; no remote fetching, version-range solver,
+before installation. The local `get` command uses exact versions only; no remote fetching, version-range solver,
 publisher authentication or transitive dependency resolution. Installation verifies
 the archive before extraction, bounds expanded size, rejects traversal and links,
 then delegates manifest/lockfile updates to npp pkg add and runs npp pkg verify.

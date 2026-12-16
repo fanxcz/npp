@@ -289,7 +289,7 @@ namespace npp {
                 out_ << ')';
             }
 
-            void expression(const Expr& expr, bool allowCall = false) {
+            void expression(const Expr& expr, bool allowCall = false, bool inCondition = false) {
                 if (const auto* integer = dynamic_cast<const IntExpr*>(&expr)) {
                     out_ << "((" << cType(integer->literalType, expr.span) << ")";
                     if (integer->negative)
@@ -441,11 +441,14 @@ namespace npp {
                         out_ << (shift ? " & 63U)))" : ")))");
                         return;
                     }
-                    out_ << '(';
+                    // if/while already supply parentheses. Keep nested operators grouped.
+                    if (!inCondition)
+                        out_ << '(';
                     expression(*binary->lhs);
                     out_ << ' ' << op << ' ';
                     expression(*binary->rhs);
-                    out_ << ')';
+                    if (!inCondition)
+                        out_ << ')';
                 } else if (const auto* call = dynamic_cast<const CallExpr*>(&expr)) {
                     if (allowCall && (call->callee == "len" || call->callee == "string.len" ||
                                       call->callee == "string.byte_at")) {
@@ -549,7 +552,7 @@ namespace npp {
                     out_ << ';';
                 } else if (const auto* condition = dynamic_cast<const IfStmt*>(&stmt)) {
                     out_ << "if (";
-                    expression(*condition->cond);
+                    expression(*condition->cond, false, true);
                     out_ << ')';
                     block(*condition->thenBlock);
                     if (condition->elseBlock) {
@@ -558,7 +561,7 @@ namespace npp {
                     }
                 } else if (const auto* loop = dynamic_cast<const WhileStmt*>(&stmt)) {
                     out_ << "while (";
-                    expression(*loop->cond);
+                    expression(*loop->cond, false, true);
                     out_ << ')';
                     block(*loop->body);
                 } else if (dynamic_cast<const BreakStmt*>(&stmt)) {

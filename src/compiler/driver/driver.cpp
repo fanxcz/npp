@@ -74,7 +74,11 @@ namespace npp {
                     }
                 }
                 executable = fs::canonical(executable);
-                const auto root = executable.parent_path().parent_path();
+                auto root = executable.parent_path().parent_path();
+                // Multi-config CMake puts npp in build/<configuration>/.
+                if (fs::is_regular_file(root / "CMakeCache.txt") &&
+                    fs::is_regular_file(root.parent_path() / "native" / "embedded.py"))
+                    root = root.parent_path();
                 const auto script =
                     root / "native" / (archiveCommand ? "pkg_archive.py" : "embedded.py");
                 if (!fs::is_regular_file(script))

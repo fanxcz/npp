@@ -5,6 +5,25 @@
 
 The project connects a C++20 compiler to a desktop editor and a small freestanding runtime. The companion project [Pult Native 6](https://github.com/fanxcz/pultesp32s3) uses N++ for frame validation, report packing and timeout policy; persistent firmware uses ESP-IDF hardware adapters. Both source lines are development candidates.
 
+## Start without an ESP32
+
+Open [Virtual Lab](../native/virtual_lab.html) locally in a browser. Select GPIO,
+move to 50 ms and toggle the input. This is a browser model. To check the
+compiler itself, run the following in a checkout with Python 3.12, Tk, CMake,
+a C++20 toolchain and a host C compiler (Clang or GCC):
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --target npp
+python native/test_firmware_graph.py build/npp
+```
+
+For Visual Studio use `python native/test_firmware_graph.py build/Release/npp.exe`.
+The test generates N++, emits C and runs it against a host HAL for both
+levels of GPIO 13. It compares every write and timestamp with the Python
+model. The high branch takes 303 ms of virtual time, the low branch 3 ms.
+An incorrect branch or missing write fails the test even if compilation succeeds.
+
 ## Five-minute interview walkthrough
 
 | Time | Show | Explain |
@@ -23,7 +42,7 @@ The image writer uses one IRAM segment and rejects initialized data and BSS. Thi
 
 ## Additional demonstration
 
-Run `npp embedded simulate --source native/simulate_demo.npp --steps 100` and inspect timestamped GPIO and watchdog events. This is a HAL simulation rather than a CPU emulator. The separate Platform preview PR contains the visual tools and browser lab; distinguish it from the main release candidate.
+Run `npp embedded simulate --source native/simulate_demo.npp --steps 100` and inspect the two rising edges on GPIO 4 (`irq_count: 2`) over 400 ms of virtual time. This is a HAL simulation rather than a CPU emulator.
 
 ## Evidence
 

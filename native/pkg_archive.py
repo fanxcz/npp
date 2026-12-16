@@ -40,10 +40,10 @@ def member_path(name):
     path = PurePosixPath(name.rstrip("/"))
     if not path.parts or path.parts[0] not in ROOTS:
         raise ValueError("unexpected archive root")
-    if any(p in (".", "..") or p.endswith((" ", ".")) or
+    if any(p in ("", ".", "..") or p.endswith((" ", ".")) or
            p.split(".")[0].upper() in RESERVED or
            any(ord(c) < 32 or c in '<>:"|?*' for c in p)
-           for p in name.rstrip("/").split("/")):
+           for p in name.removesuffix("/").split("/")):
         raise ValueError("unsafe archive path")
     if path.parts[0] == "npp.toml" and len(path.parts) != 1:
         raise ValueError("manifest must be a file")
@@ -57,7 +57,9 @@ def inspect(raw):
             raise ValueError("archive expansion limit exceeded")
         seen = set()
         for m in members:
-            path = member_path(m.filename)
+            # ZipInfo normalizes backslashes on Windows and truncates at NUL.
+            # Validate the original spelling before trusting the extraction path.
+            path = member_path(m.orig_filename)
             key = path.as_posix().casefold()
             if key in seen:
                 raise ValueError("duplicate or case-colliding archive member")
@@ -71,6 +73,8 @@ def inspect(raw):
             raise ValueError("invalid package manifest")
         meta = tomllib.loads(archive.read(manifest).decode("utf-8"))
         pkg = meta.get("package", {})
+        if not isinstance(pkg, dict):
+            raise ValueError("invalid package table")
         name, version = pkg.get("name"), pkg.get("version")
         if not isinstance(name, str) or not NAME.fullmatch(name):
             raise ValueError("invalid package name")

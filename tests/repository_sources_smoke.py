@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 SKIP_DIRS = {
@@ -105,7 +107,15 @@ def main() -> int:
         relative = path.relative_to(root)
         if any(relative.parts[: len(prefix.parts)] == prefix.parts for prefix in SKIP_LINT):
             continue
-        result = run(args.npp, "lint", str(path), cwd=root, embedded_sdk=sdk_source(relative))
+        if relative == Path("examples/package-registry/consumer/src/main.npp"):
+            # Mirror the vendored dependency layout without modifying the checkout.
+            with tempfile.TemporaryDirectory() as work:
+                app = Path(work) / "consumer"
+                shutil.copytree(path.parents[1], app, ignore=shutil.ignore_patterns("vendor"))
+                shutil.copytree(path.parents[2] / "library", app / "vendor/pulse_math")
+                result = run(args.npp, "lint", str(app / "src/main.npp"), cwd=root)
+        else:
+            result = run(args.npp, "lint", str(path), cwd=root, embedded_sdk=sdk_source(relative))
         if result.returncode != 0:
             raise SystemExit(f"npp lint failed for {relative}:\n{result.stdout}{result.stderr}")
         if "NX9001" in result.stdout:

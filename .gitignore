@@ -1,6 +1,7 @@
 # Build directories
 /build/
 /build-*/
+/ui-screenshots/
 /jit/target/
 dist/
 site/
