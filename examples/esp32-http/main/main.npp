@@ -12,7 +12,7 @@ fn http_dispatch(kind: u64) {
     while i < size {
         let byte: u64 = http_request_byte(i)
         let added: bool = http_response_append(byte)
-        if !added {
+        if ! added {
             http_response_send(500)
             return
         }

@@ -143,6 +143,8 @@ def main(argv=None):
     sim.add_argument("--cc")
     info = sub.add_parser("inspect")
     info.add_argument("--elf", type=Path, required=True)
+    info.add_argument("--max-load-file", type=int, help="CI budget in bytes for file-backed segments")
+    info.add_argument("--max-load-memory", type=int, help="CI budget in bytes for mapped segments")
     dbg = sub.add_parser("debug")
     dbg.add_argument("--elf", type=Path, required=True)
     dbg.add_argument("--gdb")
@@ -166,7 +168,7 @@ def main(argv=None):
         run_simulation(args.compiler, args.source, args.steps, args.cc)
         return
     if args.action == "inspect":
-        print_report(args.elf)
+        print_report(args.elf, args.max_load_file, args.max_load_memory)
         return
     if args.action == "debug":
         if not args.confirm:

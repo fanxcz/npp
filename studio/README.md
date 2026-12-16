@@ -51,7 +51,7 @@ N++ LSP integration (completion, diagnostics, hover, references, definition, sig
 
 ## Embedded tools
 
-The Embedded menu supports board enumeration, simulation of the current N++ file, ELF memory inspection, external OpenOCD/GDB register inspection, IDF project build and verified-backup ESP32-S3 flashing. It can open the USB HID example. For persistent firmware install ESP-IDF 5.5.2 separately; the freestanding RAM build does not require the ESP-IDF runtime. Use trusted code, verify the board identity, and never flash a RAM BIN.
+The Embedded menu supports board enumeration, simulation of the current N++ file, ELF memory inspection with a graphical static segment report, external OpenOCD/GDB register inspection, IDF project build and verified-backup ESP32-S3 flashing. It can open the USB HID example. For persistent firmware install ESP-IDF 5.5.2 separately; the freestanding RAM build does not require the ESP-IDF runtime. Use trusted code, verify the board identity, and never flash a RAM BIN.
 
 [SDK instructions](../native/README.md) · [Pult Native 6](https://github.com/fanxcz/pultesp32s3) · [Russian installation](../docs/getting-started/installation.ru.md)
 

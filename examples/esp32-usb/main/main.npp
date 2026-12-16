@@ -5,7 +5,7 @@ import std.tasks
 // Safe enumeration demo. Only neutral reports are sent, never input actions.
 fn run() {
     let started: bool = usb_device_start()
-    if !started {
+    if ! started {
         return
     }
     let mut report: u64 = 1

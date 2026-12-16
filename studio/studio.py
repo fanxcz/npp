@@ -146,6 +146,7 @@ class Studio(Workspace, tk.Tk):
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
         embedded_menu.add_command(label="Simulate current N++ file",command=lambda:self.embedded_project("simulate"))
         embedded_menu.add_command(label="Inspect ELF memory segments…",command=lambda:self.embedded_project("inspect"))
+        embedded_menu.add_command(label="Visual ELF memory report…",command=self.elf_memory_report)
         embedded_menu.add_command(label="Read debug registers via OpenOCD…",command=lambda:self.embedded_project("debug"))
         embedded_menu.add_command(label="Build Pult / IDF project…",command=lambda:self.embedded_project("build"))
         embedded_menu.add_command(label="Flash S3 project with backup…",command=lambda:self.embedded_project("flash"))
@@ -353,6 +354,28 @@ class Studio(Workspace, tk.Tk):
                 self.chip.set(info.chip);self.probed=(port,info.chip);self.chip_info=info;self.board_status.set(f'{port} · {board_description(info)}')
             else:self.board_status.set('Probe failed. Enter BOOT / RESET; verify esptool installed.')
         self.launch([sys.executable,'-m','esptool','--port',port,'flash-id'],done=done)
+    def elf_memory_report(self):
+        elf=filedialog.askopenfilename(initialdir=self.workspace,parent=self,filetypes=[("ELF files","*.elf"),("All files","*")])
+        if not elf:return
+        try:
+            import importlib.util
+            spec=importlib.util.spec_from_file_location("npp_embedded_debug",ROOT/"native"/"embedded_debug.py")
+            if spec is None or spec.loader is None:raise ValueError("Embedded SDK missing")
+            module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+            report=module.inspect(elf)
+        except (OSError,ValueError,ImportError) as error:
+            messagebox.showerror("ELF report",str(error),parent=self);return
+        window=tk.Toplevel(self);window.title("Embedded ELF · static memory report");window.geometry("640x480")
+        panel=ttk.Frame(window,padding=16);panel.pack(fill="both",expand=True)
+        ttk.Label(panel,text=report["architecture"]+" · entry "+report["entry"],font=("TkDefaultFont",14,"bold")).pack(anchor="w")
+        total=max(1,report["load_memory_bytes"])
+        for label,key in [("File-backed load bytes","load_file_bytes"),("Mapped segment bytes","load_memory_bytes"),
+                          ("Executable segments","executable_segment_bytes"),("Writable segments","writable_segment_bytes"),("Zero-fill","zero_fill_bytes")]:
+            value=report[key]
+            ttk.Label(panel,text=f"{label}  ·  {value:,} B").pack(anchor="w",pady=(9,1))
+            ttk.Progressbar(panel,maximum=total,value=min(value,total)).pack(fill="x")
+        ttk.Label(panel,text="Static ELF segments; not measured heap or exact Flash usage.\n"+("; ".join(report["warnings"])),wraplength=570).pack(anchor="w",pady=12)
+
     def embedded_project(self, action):
         compiler=find_compiler()
         if not compiler:

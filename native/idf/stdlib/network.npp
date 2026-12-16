@@ -3,7 +3,7 @@ fn network_ipv4(a: u64, b: u64, c: u64, d: u64) -> u64 {
     if a > 255 || b > 255 || c > 255 || d > 255 {
         return 4294967296
     }
-    return (a << 24) | (b << 16) | (c << 8) | d
+    return(a << 24) |(b << 16) |(c << 8) | d
 }
 
 fn network_port_valid(port: u64) -> bool {
@@ -26,14 +26,14 @@ fn network_tcp_connect(ip: u64, port: u64, timeout_ms: u64) -> bool {
 
 fn network_tcp_send(data: *u8, length: u64) -> i64 {
     if length == 0 || length > 4096 {
-        return -1
+        return-1
     }
     return npp_hal_sdk_tcp_send(data, length)
 }
 
 fn network_tcp_receive(data: *u8, length: u64) -> i64 {
     if length == 0 || length > 4096 {
-        return -1
+        return-1
     }
     return npp_hal_sdk_tcp_receive(data, length)
 }

@@ -1,11 +1,11 @@
 // Full-speed endpoint descriptor checks, not a USB device driver.
 fn usb_endpoint_valid(address: u64, max_packet: u64) -> bool {
-    if address > 143 || (address & 112) != 0 || (address & 15) == 0 {
+    if address > 143 ||(address & 112) != 0 ||(address & 15) == 0 {
         return false
     }
     return max_packet >= 1 && max_packet <= 64
 }
 
 fn usb_is_in(address: u64) -> bool {
-    return (address & 128) != 0
+    return(address & 128) != 0
 }

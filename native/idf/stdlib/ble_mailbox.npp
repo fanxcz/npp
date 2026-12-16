@@ -16,7 +16,7 @@ fn ble_mailbox_ready() -> bool {
 
 fn ble_mailbox_take(data: *u8, capacity: u64) -> i64 {
     if capacity == 0 || capacity > 128 {
-        return -1
+        return-1
     }
     return npp_hal_sdk_ble_take(data, capacity)
 }
