@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y python3-tk
+      - run: bash scripts/ci-ubuntu-install.sh python3-tk
       - run: cmake -S . -B build -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF
       - run: cmake --build build --target npp --parallel 2
       - run: python native/test_visual_builder.py build/npp
@@ -60,7 +60,7 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python native/test_virtual_lab_browser.py
-      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk
+      - run: bash scripts/ci-ubuntu-install.sh xvfb xauth python3-tk
       - run: python -m pip install pillow
       - run: xvfb-run -a -s '-screen 0 1600x1000x24' python scripts/capture_studio_ui.py
       - uses: actions/upload-artifact@v4
