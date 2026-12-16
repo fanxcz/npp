@@ -23,7 +23,7 @@ jobs:
 
       - name: Install base toolchain (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld
+        run: bash scripts/ci-ubuntu-install.sh cmake ninja-build clang lld
 
       - name: Install base toolchain (Windows)
         if: runner.os == 'Windows'

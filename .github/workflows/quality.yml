@@ -24,8 +24,7 @@ jobs:
 
       - name: Install LLVM and build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang clang-format clang-tidy cmake ninja-build lld
+          bash scripts/ci-ubuntu-install.sh clang clang-format clang-tidy cmake ninja-build lld
           clang --version
           clang-format --version
           clang-tidy --version
@@ -92,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install toolchain
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build lld
+        run: bash scripts/ci-ubuntu-install.sh clang cmake ninja-build lld
       - name: Configure
         run: >-
           cmake -S . -B build -G Ninja
