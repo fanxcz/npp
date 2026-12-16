@@ -20,7 +20,7 @@ jobs:
 
       - name: Install toolchain (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
+        run: bash scripts/ci-ubuntu-install.sh cmake ninja-build g++
 
       - name: Install Ninja (Windows)
         if: runner.os == 'Windows'

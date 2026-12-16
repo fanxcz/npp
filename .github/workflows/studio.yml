@@ -17,7 +17,7 @@ jobs:
       SDL_AUDIODRIVER: dummy
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld libsdl2-dev libsdl2-ttf-dev
+      - run: bash scripts/ci-ubuntu-install.sh cmake ninja-build clang lld libsdl2-dev libsdl2-ttf-dev
       - run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --target npp --parallel 2
       - run: build/npp check studio/main.npp
