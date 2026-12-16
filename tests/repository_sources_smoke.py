@@ -4,7 +4,8 @@
 The checkout root carries a ``npp.toml`` so the compiler treats the whole
 repository as one project. This test proves that gate stays usable: every
 shipped ``.npp`` source passes ``npp fmt --check`` and ``npp lint``, and the
-root manifest itself parses.
+root manifest itself parses. ESP-IDF examples and modules use the dedicated
+SDK standard library, exactly as their embedded builds do.
 
 ``selfhost/tests/*.npp`` are program fragments consumed by the self-host suite,
 not standalone programs, so they are exempt from the lint pass. The
@@ -15,6 +16,7 @@ must be rejected by the compiler's semantic tests, not linted as applications.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -47,9 +49,19 @@ def sources(root: Path) -> list[Path]:
     return found
 
 
-def run(npp: Path, *arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+def sdk_source(relative: Path) -> bool:
+    parts = relative.parts
+    return (parts[:2] == ("native", "idf") or
+            len(parts) >= 3 and parts[0] == "examples" and parts[1].startswith("esp32"))
+
+
+def run(npp: Path, *arguments: str, cwd: Path, embedded_sdk: bool = False) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    if embedded_sdk:
+        env["NPP_STD_DIR"] = str(cwd / "native" / "idf" / "stdlib")
     return subprocess.run(
         [str(npp), *arguments],
+        env=env,
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -91,7 +103,7 @@ def main() -> int:
         relative = path.relative_to(root)
         if any(relative.parts[: len(prefix.parts)] == prefix.parts for prefix in SKIP_LINT):
             continue
-        result = run(args.npp, "lint", str(path), cwd=root)
+        result = run(args.npp, "lint", str(path), cwd=root, embedded_sdk=sdk_source(relative))
         if result.returncode != 0:
             raise SystemExit(f"npp lint failed for {relative}:\n{result.stdout}{result.stderr}")
         if "NX9001" in result.stdout:
@@ -108,3 +120,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -120,3 +120,8 @@ serial tools in the same Python environment that launches Studio.
 0.4 also restores editor session preferences, provides a hierarchical project tree and a buffer find/replace command. The Windows ZIP includes pyserial. Recovery checks SHA-256, flash size, chip and MAC, and requires explicit confirmation. No physical flash tests are performed by CI.
 
 The Embedded menu supports board enumeration, S3 IDF project builds, and flashing with the CLI's image validation, double-read full backup and MAC check. The optional USB HID example builds a TinyUSB keyboard, relative mouse and four-axis gamepad with neutral reports only. This is a hardware-validation candidate, not an already verified device release.
+
+
+### Studio workspace refresh
+
+The editor has a restrained dark/light teal palette, dedicated **Project** and **Device** tabs, explicit run/build controls and a direct **ELF Memory** action. The explorer shows the current file count and scrolls independently; the device panel scrolls on smaller displays. Active source lines and console outcomes are color-coded with text labels. The status footer shows the selected file, position, encoding and task outcome. Memory reports describe static ELF segments, not live MCU heap. Flashing retains the explicit probe, confirmation and verified backup safeguards.
