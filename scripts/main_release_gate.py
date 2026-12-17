@@ -10,7 +10,7 @@ import time
 REQUIRED = (
     "build", "N++ Studio desktop", "N++ Studio", "Compiler quality gates",
     "JIT adapter", "SDL runtime", "Native S3 RAM", "no LLVM toolchain",
-    "ESP32 firmware demo",
+    "ESP32 firmware demo", "Offline package catalog",
 )
 STUDIO = {
     "NppStudio-Setup-Windows-x64": "NppStudio-Setup-Windows-x64.exe",

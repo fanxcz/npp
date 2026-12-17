@@ -41,10 +41,14 @@
     $('surface').style.zoom=scale;
   }
   new ResizeObserver(resize).observe($('viewport'));
+  function circuit(){
+    const logic=$('logic').value;
+    return {modules,logic:logic==='trace'?'follow':logic,outputs:[...manual],probe:$('probe').value};
+  }
   function saveState(){
-    const text=JSON.stringify(modules);
+    const text=JSON.stringify(circuit());
     if(!restoring&&snapshot&&snapshot!==text){
-      undo.push([snapshot,$('logic').value]);
+      undo.push(snapshot);
       if(undo.length>48)undo.shift();
       redo.length=0;
     }
@@ -54,16 +58,20 @@
   }
   function travel(from,to){
     if(!from.length)return;
-    to.push([snapshot,$('logic').value]);
-    const [text,logic]=from.pop();
+    to.push(snapshot);
+    const text=from.pop();
     restoring=true;
-    try{restore(text);$('logic').value=logic;update()}finally{restoring=false}
+    try{restore(text)}finally{restoring=false}
     say('Схема восстановлена');
   }
   $('undo').onclick=()=>travel(undo,redo);
   $('redo').onclick=()=>travel(redo,undo);
   function restore(text){
-    const list=JSON.parse(text);
+    const data=JSON.parse(text);
+    const {modules:list,logic='follow',outputs=[],probe='14'}=Array.isArray(data)?{modules:data}:data;
+    if(!['follow','manual','blink','regulate'].includes(logic)||!Array.isArray(outputs)||
+       outputs.length>14||outputs.some(i=>!Number.isInteger(i)||i<0||i>=pins.length||!gpio(i))||
+       !pins.some((name,i)=>gpio(i)&&name===probe))throw Error('Ошибка режима GPIO');
     if(!Array.isArray(list)||list.length>6)throw Error('Нужно от 0 до 6 модулей');
     const roles=new Map();
     for(const m of list){
@@ -80,8 +88,10 @@
     }
     modules=list;
     manual.clear();
+    outputs.forEach(i=>manual.add(i));
+    $('probe').value=probe;history.length=0;
     elapsed=0;
-    $('logic').value='follow';
+    $('logic').value=logic;
     render();
   }
   function compatible(name,i){
@@ -243,7 +253,7 @@
     $('levels').replaceChildren();
     pins.forEach((name,i)=>{
       if(!gpio(i))return;
-      const b=button('',()=>{if(manual.has(i))manual.delete(i);else manual.add(i);update()});
+      const b=button('',()=>{if(manual.has(i))manual.delete(i);else manual.add(i);saveState();update()});
       b.id='io'+i;
       $('levels').append(b);
     });
@@ -317,13 +327,12 @@
   });
   $('demo').onclick=()=>{running=true;restore(JSON.stringify(demo));say('Нажмите красную кнопку слева.')};
   $('cooling').onclick=()=>{
-    running=true;restore(JSON.stringify(cooling));$('logic').value='regulate';
-    $('probe').value='14';history.length=0;update();
+    running=true;restore(JSON.stringify({modules:cooling,logic:'regulate'}));
     say('Двигайте ползунок ADC: скорость вентилятора и шкала меняются вместе.');
   };
   pins.filter((_,i)=>gpio(i)).forEach(name=>$('probe').add(new Option('GPIO '+name,name)));
   $('probe').value='14';
-  $('probe').onchange=()=>{history.length=0;update()};
+  $('probe').onchange=()=>{history.length=0;saveState();update()};
   const ctx=$('wave').getContext('2d');
   setInterval(()=>{
     if(!running||$('bench').hidden)return;
@@ -338,11 +347,11 @@
     ctx.strokeStyle='#6af4cc';ctx.lineWidth=3;ctx.stroke();
   },50);
   $('clear').onclick=()=>{restore('[]');say('Добавьте модули из списка.')};
-  $('logic').onchange=()=>{elapsed=0;update();say($('logic').selectedOptions[0].textContent)};
+  $('logic').onchange=()=>{elapsed=0;saveState();update();say($('logic').selectedOptions[0].textContent)};
   $('power').onclick=()=>{running=!running;update()};
   $('save').onclick=()=>{
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(modules,null,2)],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(circuit(),null,2)],{type:'application/json'}));
     a.download='esp32-circuit.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   for(const [id,file] of [['load','circuitFile'],['importHal','halFile']]){

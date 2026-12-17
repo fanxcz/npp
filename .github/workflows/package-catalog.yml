@@ -1,7 +1,8 @@
 name: Offline package catalog
 on:
+  workflow_dispatch:
   push:
-    paths: ['examples/package-registry/**', 'native/pkg_archive.py', 'native/package_manager_ui.py', 'studio/studio.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/firmware_graph.py', 'native/virtual_lab.html', 'scripts/capture_studio_ui.py', 'native/test_virtual_lab_browser.py', 'native/graph_editor.py', 'native/test_firmware_graph.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
+    branches: [main]
   pull_request:
     paths: ['examples/package-registry/**', 'native/pkg_archive.py', 'native/package_manager_ui.py', 'studio/studio.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/firmware_graph.py', 'native/virtual_lab.html', 'scripts/capture_studio_ui.py', 'native/test_virtual_lab_browser.py', 'native/graph_editor.py', 'native/test_firmware_graph.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
 permissions:

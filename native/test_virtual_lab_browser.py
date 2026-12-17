@@ -25,6 +25,8 @@ with sync_playwright() as p:
     assert page.locator(".strip .lit").count()==6
     page.locator("#redo").click()
     assert page.locator(".strip .lit").count()==10
+    page.reload()
+    assert page.locator("#logic").input_value()=="regulate"
     page.locator("#demo").click()
     page.locator(".switch").click()
     assert page.locator("#part1 footer").inner_text().startswith("HIGH")
@@ -48,6 +50,8 @@ with sync_playwright() as p:
     page.locator("#logic").select_option("manual")
     assert page.locator(".relay").inner_text()=="OFF"
     page.locator("#io5").click()
+    page.reload()
+    assert page.locator("#logic").input_value()=="manual"
     assert page.locator(".relay").inner_text()=="ON"
     page.locator("#scopeTab").click()
     def position(ms):
