@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Remove an N++ installation created by install.sh or the NSIS installer.
 #
-#   curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/uninstall.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/uninstall.sh | bash
 #
 # Environment overrides:
 #   NPP_PREFIX    install root to remove (default: ~/.local/npp)

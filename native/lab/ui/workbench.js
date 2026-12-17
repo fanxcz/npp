@@ -5,6 +5,13 @@
     {kind:'button',x:32,y:200,value:0,links:{OUT:3,GND:8}},
     {kind:'led',x:792,y:200,value:0,links:{IN:12,GND:17}}
   ];
+  const cooling=[
+    {kind:'sensor',x:32,y:200,value:2457,links:{VCC:0,OUT:3,GND:8}},
+    {kind:'motor',x:792,y:72,value:0,links:{VCC:9,IN:12,GND:17}},
+    {kind:'strip',x:792,y:362,value:0,links:{VCC:9,IN:15,GND:17}}
+  ];
+  const undo=[],redo=[],history=[];
+  let snapshot, restoring=false, measured=0;
   let modules=[], selected=null, running=true, elapsed=0, last=performance.now();
   let recording=[], manual=new Set(), drag=null, scale=1;
   const say = text => $('hint').textContent=text;
@@ -35,8 +42,26 @@
   }
   new ResizeObserver(resize).observe($('viewport'));
   function saveState(){
-    try { localStorage.setItem('npp.circuit.1',JSON.stringify(modules)); } catch {}
+    const text=JSON.stringify(modules);
+    if(!restoring&&snapshot&&snapshot!==text){
+      undo.push([snapshot,$('logic').value]);
+      if(undo.length>48)undo.shift();
+      redo.length=0;
+    }
+    snapshot=text;
+    $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+    try { localStorage.setItem('npp.circuit.1',text); } catch {}
   }
+  function travel(from,to){
+    if(!from.length)return;
+    to.push([snapshot,$('logic').value]);
+    const [text,logic]=from.pop();
+    restoring=true;
+    try{restore(text);$('logic').value=logic;update()}finally{restoring=false}
+    say('Схема восстановлена');
+  }
+  $('undo').onclick=()=>travel(undo,redo);
+  $('redo').onclick=()=>travel(redo,undo);
   function restore(text){
     const list=JSON.parse(text);
     if(!Array.isArray(list)||list.length>6)throw Error('Нужно от 0 до 6 модулей');
@@ -194,10 +219,12 @@
       }else if(m.kind==='sensor'){
         face.innerHTML='<input aria-label="Сигнал ADC" type="range" min="0" max="4095">';
         face.firstChild.value=m.value;
-        face.firstChild.oninput=e=>{m.value=Number(e.target.value);saveState();update()};
+        face.firstChild.oninput=e=>{m.value=Number(e.target.value);update()};
+        face.firstChild.onchange=saveState;
       }else{
         const view=document.createElement('div');
-        view.className={led:'lamp',display:'readout',relay:'relay'}[m.kind];
+        view.className={led:'lamp',display:'readout',relay:'relay',motor:'rotor',strip:'strip'}[m.kind];
+        if(m.kind==='strip')for(let j=0;j<10;j++)view.append(document.createElement('i'));
         face.append(view);
       }
       terminals(m).forEach((name,j)=>{
@@ -230,6 +257,7 @@
       if(m.links.OUT!==undefined)levels.set(m.links.OUT,complete(m)&&m.value>=(m.kind==='sensor'?2048:1));
     }
     const high=[...levels.values()].some(Boolean);
+    const power=Math.max(0,...sources.filter(m=>m.kind==='sensor'&&complete(m)).map(m=>m.value/4095));
     if(logic==='trace'&&recording.length){
       const us=(elapsed*1000)%Math.max(1000,recording.at(-1).us);
       levels.clear();
@@ -241,14 +269,17 @@
     pins.forEach((name,i)=>{
       if(!gpio(i))return;
       const input=sources.some(m=>m.links.OUT===i);
-      if(!levels.has(i))levels.set(i,logic==='manual'?manual.has(i):logic==='blink'?elapsed%1000<500:logic==='follow'&&high);
+      if(!levels.has(i))levels.set(i,logic==='manual'?manual.has(i):logic==='blink'?elapsed%1000<500:logic==='regulate'?power:logic==='follow'&&high);
+      const ratio=Number(levels.get(i));
+      if(name===$('probe').value)measured=ratio;
       const b=$('io'+i);
       b.disabled=logic!=='manual'||input||!running;
-      b.textContent=`${input?'IN':'IO'}${name} · ${levels.get(i)?1:0}`;
-      b.classList.toggle('active',levels.get(i));
+      b.textContent=`${input?'IN':'IO'}${name} · ${ratio>0&&ratio<1?Math.round(ratio*100)+'%':ratio}`;
+      b.classList.toggle('active',!!ratio);
     });
     modules.forEach((m,k)=>{
       const el=$('part'+k),on=complete(m)&&levels.get(m.links[signal(m)]);
+      const ratio=Number(on)||0;
       el.classList.toggle('live',!!on);
       const missing=terminals(m).filter(name=>m.links[name]===undefined);
       el.querySelector('footer').textContent=missing.length?'Нет: '+missing.join(', '):
@@ -256,6 +287,17 @@
       if(m.kind==='button')el.querySelector('button.switch').setAttribute('aria-pressed',String(!!m.value));
       if(m.kind==='relay')el.querySelector('.relay').textContent=on?'ON':'OFF';
       if(m.kind==='display')el.querySelector('.readout').textContent=!complete(m)?'—':on?'3.30 V':'0.00 V';
+      if(m.kind==='motor'){
+        const rotor=el.querySelector('.rotor');
+        rotor.style.animationDuration=(.25/Math.max(.05,ratio))+'s';
+        rotor.style.animationPlayState=running&&ratio?'running':'paused';
+      }
+      if(m.kind==='strip')el.querySelectorAll('.strip i').forEach((bar,i)=>bar.classList.toggle('lit',i<Math.round(10*ratio)));
+      if(complete(m)&&logic==='regulate'&&!isSource(m)){
+        el.querySelector('footer').textContent=`${Math.round(ratio*100)}% · ${(ratio*3.3).toFixed(2)} В`;
+        if(m.kind==='display')el.querySelector('.readout').textContent=(ratio*3.3).toFixed(2)+' V';
+        if(m.kind==='led')el.querySelector('.lamp').style.opacity=.3+.7*ratio;
+      }else if(m.kind==='led')el.querySelector('.lamp').style.opacity=1;
       el.querySelector('.face').firstChild.disabled=!running||logic==='trace';
     });
     $('state').textContent=running?'● Запущено':'Ⅱ Пауза';
@@ -274,6 +316,27 @@
     b.prepend(glyph);b.dataset.kind=kind;$('parts').append(b);
   });
   $('demo').onclick=()=>{running=true;restore(JSON.stringify(demo));say('Нажмите красную кнопку слева.')};
+  $('cooling').onclick=()=>{
+    running=true;restore(JSON.stringify(cooling));$('logic').value='regulate';
+    $('probe').value='14';history.length=0;update();
+    say('Двигайте ползунок ADC: скорость вентилятора и шкала меняются вместе.');
+  };
+  pins.filter((_,i)=>gpio(i)).forEach(name=>$('probe').add(new Option('GPIO '+name,name)));
+  $('probe').value='14';
+  $('probe').onchange=()=>{history.length=0;update()};
+  const ctx=$('wave').getContext('2d');
+  setInterval(()=>{
+    if(!running||$('bench').hidden)return;
+    history.push(measured);if(history.length>120)history.shift();
+    $('volts').textContent=(measured*3.3).toFixed(2)+' В';
+    ctx.clearRect(0,0,1000,112);ctx.beginPath();
+    history.forEach((v,i)=>{
+      const x=995-(history.length-i-1)*8.3;
+      if(i)ctx.lineTo(x,98-history[i-1]*84);
+      ctx.lineTo(x,98-v*84);
+    });
+    ctx.strokeStyle='#6af4cc';ctx.lineWidth=3;ctx.stroke();
+  },50);
   $('clear').onclick=()=>{restore('[]');say('Добавьте модули из списка.')};
   $('logic').onchange=()=>{elapsed=0;update();say($('logic').selectedOptions[0].textContent)};
   $('power').onclick=()=>{running=!running;update()};

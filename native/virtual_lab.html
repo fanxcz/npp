@@ -10,10 +10,12 @@
     <select id="logic" aria-label="Логика выходов">
       <option value="follow">Входы → выходы</option>
       <option value="blink">Мигание · 1 Гц</option>
+      <option value="regulate">ADC → мощность</option>
       <option value="manual">Ручные GPIO</option>
       <option value="trace" disabled>Запись N++ HAL</option>
     </select>
     <button id="demo">Пример</button><button id="clear">Очистить</button>
+    <button id="cooling">✣ Охлаждение</button><button id="undo" aria-label="Отменить">↶</button><button id="redo" aria-label="Повторить">↷</button>
     <button id="save">Сохранить</button><button id="load">Открыть</button>
     <input hidden type="file" id="circuitFile" accept=".json">
     <button id="importHal">Загрузить NDJSON</button>
@@ -31,6 +33,11 @@
         <svg id="cables" viewBox="0 0 1040 620"></svg>
       </div></div>
       <div id="levels"></div>
+      <div class="monitor"><div><small>МОНИТОР · 6 СЕК</small>
+        <select id="probe" aria-label="Номер GPIO"></select>
+        <output id="volts"></output></div>
+        <canvas id="wave" width="1000" height="112" aria-label="Живой график сигнала"></canvas>
+      </div>
     </section>
   </div>
   <p>Провод: нажмите два контакта или протяните между ними. Щелчок по проводу удаляет его. Перемещайте модули за заголовок. Esc отменяет соединение.</p>

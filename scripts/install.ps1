@@ -1,13 +1,13 @@
 # Install N++ from the latest GitHub release (Windows).
 #
-#   irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.ps1 | iex
 #
 # Environment overrides:
 #   $env:NPP_VERSION  install a specific tag (default: latest release)
 #   $env:NPP_PREFIX   install root (default: ~\.local\npp -> %LOCALAPPDATA%\NPP)
 $ErrorActionPreference = 'Stop'
 
-$Repo   = 'fanxcz/nplusplus'
+$Repo   = 'fanxcz/npp'
 $Prefix = if ($env:NPP_PREFIX) { $env:NPP_PREFIX } else { Join-Path $env:LOCALAPPDATA 'NPP' }
 
 function Info($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }

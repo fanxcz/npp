@@ -5,7 +5,7 @@
 [Русская инструкция](installation.ru.md). Select a published release tag; install a preview in a separate directory. Both installers require the checksum sidecar.
 
 Pre-built archives for Windows, Linux and macOS are attached to
-[GitHub Releases](https://github.com/fanxcz/nplusplus/releases). Each archive
+[GitHub Releases](https://github.com/fanxcz/npp/releases). Each archive
 contains the `npp` compiler plus the runtime, standard library and project
 templates, with a `.sha256` checksum sidecar.
 
@@ -24,12 +24,12 @@ place the tools on disk:
 
 ```bash
 # Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.sh | bash
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.ps1 | iex
 ```
 
 Set `NPP_VERSION` to pin a specific tag and `NPP_PREFIX` to choose the install
@@ -92,8 +92,8 @@ brew install cmake ninja llvm sdl2 sdl2_image sdl2_mixer sdl2_ttf
 ### Build Steps
 
 ```bash
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 
 cmake --preset=release
 cmake --build --preset=release
@@ -146,6 +146,6 @@ CMake can build the compiler without SDL2, but the graphics/audio runtime will b
 
 ### Getting Help
 
-- Check [GitHub Issues](https://github.com/fanxcz/nplusplus/issues) for known problems.
+- Check [GitHub Issues](https://github.com/fanxcz/npp/issues) for known problems.
 - Run `npp doctor --json` for script-friendly environment diagnostics.
-- Open a [new issue](https://github.com/fanxcz/nplusplus/issues/new/choose) with a reproducible example.
+- Open a [new issue](https://github.com/fanxcz/npp/issues/new/choose) with a reproducible example.

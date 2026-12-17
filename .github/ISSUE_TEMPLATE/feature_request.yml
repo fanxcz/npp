@@ -6,14 +6,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        New ideas and language RFCs belong in [GitHub Discussions](https://github.com/fanxcz/nplusplus/discussions/categories/ideas).
+        New ideas and language RFCs belong in [GitHub Discussions](https://github.com/fanxcz/npp/discussions/categories/ideas).
         Use this issue form only after the proposal has been discussed and the maintainer wants a concrete work item tracked here.
   - type: input
     id: discussion
     attributes:
       label: Related Discussion / Accepted RFC
       description: Link the design discussion or accepted proposal.
-      placeholder: "https://github.com/fanxcz/nplusplus/discussions/..."
+      placeholder: "https://github.com/fanxcz/npp/discussions/..."
     validations:
       required: true
   - type: textarea

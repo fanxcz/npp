@@ -18,8 +18,8 @@ Complete guide to building N++ compiler and runtime from source.
 
 ```bash
 # Clone
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 
 # Configure (uses CMakePresets.json)
 cmake --preset=release

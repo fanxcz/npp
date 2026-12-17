@@ -16,6 +16,9 @@ bool npp_hal_sdk_msc_init(void);
 static const uint8_t reports[] = {
     TUD_HID_REPORT_DESC_KEYBOARD(HID_REPORT_ID(1)),
     TUD_HID_REPORT_DESC_MOUSE(HID_REPORT_ID(2)),
+#if NPP_USB_MEDIA
+    TUD_HID_REPORT_DESC_CONSUMER(HID_REPORT_ID(5)),
+#endif
     /* Gamepad report: X, Y, Rx, Ry, then 16 buttons. No hat or triggers. */
     0x05,
     0x01,
@@ -205,12 +208,19 @@ bool npp_hal_sdk_usb_report(uint64_t report, uint64_t payload) {
             return false;
         size = 6;
         break;
+#if NPP_USB_MEDIA
+    case 5:
+        if (payload > 0x03ff)
+            return false;
+        size = 2;
+        break;
+#endif
     default:
         return false;
     }
     for (unsigned i = 0; i < size; ++i)
         bytes[i] = (uint8_t)(payload >> (i * 8));
-    if (report != 1) {
+    if (report == 2 || report == 3) {
         unsigned start = report == 2 ? 1 : 0;
         for (unsigned i = start; i < start + 4; ++i)
             if (bytes[i] == 128)

@@ -45,4 +45,4 @@ if music != 0 {
 
 Music helpers are `gfx_music_load`, `gfx_music_play`, `gfx_music_stop` and `gfx_music_volume`. The current API does not expose independent channels, per-effect volumes, pause/resume or channel reservation.
 
-See [audio_demo.npp](https://github.com/fanxcz/nplusplus/blob/main/examples/audio_demo.npp). The example uses a relative asset path and should be run from the repository root.
+See [audio_demo.npp](https://github.com/fanxcz/npp/blob/main/examples/audio_demo.npp). The example uses a relative asset path and should be run from the repository root.

@@ -20,8 +20,8 @@ Welcome to N++! This section will help you install N++ and create your first pro
 ```bash
 sudo apt-get install cmake ninja-build clang-18 lld-18 libsdl2-dev
 
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 cmake --preset=release
 cmake --build --preset=release
 sudo cmake --install build

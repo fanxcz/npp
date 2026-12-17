@@ -154,7 +154,7 @@ Download the sidecar from the same release and run `sha256sum -c` on Linux, `sha
 
 ### Where is the documentation site published?
 
-`scripts/build_site.py` builds the static site from `README.md` and `docs/`. `.github/workflows/site.yml` publishes it to `https://fanxcz.github.io/nplusplus/` from the `main` branch. Links between pages are rewritten to generated HTML files.
+`scripts/build_site.py` builds the static site from `README.md` and `docs/`. `.github/workflows/site.yml` publishes it to `https://fanxcz.github.io/npp/` from the `main` branch. Links between pages are rewritten to generated HTML files.
 
 ### What is on the roadmap?
 

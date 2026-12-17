@@ -272,7 +272,7 @@ Physical-device validation is pending.
   corrected to compare matched values by type instead of truthiness, and all
   modes share the new `scalar_match` golden case.
 - Static documentation site generated from `docs/` by `scripts/build_site.py`
-  and published to https://fanxcz.github.io/nplusplus/.
+  and published to https://fanxcz.github.io/npp/.
 - A large reference handbook under `docs/handbook/`: migration from Lua,
   embedding, interpreter, VM, JIT, backends, performance, memory, diagnostics,
   testing, tooling, stdlib cookbook, deployment, FAQ and glossary.
@@ -539,4 +539,4 @@ First release of N++, the renamed continuation of the NEXUS language project.
 
 - Language and tooling renamed from NEXUS to N++: sources use the `.npp`
   extension, the CLI is `npp`, project manifests use `npp.toml`, and the
-  repository lives at `github.com/fanxcz/nplusplus`.
+  repository lives at `github.com/fanxcz/npp`.

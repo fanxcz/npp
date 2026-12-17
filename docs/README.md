@@ -14,7 +14,7 @@ When documentation and executable behavior disagree, treat the source code and r
 - [Pult Native 6](https://github.com/fanxcz/pultesp32s3)
 - [Release and CI maintenance](release-process.md)
 - [Russian installation](getting-started/installation.ru.md)
-- [Separate Platform preview PR #5](https://github.com/fanxcz/nplusplus/pull/5)
+- [Separate Platform preview PR #5](https://github.com/fanxcz/npp/pull/5)
 
 ## Start here
 

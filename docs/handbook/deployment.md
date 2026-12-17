@@ -43,12 +43,12 @@ The one-line installers download the latest release, select the asset for the ho
 
 ```bash
 # Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.sh | bash
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.ps1 | iex
 ```
 
 `install.sh` needs `curl`, `tar` and Python for JSON parsing. It treats a missing checksum sidecar as a hard failure and never executes an unverified archive. `install.ps1` also checks SHA-256 when a sidecar is available, but a missing sidecar is caught as a non-fatal web exception and the install continues; verify manually with the PowerShell command above when you require strict checking.
@@ -58,13 +58,13 @@ Pin a tag and choose an install root through environment variables:
 ```bash
 export NPP_VERSION=v2.0.4
 export NPP_PREFIX="$HOME/.local/npp"
-curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.sh | bash
 ```
 
 ```powershell
 $env:NPP_VERSION = 'v2.0.4'
 $env:NPP_PREFIX = Join-Path $env:LOCALAPPDATA 'NPP'
-irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.ps1 | iex
 ```
 
 On Unix the default prefix is `~/.local/npp`; on Windows it is `%LOCALAPPDATA%\NPP`. The scripts print the `PATH` update they cannot apply for the current shell.
@@ -94,8 +94,8 @@ tar -xzf npp-linux-x86_64.tar.gz -C "$HOME/.local/npp"
 A source build lets you test a reviewed commit or a patched compiler. CMake 3.25 or newer is needed for the checked-in presets; with CMake 3.20–3.24 configure explicitly with `cmake -S . -B build -G Ninja -DNPP_BUILD_TESTS=ON`.
 
 ```bash
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 git checkout v2.0.4
 cmake --preset=release
 cmake --build --preset=release
@@ -115,7 +115,7 @@ NPP_VERSION=v2.0.4
 NPP_PREFIX="$PWD/.cache/npp/$NPP_VERSION"
 mkdir -p "$(dirname "$NPP_PREFIX")"
 if [ ! -x "$NPP_PREFIX/bin/npp" ]; then
-  curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh \
+  curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.sh \
     | NPP_VERSION="$NPP_VERSION" NPP_PREFIX="$NPP_PREFIX" bash
 fi
 "$NPP_PREFIX/bin/npp" --version
@@ -136,12 +136,12 @@ Re-run the installer with a different `NPP_VERSION` to update. Because each pref
 
 ```bash
 NPP_PREFIX="$HOME/.local/npp" \
-  bash -c 'curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/uninstall.sh | bash'
+  bash -c 'curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/uninstall.sh | bash'
 ```
 
 ```powershell
 $env:NPP_PREFIX = Join-Path $env:LOCALAPPDATA 'NPP'
-irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/uninstall.ps1 | iex
 ```
 
 Both uninstall scripts remove the prefix and remind you to clean up a manually added `PATH` entry. The Windows NSIS uninstall shortcut also removes its own `PATH` prefix and Start-menu links. Review [release notes](../releases/v2.0.4.md) before changing versions so you know which backend coverage moved.

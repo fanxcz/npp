@@ -2,16 +2,16 @@
 
 N++ is developed in the open. Useful contributions include compiler fixes, language and runtime tests, examples that compile, documentation corrections, packaging improvements, and reproducible bug reports.
 
-The repository-level [CONTRIBUTING.md](https://github.com/fanxcz/nplusplus/blob/main/CONTRIBUTING.md) is the canonical contributor guide. Also read the [Code of Conduct](https://github.com/fanxcz/nplusplus/blob/main/CODE_OF_CONDUCT.md) and [Security Policy](https://github.com/fanxcz/nplusplus/blob/main/SECURITY.md).
+The repository-level [CONTRIBUTING.md](https://github.com/fanxcz/npp/blob/main/CONTRIBUTING.md) is the canonical contributor guide. Also read the [Code of Conduct](https://github.com/fanxcz/npp/blob/main/CODE_OF_CONDUCT.md) and [Security Policy](https://github.com/fanxcz/npp/blob/main/SECURITY.md).
 
 ## 1. Fork and clone the correct repository
 
-Fork `fanxcz/nplusplus` on GitHub, then clone your fork:
+Fork `fanxcz/npp` on GitHub, then clone your fork:
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/nplusplus.git
-cd nplusplus
-git remote add upstream https://github.com/fanxcz/nplusplus.git
+cd npp
+git remote add upstream https://github.com/fanxcz/npp.git
 ```
 
 Use `main` as the base branch. Do not target the unrelated `fanxcz/npp` repository.
@@ -77,10 +77,10 @@ git commit -m "fix: describe the change"
 git push -u origin fix/short-description
 ```
 
-Open a pull request against `fanxcz/nplusplus:main`. Include the problem, what changed, tests run, and remaining limitations. Do not describe a test as passing unless it was actually run and passed.
+Open a pull request against `fanxcz/npp:main`. Include the problem, what changed, tests run, and remaining limitations. Do not describe a test as passing unless it was actually run and passed.
 
 ## Where to contribute
 
-- [Open issues](https://github.com/fanxcz/nplusplus/issues)
-- [Root contributor guide](https://github.com/fanxcz/nplusplus/blob/main/CONTRIBUTING.md)
+- [Open issues](https://github.com/fanxcz/npp/issues)
+- [Root contributor guide](https://github.com/fanxcz/npp/blob/main/CONTRIBUTING.md)
 - [Development roadmap](roadmap.md)

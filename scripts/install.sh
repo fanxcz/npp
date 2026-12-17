@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Install N++ from the latest GitHub release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.sh | bash
 #
 # Environment overrides:
 #   NPP_VERSION   install a specific tag (default: latest release)
 #   NPP_PREFIX    install root (default: ~/.local/npp)
 set -euo pipefail
 
-REPO="fanxcz/nplusplus"
+REPO="fanxcz/npp"
 PREFIX="${NPP_PREFIX:-$HOME/.local/npp}"
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }

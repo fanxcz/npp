@@ -1,6 +1,6 @@
 # Remove an N++ installation created by install.ps1 or the NSIS installer.
 #
-#   irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/uninstall.ps1 | iex
+#   irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/uninstall.ps1 | iex
 #
 # Environment overrides:
 #   NPP_PREFIX    install root to remove (default: %LOCALAPPDATA%\NPP)

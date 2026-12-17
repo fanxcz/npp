@@ -4,7 +4,7 @@ Thank you for helping improve N++. The compiler, language, standard library, run
 
 ## Before changing code
 
-Check the [roadmap](https://github.com/fanxcz/nplusplus/blob/main/docs/development/roadmap.md), open issues and recent commits before starting a large change. For substantial language or runtime changes, open an issue first so the design can be discussed.
+Check the [roadmap](https://github.com/fanxcz/npp/blob/main/docs/development/roadmap.md), open issues and recent commits before starting a large change. For substantial language or runtime changes, open an issue first so the design can be discussed.
 
 Keep changes focused. Add a regression test for every compiler bug or language feature where practical. Document language limitations and target support honestly: a listed or detectable target is not automatically supported by every backend.
 
@@ -13,8 +13,8 @@ Keep changes focused. Add a regression test for every compiler bug or language f
 Requirements: CMake 3.25+ for the checked-in presets, Ninja, and a C++20 compiler. The LLVM path additionally needs a supported Clang/LLVM toolchain. Graphics/runtime tests may need platform SDL2 libraries.
 
 ```bash
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 cmake --preset=debug
 cmake --build --preset=debug
 ctest --test-dir build --output-on-failure
@@ -68,7 +68,7 @@ Open a pull request against `main` and include the problem, the approach, tests 
 
 ## Where to help
 
-Start with [open issues](https://github.com/fanxcz/nplusplus/issues), or the [development documentation](docs/development/index.md). Bug reports should include a minimal source example, exact command, platform, expected behavior and actual output.
+Start with [open issues](https://github.com/fanxcz/npp/issues), or the [development documentation](docs/development/index.md). Bug reports should include a minimal source example, exact command, platform, expected behavior and actual output.
 
 ## Project engineering guides
 
@@ -93,7 +93,7 @@ Do not silence a failing quality gate without documenting why.
 
 ## Issues and Discussions
 
-Use Issues for reproducible defects, test failures and concrete implementation tasks. Use [Discussions](https://github.com/fanxcz/nplusplus/discussions) for questions, ideas and early RFC exploration. The maintainer may request an RFC before substantial syntax, semantic, standard-library or backend-contract changes.
+Use Issues for reproducible defects, test failures and concrete implementation tasks. Use [Discussions](https://github.com/fanxcz/npp/discussions) for questions, ideas and early RFC exploration. The maintainer may request an RFC before substantial syntax, semantic, standard-library or backend-contract changes.
 
 ## CI expectations
 

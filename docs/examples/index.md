@@ -7,13 +7,13 @@ The repository's `examples/` directory contains standalone `.npp` programs and a
 | Topic | Description |
 |---|---|
 | [Overview](overview.md) | Index of examples in the source tree |
-| [Native app sample](https://github.com/fanxcz/nplusplus/blob/main/examples/native_app.npp) | Minimal native window and interactive drawing sample |
+| [Native app sample](https://github.com/fanxcz/npp/blob/main/examples/native_app.npp) | Minimal native window and interactive drawing sample |
 | [Project templates](../templates/index.md) | Starter projects for applications, CLI tools, games, and libraries |
 | [Games](games.md) | Terminal and graphical game prototypes |
 | [Graphics](graphics.md) | Valid 2D, 3D and drawing examples |
 | [Audio](audio.md) | The current sound-runtime demo |
-| [Application UI Playground](https://github.com/fanxcz/nplusplus/blob/main/examples/ui_playground.npp) | Immediate-mode UI widgets and layout |
-| [2D Starter](https://github.com/fanxcz/nplusplus/blob/main/examples/game2d_starter.npp) | Asset-free tilemap/physics/camera/animation demonstration |
+| [Application UI Playground](https://github.com/fanxcz/npp/blob/main/examples/ui_playground.npp) | Immediate-mode UI widgets and layout |
+| [2D Starter](https://github.com/fanxcz/npp/blob/main/examples/game2d_starter.npp) | Asset-free tilemap/physics/camera/animation demonstration |
 
 ## Run an example
 

@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site"
 BASE = os.environ.get("NPP_SITE_BASE", "").rstrip("/")
-GITHUB = "https://github.com/fanxcz/nplusplus/blob/main/"
+GITHUB = "https://github.com/fanxcz/npp/blob/main/"
 SITE_TITLE = "N++"
 
 LINK_MAP = {}
@@ -444,7 +444,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
         )
         toc_html = f'<aside class="toc"><h2>On this page</h2>{links}</aside>'
     theme_btn = '<button class="iconbtn" data-theme-toggle type="button">theme</button>'
-    github = '<a class="iconbtn" href="https://github.com/fanxcz/nplusplus">GitHub</a>'
+    github = '<a class="iconbtn" href="https://github.com/fanxcz/npp">GitHub</a>'
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -460,7 +460,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
         '<div class="nav-backdrop" data-nav-close></div>'
         f'<div class="layout">{sidebar(active)}<article>{crumbs}{her}{body}'
         '<footer>N++ · statically typed language for native applications · '
-        '<a href="https://github.com/fanxcz/nplusplus">source</a> · '
+        '<a href="https://github.com/fanxcz/npp">source</a> · '
         f'<a href="{make_href("docs/README.html")}">all docs</a>'
         '</footer></article>' + toc_html + '</div>'
         f'<script>window.NPP_PAGES={json.dumps(PAGES, ensure_ascii=False)};</script><script>{SCRIPT}</script>'

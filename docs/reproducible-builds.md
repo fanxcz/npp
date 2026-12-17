@@ -28,8 +28,8 @@ Compare the resulting digest with the checksum published alongside the same rele
 ## Build from a known source revision
 
 ```sh
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 git checkout <reviewed-commit-or-tag>
 git status --short
 cmake -S . -B build -G Ninja -DNPP_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release

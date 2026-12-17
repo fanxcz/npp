@@ -23,7 +23,7 @@ already ships a full commercial game engine.
 
 ## Asset-free starter example
 
-The [game2d_starter.npp](https://github.com/fanxcz/nplusplus/blob/main/examples/game2d_starter.npp)
+The [game2d_starter.npp](https://github.com/fanxcz/npp/blob/main/examples/game2d_starter.npp)
 example demonstrates tilemap generation, collision, jump/gravity helpers,
 camera follow, animated beacon effects and window/input management without
 external art or audio files.
@@ -35,7 +35,7 @@ Controls: A/D or arrow keys to move, SPACE to jump, ESC to exit.
 
 ## Existing platformer example
 
-The [game2d_platformer.npp](https://github.com/fanxcz/nplusplus/blob/main/examples/game2d_platformer.npp)
+The [game2d_platformer.npp](https://github.com/fanxcz/npp/blob/main/examples/game2d_platformer.npp)
 imports the core frame, math, tilemap, rendering and collision modules.
 
     npp check examples/game2d_platformer.npp

@@ -45,5 +45,21 @@ button:focus-visible{outline:3px solid #ffc477}
 #cables .hit:hover{stroke:#f6587055}
 #levels{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 0}
 #levels button{font:14px monospace;opacity:1}
+.monitor{display:grid;grid-template-columns:125px 1fr;gap:14px;align-items:center;margin-top:12px;padding:12px;border:1px solid #2a435d;border-radius:12px;background:#0a1422}
+.monitor select{display:block;width:100%;margin:6px 0;padding:5px}
+.monitor output{font:700 16px monospace;color:#70eac7}
+#wave{width:100%;height:90px;background:linear-gradient(#26385277 1px,transparent 1px),linear-gradient(90deg,#26385277 1px,transparent 1px);background-size:8.333% 25%}
+.rotor{width:64px;height:64px;border:4px solid #415d77;border-radius:50%;background:radial-gradient(circle,#9dfade 12%,#112a3b 13% 21%,transparent 22%),repeating-conic-gradient(#93c0ff 0deg,#547ce9 34deg,#112235 36deg 60deg);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.strip{display:flex;gap:3px;padding:7px;background:#091322;border-radius:7px}
+.strip i{height:34px;width:7px;background:#33475d;border-radius:2px}
+.strip .lit{background:#75efbf;box-shadow:0 0 10px #52f9b555}
+.strip .lit:nth-child(n+8){background:#ffc271}
+.desk{box-shadow:0 16px 52px #0003}
+#cooling{background:#342e57;color:#e1d7fe;border-color:#635d96}
+#power{min-width:108px}
+#parts button:hover{background:#25475c}
+.module.live{border-color:#67daba;box-shadow:0 0 24px #47e5bf16}
+@media(prefers-reduced-motion:reduce){.rotor{animation:none}}
 #bench>p{font-size:14px;margin:12px 0}
 @media(max-width:900px){.labgrid{display:flex;flex-direction:column}.labgrid aside{padding:10px}.labgrid aside h2{display:none}#parts,#links{display:flex;overflow:auto;margin:0}#parts button,#links button{white-space:nowrap}#links:not(:empty){margin-top:8px}#bench .tools>*{font-size:13px;padding:8px}.desk>.row{font-size:13px}}

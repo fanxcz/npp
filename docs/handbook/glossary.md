@@ -110,7 +110,7 @@ npp lsp
 - **`npp.lock`** — Lockfile recording dependency versions and SHA-256 checks; see [using packages](../packages/using.md).
 - **`npp pkg verify`** — Command that checks vendored package contents against recorded hashes.
 - **Static site** — HTML generated from `README.md` and `docs/` by `scripts/build_site.py`.
-- **GitHub Pages** — Hosting used at `https://fanxcz.github.io/nplusplus/`; `.github/workflows/site.yml` publishes it from `main`.
+- **GitHub Pages** — Hosting used at `https://fanxcz.github.io/npp/`; `.github/workflows/site.yml` publishes it from `main`.
 - **`build_site.py`** — Dependency-free Python script that renders headings, tables, lists and fenced code blocks.
 - **MIT license** — Repository license requiring the copyright and permission notice in distributed copies.
 - **Release notes** — Version-specific documents such as [2.0.4](../releases/v2.0.4.md) describing changes and compatibility.

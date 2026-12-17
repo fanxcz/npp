@@ -10,8 +10,8 @@ N++ is a statically typed programming language with a C++20 compiler, an AST int
 
 This repository is the source of truth for the language. The documentation distinguishes implemented behavior from experimental facilities and roadmap work. A syntax feature being accepted by the parser does not automatically mean every execution mode or target supports it.
 
-[![Build](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
-[![Quality](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
+[![Build](https://github.com/fanxcz/npp/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/npp/actions/workflows/build.yml)
+[![Quality](https://github.com/fanxcz/npp/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/npp/actions/workflows/quality.yml)
 [![Version](https://img.shields.io/badge/version-4.0.0--dev.1-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -19,9 +19,9 @@ This repository is the source of truth for the language. The documentation disti
 
 [Release and CI maintenance](docs/release-process.md)
 
-**Stable:** [3.0.0](https://github.com/fanxcz/nplusplus/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/nplusplus/actions) · [Platform preview PR](https://github.com/fanxcz/nplusplus/pull/5).
+**Stable:** [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/npp/actions) · [Virtual Lab](native/lab/README.ru.md).
 
-[Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/nplusplus/releases/tag/v3.1.0-rc.2)
+[Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/npp/releases/tag/v3.1.0-rc.2)
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
 Published archives support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
@@ -91,7 +91,7 @@ See the [ESP32 roadmap](docs/development/esp32-roadmap.md) for the current embed
 | Pult Native 6 | N++ controller with separately built ESP-IDF hardware profiles |
 | Platform preview (separate PR) | Package catalog, visual firmware editor and Virtual Lab; not part of main until merged |
 
-See [Embedded SDK](examples/esp32/SDK.md), [native tools](native/README.md), [Studio](studio/README.md), and [Platform preview PR #5](https://github.com/fanxcz/nplusplus/pull/5). Neither the IDF firmware path nor the RAM experiment constitutes a direct Xtensa/RISC-V machine-code compiler. Hardware validation is separate from build checks.
+See [Embedded SDK](examples/esp32/SDK.md), [native tools](native/README.md), [Studio](studio/README.md), and [Virtual Lab](native/lab/README.ru.md). Neither the IDF firmware path nor the RAM experiment constitutes a direct Xtensa/RISC-V machine-code compiler. Hardware validation is separate from build checks.
 
 ## Language at a glance
 
@@ -155,11 +155,11 @@ Host compiler builds, generated executable targets, runtime APIs, and downloadab
 Check the GitHub Releases page for the current downloadable artifacts and checksums. The repository provides installation scripts:
 
 ~~~sh
-curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.sh | bash
 ~~~
 
 ~~~powershell
-irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/fanxcz/npp/main/scripts/install.ps1 | iex
 ~~~
 
 The exact available archive/installer names are release-specific. Do not assume an artifact exists for a platform unless it is attached to that release.
@@ -169,8 +169,8 @@ The exact available archive/installer names are release-specific. Do not assume 
 Requirements: CMake, a C++20 compiler, and the platform build tools. LLVM compilation of generated programs additionally needs a compatible clang++ driver. SDL2 and its companion libraries are optional and are required only for the corresponding graphics/audio runtime features.
 
 ~~~sh
-git clone https://github.com/fanxcz/nplusplus.git
-cd nplusplus
+git clone https://github.com/fanxcz/npp.git
+cd npp
 cmake --preset=release
 cmake --build --preset=release
 

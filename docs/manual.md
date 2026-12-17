@@ -2,7 +2,7 @@
 
 Version 1.0.0  
 Author: fanxcz  
-Repository: https://github.com/fanxcz/nplusplus
+Repository: https://github.com/fanxcz/npp
 
 ------------------------------------------------------------------------
 

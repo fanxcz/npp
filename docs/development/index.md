@@ -16,7 +16,7 @@ Guides for contributing to and developing N++.
 
 ```bash
 # Clone and build
-git clone https://github.com/fanxcz/nplusplus.git
+git clone https://github.com/fanxcz/npp.git
 cd npp
 cmake --preset=debug
 cmake --build --preset=debug

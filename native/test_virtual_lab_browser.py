@@ -17,6 +17,16 @@ with sync_playwright() as p:
     assert page.locator("#esp").evaluate("img=>img.naturalWidth")>0
     page.locator(".switch").click()
     assert page.locator("#part1.live").count()==1
+    page.locator("#cooling").click()
+    assert page.locator(".strip .lit").count()==6
+    page.locator(".face input").press("End")
+    assert page.locator(".strip .lit").count()==10
+    page.locator("#undo").click()
+    assert page.locator(".strip .lit").count()==6
+    page.locator("#redo").click()
+    assert page.locator(".strip .lit").count()==10
+    page.locator("#demo").click()
+    page.locator(".switch").click()
     assert page.locator("#part1 footer").inner_text().startswith("HIGH")
     assert page.locator("#m-1-GND").inner_text()=="GND"
     page.screenshot(path=str(output/"00_workbench.png"),full_page=True)
