@@ -22,12 +22,16 @@ STUDIO = {
 def api(path):
     return json.loads(subprocess.check_output(["gh", "api", path], text=True))
 
+def latest_main(runs, sha, name):
+    matching = (r for r in runs if r["name"] == name and r["head_sha"] == sha
+                and r.get("head_branch") == "main" and r.get("event") == "push")
+    return max(matching, key=lambda r: r["id"], default=None)
+
 def verified_runs(runs, sha):
     result = {}
     missing = []
     for name in REQUIRED:
-        matching = [r for r in runs if r["name"] == name and r["head_sha"] == sha]
-        newest = max(matching, key=lambda r: r["id"], default=None)
+        newest = latest_main(runs, sha, name)
         if not newest or newest["status"] != "completed" or newest["conclusion"] != "success":
             missing.append(name)
         else:
@@ -66,8 +70,8 @@ def main():
     while True:
         if api(f"repos/{repo}/branches/main")["commit"]["sha"] != sha:
             raise SystemExit("main moved while checking release")
-        runs = api(f"repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
-        newest = {name: max((r for r in runs if r["name"] == name and r["head_sha"] == sha), key=lambda r:r["id"], default=None) for name in REQUIRED}
+        runs = api(f"repos/{repo}/actions/runs?head_sha={sha}&branch=main&event=push&per_page=100")["workflow_runs"]
+        newest = {name: latest_main(runs, sha, name) for name in REQUIRED}
         failed = [name for name, run in newest.items() if run and run["status"] == "completed" and run["conclusion"] not in ("success", "cancelled")]
         if failed:
             raise SystemExit("Release blocked by failed checks: " + ", ".join(failed))
