@@ -49,7 +49,22 @@ def main() -> int:
             print(f"  {name}: {version}", file=sys.stderr)
         print("FAIL versions disagree", file=sys.stderr)
         return 1
-    print(f"versions OK: {sources['compiler (CMakeLists.txt)']}")
+    cmake = (ROOT / 'CMakeLists.txt').read_text(encoding='utf-8')
+    release = re.search(r'^set\(NPP_RELEASE_VERSION "([^"\n]+)"\)', cmake, re.M)
+    if not release:
+        print('FAIL missing NPP_RELEASE_VERSION', file=sys.stderr)
+        return 1
+    base = sources['compiler (CMakeLists.txt)']
+    version = release[1].replace('${PROJECT_VERSION}', base)
+    tag = 'v' + version
+    parsed = RELEASE_RE.fullmatch(tag)
+    if not parsed or parsed[1] != base or not (ROOT / 'docs/releases' / (tag + '.md')).is_file():
+        print(f'FAIL no matching release notes for {tag} (project {base})', file=sys.stderr)
+        return 1
+    if f'# N++ {version}' not in (ROOT / 'README.md').read_text(encoding='utf-8').splitlines():
+        print(f'FAIL README must identify N++ {version}', file=sys.stderr)
+        return 1
+    print(f'versions OK: {version}')
 
     # Every stdlib module must have a matching docs/std page.
     stdlib = ROOT / "stdlib"

@@ -2,6 +2,8 @@
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
+[Download Signal Lab Preview for Windows / Linux](https://github.com/fanxcz/npp/releases/tag/studio-signal-lab-1) · [Run the virtual GPIO and Pult demos](studio/README.md#signal-lab-two-desktop-probes-without-a-board)
+
 N++ is a statically typed programming language with a C++20 compiler, an AST interpreter, a bytecode VM, a built-in x86-64 code emitter, and an LLVM-based compilation path. Source files use the .npp extension; the command-line executable is npp.
 
 [Five-minute demo](docs/portfolio.md) · [Native SDK and measurements](native/README.md) · [Studio](studio/README.md) · [Pult controller](https://github.com/fanxcz/pultesp32s3)

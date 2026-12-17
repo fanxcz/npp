@@ -125,3 +125,32 @@ The Embedded menu supports board enumeration, S3 IDF project builds, and flashin
 ### Studio workspace refresh
 
 The editor has a restrained dark/light teal palette, dedicated **Project** and **Device** tabs, explicit run/build controls and a direct **ELF Memory** action. The explorer shows the current file count and scrolls independently; the device panel scrolls on smaller displays. Active source lines and console outcomes are color-coded with text labels. The status footer shows the selected file, position, encoding and task outcome. Memory reports describe static ELF segments, not live MCU heap. Flashing retains the explicit probe, confirmation and verified backup safeguards.
+
+## Signal Lab: two desktop probes without a board
+
+Use a trusted local N++ program, Python/Tk and a host C compiler (`cc` or
+`gcc` on PATH). Both probes **compile and run native code**; this is not a
+sandbox. They require neither serial access nor a network. They create a
+snapshot; use Export JSON to save the event log and close the window to
+finish the Studio task.
+
+* Open `native/simulate_demo.npp` and select **Embedded → GPIO signal viewer…**.
+  The steps are HAL reads/writes against virtual time, not measured voltages.
+  After the first sample, the viewer holds the last observed value. Each row
+  shows HIGH time and its percentage from the first observation to the end of
+  the trace. No duty estimate is given for a zero-length interval.
+* Open `firmware/native/main/controller.npp` from the Pult checkout, then
+  **Embedded → Pult · virtual HID monitor…** and select `panels/studio.json`
+  from that checkout. Each row is an independent V6 packet evaluated by the
+  compiled controller with simulated authorization and USB readiness. The
+  probe records the emitted report, payload and pulse; it never injects keys.
+  The monitor accepts 1–12 buttons and checks key and media usages before
+  simulation. Use `simulate_hid` with raw frames for rejection tests.
+
+From the N++ repository, with the other checkout beside it:
+
+```sh
+python3 native/signal_lab.py build/npp native/simulate_demo.npp --json
+python3 native/signal_lab.py build/npp ../pultesp32s3/firmware/native/main/controller.npp --panel ../pultesp32s3/panels/studio.json --json
+python3 native/test_signal_lab.py build/npp ../pultesp32s3
+```

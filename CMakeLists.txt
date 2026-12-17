@@ -701,12 +701,13 @@ if (NPP_BUILD_TESTS)
 
   # Self-hosting: the N++-written lexer's test suite and self-lexing smoke.
   # The .ll pipeline needs a clang-compatible driver, so plain g++ is skipped.
-  find_program(NPP_SELFHOST_CXX NAMES clang++ clang++-18 clang++-17
+  find_program(NPP_SELFHOST_CXX NAMES clang++ clang++-22 clang++-21 clang++-20 clang++-19 clang++-18 clang++-17
     HINTS "C:/Program Files/LLVM/bin" "C:/Program Files (x86)/LLVM/bin" "C:/tools/llvm/bin")
   if (NPP_SELFHOST_CXX)
     # The Paint project uses the LLVM backend, which needs a clang-compatible
     # driver. Reuse the driver found for the self-hosting tests.
-    set_tests_properties(npp_paint_smoke PROPERTIES
+    set_tests_properties(npp_paint_smoke npp_division_zero_smoke npp_platform_smoke
+        npp_gfx_input_smoke PROPERTIES
         ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}")
     if (SDL2_FOUND)
       add_test(NAME npp_sdl_runtime_smoke
@@ -953,13 +954,8 @@ if (NPP_BUILD_TESTS)
 
   # The built-in emitters currently target x86-64 Linux and Windows.
   if (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    find_program(NPP_PARITY_CXX NAMES clang++ clang++-18 g++ c++
-      HINTS "C:/Program Files/LLVM/bin" "C:/Program Files (x86)/LLVM/bin" "C:/tools/llvm/bin")
-    if (NPP_SELFHOST_CXX)
-      # Prefer the clang-compatible driver already used by the self-hosting
-      # tests. A plain g++ cannot consume textual LLVM IR.
-      set(NPP_PARITY_CXX ${NPP_SELFHOST_CXX})
-    endif()
+    # LLVM IR requires Clang, even when N++ itself is built with GCC.
+    set(NPP_PARITY_CXX "${NPP_SELFHOST_CXX}")
     if (NPP_PARITY_CXX)
       add_test(NAME npp_backend_parity
           COMMAND ${CMAKE_COMMAND}
@@ -1082,6 +1078,9 @@ if (NPP_BUILD_TESTS)
           --cases 40 --compiled-cases 4
           ${JIT_FUZZ_ARG})
   set_tests_properties(npp_execution_fuzz PROPERTIES TIMEOUT 900)
+  if (NPP_SELFHOST_CXX)
+    set_tests_properties(npp_execution_fuzz PROPERTIES ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}")
+  endif()
 
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}

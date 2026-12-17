@@ -175,6 +175,8 @@ class Studio(Workspace, tk.Tk):
         embedded_menu.add_command(label="Visual GPIO builder…",command=lambda:self.launch([sys.executable,ROOT/"native/visual_builder.py"]))
         embedded_menu.add_command(label="Supported boards",command=lambda:self.embedded_project("boards"))
         embedded_menu.add_command(label="Simulate current N++ file",command=lambda:self.embedded_project("simulate"))
+        embedded_menu.add_command(label="GPIO signal viewer…", command=lambda:self.embedded_project("gpio"))
+        embedded_menu.add_command(label="Pult · virtual HID monitor…", command=lambda:self.embedded_project("hid"))
         embedded_menu.add_command(label="Inspect ELF memory segments…",command=lambda:self.embedded_project("inspect"))
         embedded_menu.add_command(label="Visual ELF memory report…",command=self.elf_memory_report)
         embedded_menu.add_command(label="Read debug registers via OpenOCD…",command=lambda:self.embedded_project("debug"))
@@ -547,6 +549,21 @@ class Studio(Workspace, tk.Tk):
             return
         if action=="boards":
             self.launch([compiler,"embedded","boards"])
+            return
+        if action in ("gpio", "hid"):
+            doc = self.doc()
+            if not doc or not self.save(doc) or not doc.path or doc.path.suffix.lower() != ".npp":
+                self.log("Open a trusted controller.npp or GPIO program first.")
+                return
+            args = [sys.executable, ROOT/"native/signal_lab.py", compiler, doc.path]
+            if action == "hid":
+                panel = filedialog.askopenfilename(parent=self, title="Pult V1/V2 panel",
+                                                   filetypes=[("Pult JSON", "*.json")])
+                if not panel:return
+                args.extend(["--panel", panel])
+            if messagebox.askokcancel("Local simulation", f"Compile and execute {doc.path.name} on this computer? "
+                                      "Only run trusted sources. No board required.", parent=self):
+                self.launch(args)
             return
         if action=="simulate":
             doc=self.doc()
