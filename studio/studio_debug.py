@@ -73,7 +73,7 @@ class Debugger(tk.Toplevel):
         try:
             if self.path.read_text(encoding='utf-8-sig') != self.source:
                 raise ValueError('File changed. Reopen the debugger.')
-            env = dict(os.environ, NPP_STUDIO_DEBUG_FILE=str(self.path),
+            env = dict(os.environ, NPP_STUDIO_DEBUG_FILE=self.path.resolve().as_posix(),
                        NPP_STUDIO_LINES=' '.join(map(str, self.points)))
             self.proc = subprocess.Popen([self.compiler,'run',str(self.path),'--interp=tree'],
                 cwd=self.path.parent, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
