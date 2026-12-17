@@ -21,7 +21,7 @@ class SerialMonitorTests(unittest.TestCase):
         try:
             with patch('studio.simpledialog.askstring', return_value='N++ loopback'):
                 Studio.send_serial(app)
-            self.assertEqual(app.events.get(timeout=5), ('serial', 'N++ loopback\n'))
+            self.assertEqual(app.events.get(timeout=5), ('serial', ('loop://', 'N++ loopback\n')))
         finally:
             Studio.serial_disconnect(app)
             app.serial_thread.join(timeout=5)

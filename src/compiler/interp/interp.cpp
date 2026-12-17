@@ -6,6 +6,9 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <set>
+#include <sstream>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -567,9 +570,66 @@ namespace npp::interp {
         return result;
     }
 
+    namespace {
+        struct StudioDebug {
+            const char* target = std::getenv("NPP_STUDIO_DEBUG_FILE");
+            std::set<std::size_t> points;
+            bool step = true;
+
+            StudioDebug() {
+                if (const auto* raw = std::getenv("NPP_STUDIO_LINES")) {
+                    std::istringstream input(raw);
+                    std::size_t n;
+                    while (input >> n)
+                        points.insert(n);
+                }
+            }
+
+            void before(const SourceSpan& span, const Env& locals) {
+                if (!target || !span.valid || (!step && !points.count(span.start.line)))
+                    return;
+                if (!span.sourcePath.empty() && span.sourcePath != target)
+                    return;
+                std::cerr << "\n@NPP_STOP " << span.start.line << '\n';
+                for (auto& [name, value] : locals) {
+                    if (!value)
+                        continue;
+                    std::cerr << "@NPP_VAR " << name << " = ";
+                    switch (value->kind) {
+                    case Value::Kind::I64:
+                        std::cerr << value->i;
+                        break;
+                    case Value::Kind::F64:
+                        std::cerr << value->f;
+                        break;
+                    case Value::Kind::Bool:
+                        std::cerr << (value->b ? "true" : "false");
+                        break;
+                    case Value::Kind::Str:
+                        for (unsigned char ch : value->s.substr(0, 256))
+                            std::cerr << (ch < 32 ? ' ' : static_cast<char>(ch));
+                        break;
+                    default:
+                        std::cerr << "<complex>";
+                        break;
+                    }
+                    std::cerr << '\n';
+                }
+                std::cerr << "@NPP_READY" << std::endl;
+                std::string action;
+                if (!std::getline(std::cin, action) || (action != "step" && action != "continue"))
+                    throw std::runtime_error("Debug session stopped");
+                step = action == "step";
+            }
+        };
+    } // namespace
+
     void Interp::exec(Stmt* s) {
         if (!s || returned_)
             return;
+        static thread_local StudioDebug debugger;
+        if (debugger.target && !frames_.empty())
+            debugger.before(s->span, frames_.back());
         if (budget_ && ++steps_ > budget_)
             fail("NX5004", "instruction budget exceeded", s->span);
         if (auto* l = dynamic_cast<LetStmt*>(s)) {

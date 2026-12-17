@@ -1,4 +1,5 @@
 #include "driver/driver_internal.hpp"
+#include <random>
 
 namespace npp {
     namespace driver {
@@ -197,8 +198,23 @@ namespace npp {
 
         int commandBench(const fs::path& file, int runs) {
 
-            const auto out = fs::temp_directory_path() / (file.stem().string() + ".npp-bench");
-
+            const auto folder =
+                fs::temp_directory_path() /
+                ("npp-bench-" + std::to_string(std::random_device{}()) + "-" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            if (!fs::create_directory(folder))
+                throw std::runtime_error("Cannot create benchmark workspace");
+            struct Cleanup {
+                fs::path path;
+                ~Cleanup() {
+                    std::error_code ec;
+                    fs::remove_all(path, ec);
+                }
+            } cleanup{folder};
+            auto out = folder / "program";
+#ifdef _WIN32
+            out += ".exe";
+#endif
             compileFile(file, out, "native", false, 3);
 
             std::vector<long long> samples;
@@ -228,11 +244,14 @@ namespace npp {
                 total += x;
 
             std::sort(samples.begin(), samples.end());
-            const long long median = samples[samples.size() / 2];
+            const auto middle = samples.size() / 2;
+            const double median =
+                (static_cast<double>(samples[(samples.size() - 1) / 2]) + samples[middle]) / 2.0;
+            const auto p95 = samples[(samples.size() * 95 + 99) / 100 - 1];
             std::cout << "bench: " << samples.size() << " run(s), average "
                       << (total / static_cast<long long>(samples.size())) << " us, min "
                       << samples.front() << " us, median " << median << " us, max "
-                      << samples.back() << " us\n";
+                      << samples.back() << " us, p95 " << p95 << " us\n";
 
             return 0;
         }
