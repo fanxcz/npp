@@ -13,6 +13,7 @@ REQUIRED = (
     "ESP32 firmware demo",
 )
 STUDIO = {
+    "NppStudio-Setup-Windows-x64": "NppStudio-Setup-Windows-x64.exe",
     "NppStudio-windows-x64": "NppStudio-windows-x64.zip",
     "Studio-preview-ubuntu-latest": "NppStudio-preview-Linux-*.tar.gz",
     "Studio-preview-macos-latest": "NppStudio-preview-Darwin-*.tar.gz",
@@ -82,7 +83,7 @@ def main():
         stage_studio(repo, verified["N++ Studio desktop"], "artifacts")
     except ValueError as error:
         raise SystemExit("Release blocked: " + str(error))
-    print("All required exact-main workflows succeeded; staged three Studio packages.")
+    print("All required exact-main workflows succeeded; staged Studio packages and installer.")
 
 if __name__ == "__main__":
     main()

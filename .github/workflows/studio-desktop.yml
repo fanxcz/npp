@@ -77,6 +77,32 @@ jobs:
           name: NppStudio-windows-x64
           path: NppStudio-windows-x64.zip
           if-no-files-found: error
+      - name: Create complete installer
+        shell: pwsh
+        run: |
+          if (!(Test-Path package/Studio.exe) -or !(Test-Path package/bin/npp.exe) -or !(Test-Path package/python/pythonw.exe)) { throw 'Incomplete package' }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          & $iscc studio/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          $exe = (Resolve-Path dist/NppStudio-Setup-Windows-x64.exe).Path
+          $dest = Join-Path $env:RUNNER_TEMP 'Studio Install Test'
+          $p = Start-Process $exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $dest + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer exit $($p.ExitCode)" }
+          & (Join-Path $dest 'python/python.exe') (Join-Path $dest 'studio.py') --smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Installed GUI smoke failed' }
+          & (Join-Path $dest 'bin/npp.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'Installed compiler check failed' }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NppStudio-Setup-Windows-x64.exe" | Set-Content -Encoding ascii dist/NppStudio-Setup-Windows-x64.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NppStudio-Setup-Windows-x64
+          path: dist/NppStudio-Setup-Windows-x64.exe*
+          if-no-files-found: error
 
   unix-package:
     strategy:

@@ -21,7 +21,7 @@ This repository is the source of truth for the language. The documentation disti
 
 **Stable:** [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/npp/actions) · [Virtual Lab](native/lab/README.ru.md).
 
-[Previous Studio and native SDK packages (3.1.0-rc.2)](https://github.com/fanxcz/npp/releases/tag/v3.1.0-rc.2)
+[Open ESP32 Virtual Lab](https://fanxcz.github.io/npp/lab/) · [Studio and native SDK packages](https://github.com/fanxcz/npp/releases) · [Debugger, panels and memory monitor](LOCAL-PREVIEW.md)
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
 Published archives support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
