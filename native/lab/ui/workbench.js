@@ -1,6 +1,15 @@
 // Digital module model: each signal has one driver and any number of loads.
 (() => {
-  const {types,pins}=labCatalog;
+  const {types}=labCatalog;
+  for(const entry of Object.values(types))entry[0]=tr(entry[0]);
+  for(const spec of Object.values(labBoards))spec.name=tr(spec.name);
+  let board='s3',pins=labBoards[board].pins;
+  const digital=kind=>['button','pir','tilt','reed','touch','ir'].includes(kind);
+  const bus=name=>name==='SCL'||name==='SDA';
+  const inputOnly=(name,key=board)=>labBoards[key].inputs.includes(name);
+  const usable=name=>/^\d+$/.test(name);
+  const firstProbe=key=>labBoards[key].pins.find(usable);
+  const reading=m=>(labUnits[m.kind]|| (v=>`${Math.round(v*100)} %`))(m.value/4095);
   const demo = [
     {kind:'button',x:32,y:200,value:0,links:{OUT:3,GND:8}},
     {kind:'led',x:792,y:200,value:0,links:{IN:12,GND:17}}
@@ -14,14 +23,14 @@
   let snapshot, restoring=false, measured=0;
   let modules=[], selected=null, running=true, elapsed=0, last=performance.now();
   let recording=[], manual=new Set(), drag=null, scale=1;
-  const say = text => $('hint').textContent=text;
+  const say = text => $('hint').textContent=tr(text);
   const isSource = m => !!types[m.kind][3];
   const terminals = m => types[m.kind][2].split(' ');
   const signal = m => isSource(m)?'OUT':'IN';
   const gpio = i => /^\d+$/.test(pins[i]);
   function button(text,action){
     const b=document.createElement('button');
-    b.textContent=text;
+    b.textContent=tr(text);
     b.onclick=action;
     return b;
   }
@@ -43,7 +52,7 @@
   new ResizeObserver(resize).observe($('viewport'));
   function circuit(){
     const logic=$('logic').value;
-    return {modules,logic:logic==='trace'?'follow':logic,outputs:[...manual],probe:$('probe').value};
+    return {board,modules,logic:logic==='trace'?'follow':logic,outputs:[...manual],probe:$('probe').value};
   }
   function saveState(){
     const text=JSON.stringify(circuit());
@@ -68,42 +77,51 @@
   $('redo').onclick=()=>travel(redo,undo);
   function restore(text){
     const data=JSON.parse(text);
-    const {modules:list,logic='follow',outputs=[],probe='14'}=Array.isArray(data)?{modules:data}:data;
+    const {board:key='esp32s3',modules:list,logic='follow',outputs=[],probe}=Array.isArray(data)?{modules:data}:data;
+    if(typeof key!=='string'||!Object.hasOwn(labBoards,key))throw Error(tr('Неизвестная плата'));
+    const pads=labBoards[key].pins;
+    const target=probe??(pads.includes('14')?'14':firstProbe(key));
     if(!['follow','manual','blink','regulate'].includes(logic)||!Array.isArray(outputs)||
-       outputs.length>14||outputs.some(i=>!Number.isInteger(i)||i<0||i>=pins.length||!gpio(i))||
-       !pins.some((name,i)=>gpio(i)&&name===probe))throw Error('Ошибка режима GPIO');
-    if(!Array.isArray(list)||list.length>6)throw Error('Нужно от 0 до 6 модулей');
+       outputs.length>pads.length||outputs.some(i=>!Number.isInteger(i)||!usable(pads[i])||inputOnly(pads[i],key))||
+       !pads.some(name=>usable(name)&&name===target))throw Error(tr('Ошибка режима GPIO'));
+    if(!Array.isArray(list)||list.length>6)throw Error(tr('Нужно от 0 до 6 модулей'));
     const roles=new Map();
     for(const m of list){
       if(!m || typeof m.kind!=='string'||!Object.hasOwn(types,m.kind)||
          !Number.isFinite(m.x)||!Number.isFinite(m.y)||m.x<16||m.x>808||m.y<0||m.y>456||
          !Number.isInteger(m.value)||m.value<0||m.value>4095||
-         !m.links||typeof m.links!=='object'||Array.isArray(m.links))throw Error('Ошибка модуля');
+         !m.links||typeof m.links!=='object'||Array.isArray(m.links))throw Error(tr('Ошибка модуля'));
       for(const [name,i] of Object.entries(m.links)){
-        if(!terminals(m).includes(name)||!Number.isInteger(i)||i<0||i>=pins.length||
-           !compatible(name,i)|| (gpio(i)&&roles.has(i)&&(name==='OUT'||roles.get(i)==='OUT')))
-          throw Error('Несовместимые контакты');
+        if(!terminals(m).includes(name)||!Number.isInteger(i)||i<0||i>=pads.length||
+           !compatible(name,i,key)|| (usable(pads[i])&&roles.has(i)&&conflict(name,roles.get(i))))
+          throw Error(tr('Несовместимые контакты'));
         roles.set(i,name);
       }
     }
+    setBoard(key);
     modules=list;
     manual.clear();
     outputs.forEach(i=>manual.add(i));
-    $('probe').value=probe;history.length=0;
+    $('probe').value=target;history.length=0;
     elapsed=0;
     $('logic').value=logic;
     render();
   }
-  function compatible(name,i){
-    return name==='VCC'?pins[i]==='3V3':name==='GND'?pins[i]==='GND':gpio(i);
+  function compatible(name,i,key=board){
+    const pin=labBoards[key].pins[i];
+    return name==='VCC'?pin==='3V3':name==='GND'?pin==='GND':
+      usable(pin)&&(name==='OUT'||!inputOnly(pin,key));
   }
+  const conflict=(a,b)=>a!==b||a==='OUT';
   function connect(a,b){
     if(a.startsWith('p'))[a,b]=[b,a];
     if(!a.startsWith('m')||!b.startsWith('p'))return say('Соедините контакт модуля с платой.');
     const [,index,name]=a.split('-'),i=Number(b.slice(1)),m=modules[index];
-    if(!compatible(name,i))return say(`Для ${name} нужен ${name==='VCC'?'3V3':name==='GND'?'GND':'GPIO'}.`);
-    if(gpio(i)&&modules.some(other=>other!==m&&other.links[signal(other)]===i&&(isSource(other)||isSource(m))))
+    if(!compatible(name,i))return say(english?`Invalid pin for ${name}.`:`Для ${name} нужен ${name==='VCC'?'3V3':name==='GND'?'GND':'GPIO'}.`);
+    if(gpio(i)&&modules.some(other=>Object.entries(other.links).some(([role,p])=>
+       p===i&&(other!==m||role!==name)&&conflict(name,role))))
       return say('GPIO занят. Выберите другой сигнальный контакт.');
+    manual.delete(i);
     m.links[name]=i;
     render();
     say(`${types[m.kind][0]} · ${name} → ${gpio(i)?'GPIO ':''}${pins[i]}`);
@@ -138,7 +156,49 @@
   function tone(label){
     return label==='GND'?'#aabbd0':['3V3','VCC'].includes(label)?'#ff846d':'#65e7cc';
   }
-  pins.forEach((name,i)=>port($('pads'),'p'+i,name,i<9?363:677,104.8+50.8*(i%9),i<9));
+  function setBoard(key){
+    const spec=labBoards[key];
+    board=key;pins=spec.pins;
+    $('board').value=key;
+    $('esp').src=`lab/assets/${key}.webp`;$('esp').alt=spec.name;
+    $('spec').textContent=`${pins.length} ${tr("контактов")} · ${pins.filter(usable).length} GPIO · `+
+      (spec.url?(key==='p4'?tr('J1 развёрнут в два ряда'):tr('по таблице производителя')):tr('учебная разводка'));
+    $('guide').hidden=!spec.url;$('guide').href=spec.url||'';
+    $('pads').replaceChildren();$('probe').replaceChildren();
+    const n=pins.length/2,legacy=key==='esp32s3';
+    $('pads').classList.toggle('dense',n>14);
+    pins.forEach((name,i)=>{
+      const y=legacy?104.8+50.8*(i%n):101+446*(i%n)/(n-1);
+      port($('pads'),'p'+i,name,i<n?363:677,y,i<n);
+      const el=$('p'+i);
+      el.disabled=!gpio(i)&&!['GND','3V3'].includes(name);
+      el.title=`${i<n?'L':'R'}${i%n+1} · ${gpio(i)?'GPIO ':''}${name}${inputOnly(name)?tr(' · только вход'):''}`;
+      if(gpio(i))$('probe').add(new Option('GPIO '+name,name));
+    });
+  }
+  Object.entries(labBoards).forEach(([key,spec])=>$('board').add(new Option(spec.name,key)));
+  $('board').onchange=()=>{
+    const key=$('board').value,next=labBoards[key].pins;
+    let removed=0;
+    const list=modules.map(m=>{
+      const links={};
+      for(const [role,i] of Object.entries(m.links)){
+        const j=next.indexOf(pins[i]);
+        if(j>=0&&compatible(role,j,key))links[role]=j;else removed++;
+      }
+      return {...m,links};
+    });
+    restore(JSON.stringify({board:key,modules:list,logic:circuit().logic}));
+    say(english?`Matching pins kept. Removed wires: ${removed}. ↶ restores the circuit.`:`Сохранены одноимённые контакты · снято проводов: ${removed}. ↶ — вернуть схему.`);
+  };
+  function inspect(key,name){
+    const viewer=$('viewer');
+    viewer.querySelector('img').src=`lab/assets/${key}.webp`;
+    viewer.querySelector('p').textContent=name+' · Blender';
+    viewer.showModal();
+    showMesh(key);
+  }
+  $('inspect').onclick=()=>inspect(board,labBoards[board].name);
   function point(id){
     const r=$(id).getBoundingClientRect(),s=$('surface').getBoundingClientRect();
     return [(r.left+r.width/2-s.left)/scale,(r.top+r.height/2-s.top)/scale];
@@ -218,27 +278,33 @@
       el.className='module';el.id='part'+k;
       el.innerHTML='<h3></h3><div class="face"></div><footer></footer>';
       const h=el.firstChild,face=h.nextSibling;
+      el.dataset.model=m.kind;
+      face.style.backgroundImage=`url("lab/assets/${m.kind}.webp")`;
+      const zoom=button('⊕',()=>inspect(m.kind,types[m.kind][0]));
+      zoom.title=tr('Увеличить модель');zoom.className='inspect';
       h.textContent=types[m.kind][0]+' '+(k+1);
-      h.append(button('×',()=>{modules.splice(k,1);render()}));
+      h.append(zoom,button('×',()=>{modules.splice(k,1);render()}));
       h.onpointerdown=e=>{
         if(e.target===h&&e.button===0)drag={m,el,x:e.clientX,y:e.clientY,ox:m.x,oy:m.y};
       };
-      if(m.kind==='button'){
+      if(digital(m.kind)){
         const b=button('',()=>{m.value=+!m.value;saveState();update()});
-        b.className='switch';b.setAttribute('aria-label','Переключить кнопку');face.append(b);
-      }else if(m.kind==='sensor'){
+        b.className='switch';b.setAttribute('aria-label',tr('Переключить кнопку'));face.append(b);
+      }else if(isSource(m)){
         face.innerHTML='<input aria-label="Сигнал ADC" type="range" min="0" max="4095">';
+        face.firstChild.setAttribute('aria-label',types[m.kind][0]);
         face.firstChild.value=m.value;
         face.firstChild.oninput=e=>{m.value=Number(e.target.value);update()};
         face.firstChild.onchange=saveState;
       }else{
         const view=document.createElement('div');
-        view.className={led:'lamp',display:'readout',relay:'relay',motor:'rotor',strip:'strip'}[m.kind];
+        view.className={led:'lamp',display:'readout',relay:'relay',motor:'rotor',strip:'strip',servo:'arm',buzzer:'buzz',oled:'readout'}[m.kind];
         if(m.kind==='strip')for(let j=0;j<10;j++)view.append(document.createElement('i'));
         face.append(view);
       }
       terminals(m).forEach((name,j)=>{
-        port(el,`m-${k}-${name}`,name,0,66+j*(terminals(m).length===3?37:65),false);
+        const count=terminals(m).length;
+        port(el,`m-${k}-${name}`,name,0,count===4?54+j*30:66+j*(count===3?37:65),false);
         const i=m.links[name];
         if(i!==undefined){
           const link=button(`${k+1}·${name} → ${gpio(i)?'IO':''}${pins[i]}  ×`,()=>disconnect(m,name));
@@ -249,7 +315,7 @@
       $('modules').append(el);
       place(el,m);
     });
-    if(!$('links').children.length)$('links').textContent='Нет проводов';
+    if(!$('links').children.length)$('links').textContent=tr('Нет проводов');
     $('levels').replaceChildren();
     pins.forEach((name,i)=>{
       if(!gpio(i))return;
@@ -264,10 +330,10 @@
     const complete=m=>terminals(m).every(name=>m.links[name]!==undefined);
     const sources=modules.filter(isSource);
     for(const m of sources){
-      if(m.links.OUT!==undefined)levels.set(m.links.OUT,complete(m)&&m.value>=(m.kind==='sensor'?2048:1));
+      if(m.links.OUT!==undefined)levels.set(m.links.OUT,complete(m)&&m.value>=(digital(m.kind)?1:2048));
     }
     const high=[...levels.values()].some(Boolean);
-    const power=Math.max(0,...sources.filter(m=>m.kind==='sensor'&&complete(m)).map(m=>m.value/4095));
+    const power=Math.max(0,...sources.filter(m=>!digital(m.kind)&&complete(m)&&m.links.OUT!==undefined).map(m=>m.value/4095));
     if(logic==='trace'&&recording.length){
       const us=(elapsed*1000)%Math.max(1000,recording.at(-1).us);
       levels.clear();
@@ -278,7 +344,8 @@
     }
     pins.forEach((name,i)=>{
       if(!gpio(i))return;
-      const input=sources.some(m=>m.links.OUT===i);
+      const input=inputOnly(name)||modules.some(m=>[m.links.OUT,m.links.SCL,m.links.SDA].includes(i));
+      if(input&&!levels.has(i))levels.set(i,false);
       if(!levels.has(i))levels.set(i,logic==='manual'?manual.has(i):logic==='blink'?elapsed%1000<500:logic==='regulate'?power:logic==='follow'&&high);
       const ratio=Number(levels.get(i));
       if(name===$('probe').value)measured=ratio;
@@ -292,9 +359,21 @@
       const ratio=Number(on)||0;
       el.classList.toggle('live',!!on);
       const missing=terminals(m).filter(name=>m.links[name]===undefined);
-      el.querySelector('footer').textContent=missing.length?'Нет: '+missing.join(', '):
-        m.kind==='sensor'?`ADC ${m.value}`:on?'HIGH · 3.3 В':'LOW · 0 В';
-      if(m.kind==='button')el.querySelector('button.switch').setAttribute('aria-pressed',String(!!m.value));
+      el.querySelector('footer').textContent=missing.length?tr('Нет: ')+missing.join(', '):
+        isSource(m)&&!digital(m.kind)?reading(m):(on?'HIGH · 3.3':'LOW · 0')+tr(' В');
+      if(digital(m.kind))el.querySelector('button.switch').setAttribute('aria-pressed',String(!!m.value));
+      if(m.kind==='servo'){
+        el.querySelector('.arm').style.transform=`rotate(${180*ratio-90}deg)`;
+        if(complete(m))el.querySelector('footer').textContent=`${Math.round(180*ratio)}°`;
+      }
+      if(m.kind==='buzzer')el.querySelector('.buzz').textContent=on?')))':'';
+      if(m.kind==='oled'){
+        const peers=sources.filter(s=>complete(s)&&s.links.SDA===m.links.SDA&&s.links.SCL===m.links.SCL);
+        const active=complete(m)&&peers.length>0;
+        el.classList.toggle('live',active);
+        el.querySelector('.readout').textContent=active?peers.map(reading).join('\n'):'—';
+        if(complete(m))el.querySelector('footer').textContent=active?'I²C · '+peers.length:tr('Нет датчика I²C');
+      }
       if(m.kind==='relay')el.querySelector('.relay').textContent=on?'ON':'OFF';
       if(m.kind==='display')el.querySelector('.readout').textContent=!complete(m)?'—':on?'3.30 V':'0.00 V';
       if(m.kind==='motor'){
@@ -303,15 +382,15 @@
         rotor.style.animationPlayState=running&&ratio?'running':'paused';
       }
       if(m.kind==='strip')el.querySelectorAll('.strip i').forEach((bar,i)=>bar.classList.toggle('lit',i<Math.round(10*ratio)));
-      if(complete(m)&&logic==='regulate'&&!isSource(m)){
-        el.querySelector('footer').textContent=`${Math.round(ratio*100)}% · ${(ratio*3.3).toFixed(2)} В`;
+      if(complete(m)&&logic==='regulate'&&!isSource(m)&&!['servo','oled'].includes(m.kind)){
+        el.querySelector('footer').textContent=`${Math.round(ratio*100)}% · ${(ratio*3.3).toFixed(2)}${tr(" В")}`;
         if(m.kind==='display')el.querySelector('.readout').textContent=(ratio*3.3).toFixed(2)+' V';
         if(m.kind==='led')el.querySelector('.lamp').style.opacity=.3+.7*ratio;
       }else if(m.kind==='led')el.querySelector('.lamp').style.opacity=1;
       el.querySelector('.face').firstChild.disabled=!running||logic==='trace';
     });
-    $('state').textContent=running?'● Запущено':'Ⅱ Пауза';
-    $('power').textContent=running?'Ⅱ Пауза':'▶ Старт';
+    $('state').textContent=running?tr('● Запущено'):tr('Ⅱ Пауза');
+    $('power').textContent=running?tr('Ⅱ Пауза'):tr('▶ Старт');
     $('power').classList.toggle('active',running);
   }
   Object.entries(types).forEach(([kind,[title,icon]])=>{
@@ -322,22 +401,42 @@
       modules.push({kind,...slot,value:0,links:{}});
       render();say('OUT или IN → GPIO, GND → GND, VCC → 3V3.');
     });
-    const glyph=document.createElement('i');glyph.textContent=icon;
+    const glyph=document.createElement('img');glyph.src=`lab/assets/${kind}.webp`;glyph.alt='';
     b.prepend(glyph);b.dataset.kind=kind;$('parts').append(b);
   });
-  $('demo').onclick=()=>{running=true;restore(JSON.stringify(demo));say('Нажмите красную кнопку слева.')};
+  $('findPart').oninput=e=>{
+    const q=e.target.value.toLowerCase().trim();
+    for(const b of $('parts').children)b.hidden=!(b.textContent+' '+b.dataset.kind).toLowerCase().includes(q);
+  };
+  function example(list,logic='follow',key=board){
+    const pads=labBoards[key].pins;
+    const free=pads.filter(n=>usable(n)&&!inputOnly(n,key));
+    const ids=['13','14','11'].map(n=>{
+      const i=free.indexOf(n);
+      return pads.indexOf(free.splice(i<0?0:i,1)[0]);
+    });
+    const modules=list.map(m=>({...m,links:Object.fromEntries(Object.entries(m.links).map(([name,i])=>{
+      if(key==='esp32s3')return [name,i];
+      return [name,i===3?ids[0]:i===12?ids[1]:i===15?ids[2]:pads.indexOf(labCatalog.pins[i])];
+    }))}));
+    running=true;restore(JSON.stringify({board:key,modules,logic,probe:pads[ids[1]]}));
+  }
+  $('demo').onclick=()=>{example(demo);say('Нажмите красную кнопку слева.')};
   $('cooling').onclick=()=>{
-    running=true;restore(JSON.stringify({modules:cooling,logic:'regulate'}));
+    example(cooling,'regulate');
     say('Двигайте ползунок ADC: скорость вентилятора и шкала меняются вместе.');
   };
-  pins.filter((_,i)=>gpio(i)).forEach(name=>$('probe').add(new Option('GPIO '+name,name)));
-  $('probe').value='14';
+  $('weather').onclick=()=>{
+    example(['bme280','bh1750','oled'].map((kind,i)=>({kind,x:i===2?792:32,y:[60,364,210][i],value:i?640:2110,
+      links:{VCC:0,GND:8,SDA:3,SCL:12}})));
+    say('Датчики и OLED делят SDA и SCL. Измените температуру или освещённость.');
+  };
   $('probe').onchange=()=>{history.length=0;saveState();update()};
   const ctx=$('wave').getContext('2d');
   setInterval(()=>{
     if(!running||$('bench').hidden)return;
     history.push(measured);if(history.length>120)history.shift();
-    $('volts').textContent=(measured*3.3).toFixed(2)+' В';
+    $('volts').textContent=(measured*3.3).toFixed(2)+tr(' В');
     ctx.clearRect(0,0,1000,112);ctx.beginPath();
     history.forEach((v,i)=>{
       const x=995-(history.length-i-1)*8.3;
@@ -346,7 +445,7 @@
     });
     ctx.strokeStyle='#6af4cc';ctx.lineWidth=3;ctx.stroke();
   },50);
-  $('clear').onclick=()=>{restore('[]');say('Добавьте модули из списка.')};
+  $('clear').onclick=()=>{restore(JSON.stringify({board,modules:[]}));say('Добавьте модули из списка.')};
   $('logic').onchange=()=>{elapsed=0;saveState();update();say($('logic').selectedOptions[0].textContent)};
   $('power').onclick=()=>{running=!running;update()};
   $('save').onclick=()=>{
@@ -359,26 +458,26 @@
     $(file).onchange=async e=>{
       try{
         const f=e.target.files[0];if(!f)return;
-        if(f.size>2000000)throw Error('Файл больше 2 МБ');
+        if(f.size>2000000)throw Error(tr('Файл больше 2 МБ'));
         const text=await f.text();
         if(id==='load'){restore(text);say('Схема открыта');return}
         const list=parseTrace(text);
         const outputs=[...new Set(list.filter(v=>v.event==='gpio_write'&&pins.includes(String(v.pin))).map(v=>v.pin))];
-        if(!outputs.length)throw Error('Нет записей gpio_write для GPIO 1–14');
+        if(!outputs.length)throw Error(tr('Нет записей gpio_write для выбранной платы'));
         recording=list;
         $('logic').querySelector('[value=trace]').disabled=false;
         $('logic').value='trace';elapsed=0;running=true;update();
-        say('Повтор журнала. Подключите IN к GPIO '+outputs.join(', '));
-      }catch(err){say('Ошибка: '+err.message)}
+        say(tr('Повтор журнала. Подключите IN к GPIO ')+outputs.join(', '));
+      }catch(err){say(tr('Ошибка: ')+err.message)}
       finally{e.target.value=''}
     };
   }
   try{
     const saved=localStorage.getItem('npp.circuit.1');
-    restore(saved||JSON.stringify(demo));
+    if(saved)restore(saved);else example(demo);
     if(saved)say('Схема восстановлена. Нажмите «Пример» для демонстрации.');
   }
-  catch{restore(JSON.stringify(demo))}
+  catch{example(demo,'follow','s3')}
   setInterval(()=>{
     const now=performance.now();
     if(running&&!$('bench').hidden){

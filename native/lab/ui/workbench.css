@@ -61,5 +61,46 @@ button:focus-visible{outline:3px solid #ffc477}
 #parts button:hover{background:#25475c}
 .module.live{border-color:#67daba;box-shadow:0 0 24px #47e5bf16}
 @media(prefers-reduced-motion:reduce){.rotor{animation:none}}
+.hardware{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 14px;border:1px solid #31506a;background:#13253b;border-radius:15px;margin-bottom:12px}
+.hardware label{margin:4px 0;color:#a6bad3;flex-wrap:wrap}
+.hardware select{max-width:100%;font-weight:600;background:#0d192a}
+.hardware a{color:#8fe8d3}.hardware span,.hardware a{font-size:13px}
+#inspect{margin-left:auto}
+#viewer{margin:auto;padding:20px;max-width:94vw;background:#142339;color:white;border:1px solid #405977;border-radius:16px;text-align:center}
+#viewer::backdrop{background:#040916dc}
+#viewer img{display:block;width:min(70vw,520px);max-height:70vh;object-fit:contain}
+#viewer form{text-align:right}
+#viewer img[hidden]{display:none}
+#model{width:min(72vw,65vh,680px);height:auto;touch-action:none;cursor:grab;background:radial-gradient(#294259,#0e1929);border-radius:16px;margin-top:8px}
+#model:active{cursor:grabbing}
+#parts{max-height:440px;overflow:auto;scrollbar-width:thin}
+#parts button{padding:7px;line-height:1.2;font-size:13px;min-height:44px}
+#parts button[hidden]{display:none}
+#parts img{width:42px}
+#findPart{width:100%;padding:10px;border:1px solid #385470;background:#0d192a;color:white;border-radius:8px;margin-bottom:10px}
+#pads .port{width:21px;height:21px;background:transparent;border:2px solid var(--tone)}
+#pads .port::before{inset:3px}
+#pads .port:disabled{opacity:.55;border-color:#7890a0;pointer-events:none}
+#pads .port.left span{left:auto;right:24px}
+#pads .port.right span{right:auto;left:24px}
+#pads.dense .port{width:18px;height:18px}
+#pads.dense span{font-size:13px;padding:1px 3px}
+.module .face{height:94px;background-position:center;background-repeat:no-repeat;background-size:151px auto}
+.module h3{font-size:14px;gap:4px;padding:6px 9px}
+.module .inspect{margin-left:auto}
+.module .port{width:24px;height:24px}
+.module .port span{font-size:12px;padding:2px 3px}
+.module .face input{margin-top:57px;background:#0a1a2c;cursor:pointer}
+.module .switch{width:48px;height:48px;background:transparent;box-shadow:none;border:2px solid transparent}
+.module .switch:hover,.module .switch[aria-pressed=true]{background:#78fade44;border-color:#7dfade;box-shadow:0 0 16px #75ebc8}
+.module .lamp{background:none;border:none}
+.module.live .lamp{background:#89ffbe99;border:2px solid #ccffe3;box-shadow:0 0 35px #65ffae}
+.module .readout{font-size:13px;white-space:pre-line;background:none;padding:0}
+.module .relay{font-size:13px;background:none;box-shadow:none;margin-right:18px}
+.module .rotor{width:47px;height:47px;border:0}
+.module .strip{gap:2px;background:none;padding:0}
+.module .buzz{font:700 14px monospace;color:#ffe45c;margin-left:35px}
+.arm{height:46px;width:7px;background:white;border-radius:6px;transition:transform .15s}
+.module footer{font-size:12px}
 #bench>p{font-size:14px;margin:12px 0}
 @media(max-width:900px){.labgrid{display:flex;flex-direction:column}.labgrid aside{padding:10px}.labgrid aside h2{display:none}#parts,#links{display:flex;overflow:auto;margin:0}#parts button,#links button{white-space:nowrap}#links:not(:empty){margin-top:8px}#bench .tools>*{font-size:13px;padding:8px}.desk>.row{font-size:13px}}

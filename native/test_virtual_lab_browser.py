@@ -32,6 +32,26 @@ with sync_playwright() as p:
     assert page.locator("#part1 footer").inner_text().startswith("HIGH")
     assert page.locator("#m-1-GND").inner_text()=="GND"
     page.screenshot(path=str(output/"00_workbench.png"),full_page=True)
+    page.locator("#weather").click()
+    assert "°C" in page.locator(".readout").inner_text()
+    page.locator("#links button").last.click()
+    assert page.locator(".readout").inner_text()=="—"
+    page.locator("#lang").select_option("en")
+    page.wait_for_selector("html[lang=en] #board")
+    assert page.locator("#benchTab").inner_text()=="Workbench"
+    for key in page.locator("#board option").evaluate_all("opts=>opts.map(o=>o.value)"):
+        page.locator("#board").select_option(key)
+        page.locator("#demo").click()
+        page.locator(".switch").click()
+        assert page.locator("#part1.live").count()==1,key
+        page.locator("#esp").evaluate("img=>img.decode()")
+        page.locator("#weather").click()
+        assert "lx" in page.locator(".readout").inner_text(),key
+    page.locator("#lang").select_option("ru")
+    page.wait_for_selector("html[lang=ru] #board")
+    page.locator("#board").select_option("esp32s3")
+    page.locator("#demo").click()
+    page.locator(".switch").click()
     page.locator("#links button").last.click()
     assert page.locator("#part1.live").count()==0
     page.locator("#m-1-GND").drag_to(page.locator("#p17"))

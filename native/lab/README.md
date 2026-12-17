@@ -1,0 +1,53 @@
+# N++ Virtual Lab
+
+[Open in English](https://fanxcz.github.io/npp/lab/?lang=en) · [Русский](README.ru.md) · [Blender scenes and offline kit](https://github.com/fanxcz/npp/releases/tag/lab-3d-1)
+
+Open `native/virtual_lab.html` directly or use **Embedded → Virtual Lab** in
+Studio. Keep the `lab` directory next to the HTML file. The language selector
+remembers your preference. Changing languages reloads the saved circuit;
+import transient HAL recordings again after switching.
+
+1. Select the board. Matching pin names survive a board change. Undo restores
+   the previous wiring. Check the linked manufacturer guide before physical use.
+2. Click **Example** and toggle the button. Click a wire to disconnect it,
+   then drag between contacts or click both ends. Drag a module by its header.
+3. Select **Cooling** to drive a fan and LED bar from the ADC slider. Choose
+   **I²C · Weather station** to connect two sensors and an OLED on shared SDA
+   and SCL. Disconnect either display data wire to interrupt the readout.
+4. Choose **Manual GPIO** and toggle the pins below the board. Choose a probe
+   for the six-second chart. Save the circuit as JSON or open an older file.
+5. Use **Inspect model** or ⊕ to rotate a Blender model by dragging and zoom
+   with the mouse wheel. Arrow keys and +/− work too. Without WebGL 2 or gzip
+   decoding, inspection shows a still render. Lab 18 is the original 2D board.
+
+## Playback
+
+With Clang installed, run a trusted program on the host from the project root:
+
+```sh
+build/npp embedded simulate --source native/simulate_demo.npp --steps 100 > demo.ndjson
+```
+
+Connect an LED to GPIO 4 and GND, then load the NDJSON on the workbench.
+The signal analyzer is a separate GPIO 13/14 teaching example.
+
+## Scope and assets
+
+The 14 Blender boards are stylized models, not dimensioned CAD replicas.
+Ten header layouts use Espressif guide tables, including the P4 J1 connector
+unfolded into two rows. Other layouts are educational adapters. The N++ native
+compiler profiles remain ESP32, S2, S3, C3 and C6. Board selection does not
+add compiler targets. This is a behavioral simulation: generic sensors use
+sliders or switches, I²C uses pin matching rather than transactions, and the
+buzzer is visual. No CPU emulation, power calculations or hardware access.
+
+To regenerate the illustrations and 3D meshes from the repository root:
+
+```sh
+export LAB_BLEND="$PWD/build/lab-scenes"
+blender -b --factory-startup -P native/lab/blender/render.py
+blender -b --factory-startup -P native/lab/blender/geometry.py
+```
+
+The first script writes editable scenes and WebP images. The second exports
+compressed geometry loaded on demand, including when opened offline.
