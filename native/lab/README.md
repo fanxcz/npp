@@ -1,7 +1,5 @@
 # N++ Virtual Lab
 
-
-
 [Open in English](https://fanxcz.github.io/npp/lab/?lang=en) · [Русский](README.ru.md) · [Blender scenes and offline kit](https://github.com/fanxcz/npp/releases/tag/lab-3d-1)
 
 Open `native/virtual_lab.html` directly or use **Embedded → Virtual Lab** in
@@ -21,6 +19,8 @@ import transient HAL recordings again after switching.
 5. Use **Inspect model** or ⊕ to rotate a Blender model by dragging and zoom
    with the mouse wheel. Arrow keys and +/− work too. Without WebGL 2 or gzip
    decoding, inspection shows a still render. Lab 18 is the original 2D board.
+
+[ESP32-S3 web panel](../esp_lab.html) · [Desktop app](../esp_lab.py) · [GPIO and boot controls](../ESP-Lab.md)
 
 ## Pult traces
 

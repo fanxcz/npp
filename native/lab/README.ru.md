@@ -1,7 +1,5 @@
 # N++ Virtual Lab
 
-
-
 [English](README.md) · [Открыть по-русски](https://fanxcz.github.io/npp/lab/?lang=ru) · [Модели Blender и автономная версия](https://github.com/fanxcz/npp/releases/tag/lab-3d-1)
 
 В меню «Плата» — 14 моделей Blender и прежняя виртуальная Lab 18.
@@ -35,6 +33,8 @@ Virtual Lab** в Studio. Сервер, Wi-Fi и физическая ESP32 не 
 4. В режиме **Ручные GPIO** переключайте выходы под платой. Для проверки
    мигания выберите режим 1 Гц. **Сохранить** выгружает JSON схемы, **Открыть**
    восстанавливает подключения, положения и значения входов.
+
+[Веб-панель](../esp_lab.html) · [Приложение Python/Tk](../esp_lab.py) · [Инструкция для ESP32-S3](../ESP-Lab.md)
 
 ## Записи Pult
 

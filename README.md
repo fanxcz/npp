@@ -1,6 +1,5 @@
 # N++ 4.0.0-dev.1
 
-
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
 [Download Signal Lab Preview for Windows / Linux](https://github.com/fanxcz/npp/releases/tag/studio-signal-lab-1) · [Run the virtual GPIO and Pult demos](studio/README.md#signal-lab-two-desktop-probes-without-a-board)
@@ -17,6 +16,8 @@ This repository is the source of truth for the language. The documentation disti
 [![Quality](https://github.com/fanxcz/npp/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/npp/actions/workflows/quality.yml)
 [![Version](https://img.shields.io/badge/version-4.0.0--dev.1-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[ESP32-S3 web panel](native/esp_lab.html) · [Desktop app](native/esp_lab.py) · [GPIO and boot controls](native/ESP-Lab.md)
 
 ## Pult traces
 
@@ -149,7 +150,6 @@ npp lsp
 ~~~
 
 npp pkg supports local vendoring and local package archives. publish does not currently upload packages to a hosted public registry. npp export stages a project binary and project resources for the configured compilation target; it does not supply finished Android, iOS, or WebAssembly export templates.
-
 
 ## Platform status
 
