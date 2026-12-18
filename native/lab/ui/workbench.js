@@ -22,6 +22,7 @@
   const undo=[],redo=[],history=[];
   let snapshot, restoring=false, measured=0;
   let modules=[], selected=null, running=true, elapsed=0, last=performance.now();
+  let previousLogic="follow", previousRun=true, previousTime=0;
   let recording=[], manual=new Set(), drag=null, scale=1;
   const say = text => $('hint').textContent=tr(text);
   const isSource = m => !!types[m.kind][3];
@@ -51,8 +52,9 @@
   }
   new ResizeObserver(resize).observe($('viewport'));
   function circuit(){
-    const logic=$('logic').value;
-    return {board,modules,logic:['trace','s3live'].includes(logic)?'follow':logic,outputs:[...manual],probe:$('probe').value};
+    const selected=$('logic').value;
+    const logic=selected==='s3live'?previousLogic:selected;
+    return {board,modules,logic:logic==='trace'?'follow':logic,outputs:[...manual],probe:$('probe').value};
   }
   function saveState(){
     const text=JSON.stringify(circuit());
@@ -329,6 +331,11 @@
   }
   function update(){
     const logic=$('logic').value,levels=new Map();
+    if(logic!=='s3live'){
+      previousLogic=logic;
+      previousRun=running;
+      previousTime=elapsed;
+    }
     const complete=m=>terminals(m).every(name=>m.links[name]!==undefined);
     const sources=modules.filter(isSource);
     for(const m of sources){
@@ -449,7 +456,9 @@
     ctx.strokeStyle='#6af4cc';ctx.lineWidth=3;ctx.stroke();
   },50);
   $('clear').onclick=()=>{restore(JSON.stringify({board,modules:[]}));say('Добавьте модули из списка.')};
-  $('logic').onchange=()=>{elapsed=0;saveState();update();say($('logic').selectedOptions[0].textContent)};
+  $('logic').onchange=()=>{
+    if($('logic').value==='s3live'){activatePanel();return}
+    elapsed=0;saveState();update();say($('logic').selectedOptions[0].textContent)};
   $('power').onclick=()=>{running=!running;update()};
   $('save').onclick=()=>{
     const a=document.createElement('a');
@@ -503,8 +512,25 @@
   const controls=document.createElement('details');
   controls.id='esp32s3';
   launch.setAttribute('aria-controls',controls.id);
-  controls.ontoggle=()=>launch.setAttribute('aria-expanded',String(controls.open));
+  launch.id='controlS3';
+  launch.setAttribute('aria-expanded','false');
+  function exitPanel(){
+    if($('logic').value!=='s3live')return;
+    $('logic').value=previousLogic;
+    running=previousRun;
+    elapsed=previousTime;
+    update();
+    say($('logic').selectedOptions[0].textContent);
+  }
+  controls.ontoggle=()=>{
+    launch.setAttribute('aria-expanded',String(controls.open));
+    if(!controls.open)exitPanel();
+  };
   function activatePanel(){
+    if($('logic').value!=='s3live'){
+      previousRun=running;
+      previousTime=elapsed;
+    }
     $('benchTab').click();
     controls.open=true;
     if(board==='s3'){
@@ -516,7 +542,12 @@
       say(english?'Select ESP32-S3 DevKitC-1 to drive this circuit.':'Для управления схемой выберите ESP32-S3 DevKitC-1.');
     }
   }
-  launch.onclick=activatePanel;
+  launch.onclick=()=>{
+    if(controls.open&&$('logic').value==='s3live'&&!$('bench').hidden){
+      controls.open=false;
+      exitPanel();
+    }else activatePanel();
+  };
   const title=document.createElement('summary');
   title.textContent=english?'ESP32-S3 · Board controls':'ESP32-S3 · Управление платой';
   title.style.cssText='cursor:pointer;padding:12px 0;font-weight:600';

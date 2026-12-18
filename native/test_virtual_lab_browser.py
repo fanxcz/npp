@@ -19,6 +19,21 @@ with sync_playwright() as p:
     assert page.locator("#part1.live").count()==1
     page.locator("#cooling").click()
     assert page.locator(".strip .lit").count()==6
+    # Live control must leave the cooling circuit, undo stack and paused state intact.
+    page.locator("#power").click()
+    before = page.locator("#power").inner_text()
+    page.locator("#controlS3").click()
+    assert page.locator("#logic").input_value() == "s3live"
+    page.get_by_role("button", name="14 · 0", exact=True).click()
+    assert page.locator("#io19").inner_text().endswith("· 1")
+    with page.expect_download() as exported:
+        page.locator("#save").click()
+    assert json.loads(exported.value.path().read_text(encoding="utf-8"))["logic"] == "regulate"
+    page.locator("#controlS3").click()
+    assert page.locator("#logic").input_value() == "regulate"
+    assert page.locator("#power").inner_text() == before
+    assert page.locator(".strip .lit").count() == 6
+    page.locator("#power").click()
     page.locator(".face input").press("End")
     assert page.locator(".strip .lit").count()==10
     page.locator("#undo").click()
