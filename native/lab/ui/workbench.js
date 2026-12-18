@@ -485,7 +485,38 @@
   const liveOption=new Option(english?'ESP32-S3 · Live':'ESP32-S3 · С панели','s3live');
   liveOption.disabled=board!=='s3';
   $('logic').add(liveOption);
+  const toolbar=$('benchTab').parentElement;
+  const launch=document.createElement('button');
+  launch.textContent=english?'Control ESP32-S3':'Управлять ESP32-S3';
+  launch.style.cssText='background:#69e4bc;color:#102332;font-weight:700';
+  $('benchTab').after(launch);
+  const desktop=document.createElement('a');
+  desktop.textContent=english?'Desktop · Python/Tk ↓':'Для ПК · Python/Tk ↓';
+  desktop.style.cssText='color:var(--green);padding:8px';
+  if(location.protocol==='file:'){
+    desktop.href='ESP-Lab.md';
+  }else{
+    desktop.href='Virtual-Lab-Desktop.zip';
+    desktop.download='Virtual-Lab-Desktop.zip';
+  }
+  toolbar.append(desktop);
   const controls=document.createElement('details');
+  controls.id='esp32s3';
+  launch.setAttribute('aria-controls',controls.id);
+  controls.ontoggle=()=>launch.setAttribute('aria-expanded',String(controls.open));
+  function activatePanel(){
+    $('benchTab').click();
+    controls.open=true;
+    if(board==='s3'){
+      $('logic').value='s3live';
+      running=true;
+      update();
+      say(english?'GPIO control enabled. Try pin 14 with the example LED.':'Управление включено. В стандартном примере GPIO 14 переключает LED.');
+    }else{
+      say(english?'Select ESP32-S3 DevKitC-1 to drive this circuit.':'Для управления схемой выберите ESP32-S3 DevKitC-1.');
+    }
+  }
+  launch.onclick=activatePanel;
   const title=document.createElement('summary');
   title.textContent=english?'ESP32-S3 · Board controls':'ESP32-S3 · Управление платой';
   title.style.cssText='cursor:pointer;padding:12px 0;font-weight:600';
@@ -511,6 +542,7 @@
     for(const pin of high)livePins.add(pin);
     if(board==='s3'&&running&&$('logic').value==='s3live')update();
   });
+  if(location.hash==='#esp32s3')activatePanel();
   setInterval(()=>{
     const now=performance.now();
     if(running&&!$('bench').hidden){

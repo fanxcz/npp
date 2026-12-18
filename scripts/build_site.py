@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -468,6 +469,14 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
     )
 
 
+def package_desktop_lab() -> None:
+    target = OUT / "lab"
+    target.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(target / "Virtual-Lab-Desktop.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in ("esp_lab.py", "Start-ESP-Lab.cmd", "ESP-Lab.md", "esp_lab.html", "test_esp_lab.py"):
+            archive.write(ROOT / "native" / name, name)
+
+
 def main() -> None:
     global CURRENT_SRC
     if OUT.exists():
@@ -554,6 +563,7 @@ def main() -> None:
     (OUT / "search-index.json").write_text(
         json.dumps(PAGES, ensure_ascii=False, indent=1), encoding="utf-8"
     )
+    package_desktop_lab()
     print(f"site: {OUT}, {len(pages)} doc pages")
 
 
