@@ -1,5 +1,6 @@
 # N++ 4.0.0-dev.1
 
+
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
 [Download Signal Lab Preview for Windows / Linux](https://github.com/fanxcz/npp/releases/tag/studio-signal-lab-1) · [Run the virtual GPIO and Pult demos](studio/README.md#signal-lab-two-desktop-probes-without-a-board)
@@ -16,6 +17,18 @@ This repository is the source of truth for the language. The documentation disti
 [![Quality](https://github.com/fanxcz/npp/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/npp/actions/workflows/quality.yml)
 [![Version](https://img.shields.io/badge/version-4.0.0--dev.1-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+## Pult traces
+
+Open the [virtual controller](https://fanxcz.github.io/pultesp32s3/simulator.html), press ← and look for `06 03 00 50 00 00 00 00`. Clear the log before recording a scenario. The JSON button exports the last 64 accepted packets in chronological order.
+
+From the N++ root, put the exported file next to the README. With npp and a C compiler on PATH and pultesp32s3 checked out alongside npp, run
+
+```sh
+python native/signal_lab.py npp ../pultesp32s3/firmware/native/main/controller.npp --trace pult-trace.json --json
+```
+
+Omit `--json` for the report viewer. This runs trusted controller code on the host. Packet order is preserved, timing is not recorded.
 
 ## Start here
 

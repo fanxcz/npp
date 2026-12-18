@@ -1,5 +1,7 @@
 # N++ Virtual Lab
 
+
+
 [Open in English](https://fanxcz.github.io/npp/lab/?lang=en) · [Русский](README.ru.md) · [Blender scenes and offline kit](https://github.com/fanxcz/npp/releases/tag/lab-3d-1)
 
 Open `native/virtual_lab.html` directly or use **Embedded → Virtual Lab** in
@@ -19,6 +21,18 @@ import transient HAL recordings again after switching.
 5. Use **Inspect model** or ⊕ to rotate a Blender model by dragging and zoom
    with the mouse wheel. Arrow keys and +/− work too. Without WebGL 2 or gzip
    decoding, inspection shows a still render. Lab 18 is the original 2D board.
+
+## Pult traces
+
+Open the [virtual controller](https://fanxcz.github.io/pultesp32s3/simulator.html), press ← and look for `06 03 00 50 00 00 00 00`. Clear the log before recording a scenario. The JSON button exports the last 64 accepted packets in chronological order.
+
+From the N++ root, put the exported file next to the README. With npp and a C compiler on PATH and pultesp32s3 checked out alongside npp, run
+
+```sh
+python native/signal_lab.py npp ../pultesp32s3/firmware/native/main/controller.npp --trace pult-trace.json --json
+```
+
+Omit `--json` for the report viewer. This runs trusted controller code on the host. Packet order is preserved, timing is not recorded.
 
 ## Playback
 

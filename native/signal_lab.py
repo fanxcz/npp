@@ -53,8 +53,29 @@ def panel_packets(path):
     return result
 
 
-def probe(compiler, source, panel):
-    keys = panel_packets(panel)
+def trace_packets(path):
+    """Read the chronological packet array exported by Pult Virtual S3."""
+    with Path(path).open('rb') as stream:
+        raw = stream.read(4097)
+    if len(raw) > 4096:
+        raise ValueError('Trace exceeds 4096 bytes')
+    try:
+        frames = json.loads(raw.decode('utf-8'))
+    except RecursionError as exc:
+        raise ValueError('Too many nested JSON values') from exc
+    if not isinstance(frames, list) or not 1 <= len(frames) <= 64:
+        raise ValueError('Expected 1–64 frames')
+    result = []
+    for index, value in enumerate(frames, 1):
+        if (not isinstance(value, str) or len(value) != 16
+                or any(c not in '0123456789abcdefABCDEF' for c in value)):
+            raise ValueError(f'Invalid frame {index}: expected 16 hex digits')
+        result.append((f'#{index}', bytes.fromhex(value)))
+    return result
+
+
+def probe(compiler, source, panel=None, *, trace=None):
+    keys = trace_packets(trace) if trace is not None else panel_packets(panel)
     reports = simulate_hid(compiler, source, [frame for _, frame in keys])
     return [dict(report, label=label, frame=frame.hex(' '))
             for (label, frame), report in zip(keys, reports)]
@@ -157,18 +178,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('compiler')
     parser.add_argument('source', type=Path)
-    parser.add_argument('--panel', type=Path)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument('--panel', type=Path)
+    inputs.add_argument('--trace', type=Path, help='Pult Virtual S3 packet JSON')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
-    if args.panel:
-        events = probe(args.compiler, args.source, args.panel)
+    if args.panel or args.trace:
+        events = probe(args.compiler, args.source, args.panel, trace=args.trace)
         status = int(any(e['status'] != 200 or not e['emitted'] for e in events))
     else:
         events, status = simulate(args.compiler, args.source)
     if args.json:
         print(json.dumps(events, ensure_ascii=False, indent=2))
     else:
-        inspect_window(args.source.name, events, bool(args.panel))
+        inspect_window(args.source.name, events, bool(args.panel or args.trace))
     return status
 
 
