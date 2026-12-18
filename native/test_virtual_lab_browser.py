@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="14 · 0", exact=True).click()
     assert page.locator("#io19").inner_text().endswith("· 1")
     with page.expect_download() as exported:
-        page.locator("#save").click()
+        page.get_by_role("button", name="Сохранить", exact=True).click()
     assert json.loads(exported.value.path().read_text(encoding="utf-8"))["logic"] == "regulate"
     page.locator("#controlS3").click()
     assert page.locator("#logic").input_value() == "regulate"
@@ -121,6 +121,18 @@ with sync_playwright() as p:
     assert page.locator("#metricOut").inner_text()=="LOW"
     page.locator("#traceFile").set_input_files({"name":"bad.ndjson","mimeType":"text/plain","buffer":b'{"us":-1,"event":"gpio_write","pin":14,"value":1}'})
     page.wait_for_function("document.getElementById('msg').textContent.includes('Неверное')")
+    page.goto((root.parent/"projects/coreforge/index.html").as_uri())
+    page.locator("#step").click()
+    assert "00000004" in page.locator("#metrics").inner_text()
+    page.locator("#example").select_option(index=1)
+    page.locator("#run").click()
+    page.wait_for_function("document.getElementById('serial').textContent.includes('Hello from CoreForge')")
+    page.locator("#rom").click()
+    page.locator("#tx").fill("1i0q")
+    page.locator("#send").click()
+    page.wait_for_function("document.getElementById('serial').textContent.includes('HALT')")
+    assert 'IO14 HIGH' in page.locator("#serial").inner_text()
+    assert 'IO14 LOW' in page.locator("#serial").inner_text()
     assert not errors,errors
     browser.close()
 print("PASS: GPIO, ADC, PWM, trace import and invalid trace")
