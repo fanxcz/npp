@@ -38,6 +38,8 @@ Virtual Lab** в Studio. Сервер, Wi-Fi и физическая ESP32 не 
 
 [Scope 02](https://fanxcz.github.io/npp/scope/) — Откройте запись GPIO в формате NDJSON или JSON из Pult. Для пакетов HID используется порядковый номер, поскольку меток времени в записи нет.
 
+[CoreForge](https://fanxcz.github.io/npp/coreforge/) · [Windows / Linux](https://fanxcz.github.io/npp/coreforge/CoreForge.zip) — откройте CoreForge на монтажном столе, запустите пример и нажмите «На схему». Программа управляет GPIO 14. Это учебная машина RISC-V без исполнения Xtensa.
+
 ## Записи Pult
 
 Откройте [виртуальный пульт](https://fanxcz.github.io/pultesp32s3/simulator.html), нажмите ← и найдите в журнале `06 03 00 50 00 00 00 00`. Кнопка «Скачать JSON» сохраняет до 64 последних принятых пакетов в порядке отправки. Перед записью нового сценария очистите журнал.

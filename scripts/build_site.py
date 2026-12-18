@@ -474,6 +474,19 @@ def package_desktop_lab() -> None:
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target / "Virtual-Lab-Desktop.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         native = ROOT / "native"
+        cf = ROOT / "projects" / "coreforge"
+        target_cf = OUT / "coreforge"
+        target_cf.mkdir(exist_ok=True)
+        with zipfile.ZipFile(target_cf / "CoreForge.zip", "w", zipfile.ZIP_DEFLATED) as kit:
+            for name in ("index.html", "cpu.js", "machine.js", "viewer.js", "app.js",
+                         "cf32.webp", "cf32.js", "blink.npp", "blink.bin", "blink.elf",
+                         "README.md", "cpu.hpp", "main.cpp", "build.sh", "build_web.py",
+                         "pe.py", "test.js", "CoreForge.exe", "coreforge", "Start-CoreForge.cmd",
+                         "Run-Native.cmd", "cf32.blend", "motherboard.py"):
+                kit.write(cf / name, name)
+                archive.write(cf / name, "coreforge/" + name)
+                if Path(name).suffix in {".html", ".js", ".webp"} and name != "test.js":
+                    shutil.copyfile(cf / name, target_cf / name)
         for path in sorted((native / "lab").rglob("*")):
             if path.is_file() and path.suffix in {".js", ".css", ".webp"}:
                 archive.write(path, path.relative_to(native))

@@ -465,6 +465,15 @@
     a.href=URL.createObjectURL(new Blob([JSON.stringify(circuit(),null,2)],{type:'application/json'}));
     a.download='esp32-circuit.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
+  function replayCoreTrace(text){
+        const list=parseTrace(text);
+        const outputs=[...new Set(list.filter(v=>v.event==='gpio_write'&&pins.includes(String(v.pin))).map(v=>v.pin))];
+        if(!outputs.length)throw Error(tr('Нет записей gpio_write для выбранной платы'));
+        recording=list;
+        $('logic').querySelector('[value=trace]').disabled=false;
+        $('logic').value='trace';elapsed=0;running=true;update();
+        say(tr('Повтор журнала. Подключите IN к GPIO ')+outputs.join(', '));
+  }
   for(const [id,file] of [['load','circuitFile'],['importHal','halFile']]){
     $(id).onclick=()=>$(file).click();
     $(file).onchange=async e=>{
@@ -473,13 +482,7 @@
         if(f.size>2000000)throw Error(tr('Файл больше 2 МБ'));
         const text=await f.text();
         if(id==='load'){restore(text);say('Схема открыта');return}
-        const list=parseTrace(text);
-        const outputs=[...new Set(list.filter(v=>v.event==='gpio_write'&&pins.includes(String(v.pin))).map(v=>v.pin))];
-        if(!outputs.length)throw Error(tr('Нет записей gpio_write для выбранной платы'));
-        recording=list;
-        $('logic').querySelector('[value=trace]').disabled=false;
-        $('logic').value='trace';elapsed=0;running=true;update();
-        say(tr('Повтор журнала. Подключите IN к GPIO ')+outputs.join(', '));
+        replayCoreTrace(text);
       }catch(err){say(tr('Ошибка: ')+err.message)}
       finally{e.target.value=''}
     };
@@ -514,7 +517,30 @@
   scope.target='_blank';
   scope.rel='noopener';
   scope.style.cssText='color:#ffcb6b;padding:8px';
-  toolbar.append(scope,desktop);
+  const forge=document.createElement('button');
+  forge.textContent='CoreForge · RV32IM';
+  const machine=document.createElement('dialog');
+  machine.style.cssText='width:96vw;max-width:1520px;height:93vh;padding:8px;background:#10202a;border:1px solid #446477;border-radius:12px';
+  const closeForge=document.createElement('button');
+  closeForge.textContent=english?'Back to circuit':'Назад к схеме';
+  closeForge.onclick=()=>machine.close();
+  const frame=document.createElement('iframe');
+  frame.title='CoreForge RV32IM';
+  frame.style.cssText='display:block;width:100%;height:calc(100% - 50px);border:0';
+  machine.append(closeForge,frame);
+  document.body.append(machine);
+  forge.onclick=()=>{
+    if(!frame.hasAttribute('src'))frame.src=location.protocol==='file:'?'coreforge/index.html':'../coreforge/';
+    machine.showModal();
+  };
+  window.addEventListener('message',e=>{
+    if(location.protocol==='file:'||e.origin!==location.origin||!machine.open||
+       e.source!==frame.contentWindow||e.data?.type!=='coreforge-gpio'||typeof e.data.trace!=='string')return;
+    try{replayCoreTrace(e.data.trace)}catch(err){say(tr('Ошибка: ')+err.message)}
+    machine.close();
+    tab(true);
+  });
+  toolbar.append(forge,scope,desktop);
   const controls=document.createElement('details');
   controls.id='esp32s3';
   launch.setAttribute('aria-controls',controls.id);

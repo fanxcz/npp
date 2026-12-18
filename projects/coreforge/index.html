@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoreForge • RV32IM</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:18px;max-width:1480px;background:#0a1014;color:#e3edf2;font:15px/1.5 system-ui;--mint:#7fe3bc;--dim:#a1b3c0;--edge:#283945}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:0 0 16px;border-bottom:1px solid var(--edge)}h1{font-size:24px;letter-spacing:-1px;margin:0 auto 0 0}h1 b,a{color:var(--mint)}a{text-decoration:none}a:hover{text-decoration:underline}
+small,summary,label{color:var(--dim)}button,select,input{font:inherit;background:#20313b;color:inherit;border:1px solid #40535f;border-radius:7px;padding:8px;cursor:pointer}button:hover{border-color:var(--mint)}button:disabled{opacity:.5}
+#run{background:var(--mint);color:#08261f;font-weight:700}nav{margin:16px 0}
+main{display:grid;grid-template-columns:1.04fr 1fr;gap:14px}
+section,dialog{background:#121e25;border:1px solid var(--edge);border-radius:14px;padding:16px;min-width:0;color:inherit}
+h2{font-size:15px;margin:0 0 10px;letter-spacing:.4px}
+#state{color:#fbcc78;margin-left:auto;max-width:100%;overflow-wrap:anywhere}
+textarea,pre,#regs,#code,#mem,output{font:14px/1.55 ui-monospace,Consolas,monospace}
+textarea,pre,#code,#mem{background:#091217;border:1px solid var(--edge);border-radius:9px;color:#ceeee5;padding:12px;width:100%;overflow:auto}
+textarea{height:365px;resize:vertical;tab-size:2;margin:8px 0}
+#code{height:290px;white-space:pre;cursor:pointer;padding:4px}#code div{padding:1px 5px}#code .here{background:#155048}#code .brk{color:#ffb773}
+#regs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}#regs span{color:#7ed9f3;background:#0c171c;padding:3px;border-radius:4px;text-align:center}
+#regs .changed{color:#ffc270}
+figure{margin:8px auto;position:relative;max-width:480px}figure img{display:block;width:100%}#led{position:absolute;left:71.6%;top:85.7%;width:2.7%;aspect-ratio:1;border-radius:50%}#led.on{background:#76ffac;box-shadow:0 0 17px 6px #38ff93}
+#pins{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:8px 0}#pins span{font:12px monospace;text-align:center;border-radius:4px;background:#24353d;color:#aac0ca;padding:6px 0}#pins .lit{background:var(--mint);color:#09221b}
+pre{height:96px;white-space:pre-wrap;overflow-wrap:anywhere}#mem{white-space:pre;max-height:210px}
+dialog{max-width:92vw}dialog::backdrop{background:#030b0edb}dialog img,canvas{width:min(72vh,80vw);touch-action:none}input[type=range]{width:118px;accent-color:var(--mint)}input[type=text]{min-width:0;width:125px;cursor:text}summary{cursor:pointer}details{margin-top:12px}
+@media(max-width:980px){main{grid-template-columns:1fr}#regs{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:540px){body{padding:9px}section{padding:12px}#regs{grid-template-columns:repeat(2,1fr)}#pins{grid-template-columns:repeat(8,1fr)}nav{gap:6px}button{padding:7px}}
+</style>
+<header><h1>Core<b>Forge</b> <small> / CF-32</small></h1><a href="https://fanxcz.github.io/npp/lab/?lang=ru">Virtual Lab</a><a href="https://fanxcz.github.io/npp/scope/">Scope 02</a><a href="https://fanxcz.github.io/pultesp32s3/simulator.html">Pult</a><a id="bundle" href="CoreForge.zip" download>Windows / Linux ↓</a></header>
+<nav><button id="build">Собрать N++</button><button id="run">▶ Пуск</button><button id="step">Шаг</button><button id="reset">RESET</button><button id="file">BIN / ELF / N++</button><input id="upload" type="file" accept=".bin,.elf,.npp" hidden><output id="state" role="status"></output></nav>
+<main>
+<section>
+<div class="row"><h2>Плата CF-32</h2><button id="inspect">3D · осмотр</button><label>RAM <select id="ram"><option>64</option><option selected>256</option><option>512</option></select> КиБ</label></div>
+<figure><img src="cf32.webp" alt="CF-32 с CPU RV32IM, двумя разъёмами памяти и GPIO"><i id="led"></i></figure>
+<div class="row"><output id="metrics"></output></div><div id="pins"></div>
+<div class="row"><label>Вход 0 <input id="input" type="checkbox"></label><label>ADC <input id="adc" type="range" min="0" max="4095" value="2048"></label><output id="reading">2048</output></div>
+<details open><summary>UART и пакеты Pult</summary><pre id="serial"></pre>
+<div class="row"><input type="text" id="tx" placeholder="UART" aria-label="UART"><button id="send">Отправить</button><button id="demoHid">Демо HID</button><button id="hid">Pult JSON</button><input type="file" id="packets" accept=".json" hidden></div></details>
+</section>
+<section>
+<div class="row"><h2>N++ · учебный профиль</h2><select id="example"><option>GPIO · мигание</option><option>UART · приветствие</option><option>GPIO · счётчик</option></select></div>
+<textarea id="source" aria-label="N++" spellcheck="false"></textarea>
+<div class="row"><button id="bin">Скачать BIN</button><button id="toLab" hidden>На схему</button><button id="trace">Журнал NDJSON</button><button id="save">Во Flash</button><button id="restore">Из Flash</button></div>
+<details><summary>Как запустить программу</summary>
+<p>Выберите пример, нажмите «Собрать N++» и «Пуск». Щелчок по строке машинного кода ставит точку останова. Время GPIO виртуальное. Для воспроизведения экспортируйте журнал в Virtual Lab или Scope 02.</p>
+<p>Поддержаны fn run(), gpio_output, gpio_write, tasks_sleep, uart_write, один уровень while со счётчиком. Встроенная Flash хранит последний образ в браузере. Изменение RAM перезапускает плату. Образы ESP-IDF и Xtensa несовместимы.</p></details>
+<h2 style="margin-top:16px">Загрузка и GPIO</h2><pre id="events"></pre>
+</section>
+<section><h2>Инструкции · нажмите строку для остановки</h2><div id="code"></div></section>
+<section><h2>Регистры RV32IM</h2><div id="regs"></div></section>
+<section><div class="row"><h2>Оперативная память</h2><input id="addr" type="text" value="0" aria-label="Адрес HEX"><button id="stack">Стек</button></div><div id="mem"></div></section>
+<section><h2>Учебная машина · fanxcz</h2><p>Плата CF-32 исполняет 32-битные инструкции RISC-V без ОС и сжатого расширения C. Выводы, UART и виртуальные часы реализованы программно. Контроллеры реальных ESP32 не подключаются.</p><a href="https://github.com/fanxcz/npp/tree/main/projects/coreforge">Исходники и карта памяти ↗</a></section>
+</main>
+<dialog id="viewer"><form method="dialog"><button>Закрыть ×</button></form><img src="cf32.webp" alt="CF-32"><canvas id="model" width="800" height="800" tabindex="0" hidden></canvas><p id="rotateHint" hidden>Тяните для вращения · колесо для масштаба</p></dialog>
+<script>const $=id=>document.getElementById(id)</script><script src="cpu.js"></script><script src="machine.js"></script><script src="viewer.js"></script><script src="app.js"></script></html>
