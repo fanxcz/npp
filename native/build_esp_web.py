@@ -1,9 +1,11 @@
 """Generate the standalone panel from the same code used by the workbench."""
 from pathlib import Path
+from base64 import b64encode
 
 root = Path(__file__).resolve().parent
 script = (root / 'lab/ui/workbench.js').read_text(encoding='utf8')
 panel = script[script.index('// ESP32-S3 DevKitC-1 behavioral controls.'):]
+panel = panel.replace('lab/assets/s3.webp', 'data:image/png;base64,' + b64encode((root/'s3.png').read_bytes()).decode())
 page = """<!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

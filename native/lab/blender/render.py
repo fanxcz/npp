@@ -71,8 +71,8 @@ def start(key, width, height):
     s['author'] = 'fanxcz'
     s.name = key
     s.render.engine = 'CYCLES'
-    s.cycles.samples = 4
-    s.cycles.use_denoising = True
+    s.cycles.samples = int(os.getenv("LAB_SAMPLES", "12"))
+    s.cycles.use_denoising = os.getenv("LAB_DENOISE", "0") == "1"
     s.render.film_transparent = True
     s.render.resolution_percentage = 100
     s.render.resolution_x, s.render.resolution_y = width, height
@@ -157,6 +157,8 @@ def render(key):
     bpy.ops.render.render(write_still=True)
 
 
+# Lab 18 pins remain defined by catalog.js for saved circuit compatibility.
+boards['esp32s3'] = dict(name='ESP32-S3 · LAB 18', pins=list(range(18)), usb=1)
 for key, spec in boards.items():
     if only[0] and key not in only: continue
     start(key,600,792)
@@ -206,47 +208,132 @@ for key, spec in boards.items():
 parts='button led sensor relay display strip motor buzzer servo light thermistor soil sound hall flame gas rain ir pir tilt touch reed oled bme280 bh1750 mpu6050'.split()
 for i,key in enumerate(parts):
     if only[0] and key not in only:continue
-    start(key,384,224)
+    start(key,512,300)
     box(0,0,0,15,8.6,.4,[blue,green,'14263c','752f8f'][i%4],'PCB',.18)
     for y in (-3,3):pad(6.6,y)
-    for y in (-2,0,2):
+    contacts = ('GND','VCC','SCL','SDA') if key in ('oled','bme280','bh1750','mpu6050') else ('SIG','GND') if key in ('button','led','reed') else ('VCC','SIG','GND')
+    for n,contact in enumerate(contacts):
+        y=(len(contacts)-1-2*n)*.91
+        label(contact,-4.65,y+.32,.26,.38)
+
         box(-6.3,y,.48,1.6,1.6,.7,black,'Header')
         box(-6.3,y,1,.6,.6,.8,gold)
         box(-4,y,.22,3,.1,.03,tin)
     for y in (-1.7,-.85,0,.85,1.7):resistor(5.5,y)
-    label(key.upper(),0,-3.65,.23,.71)
-    if key in ('led','button','touch','buzzer','gas','pir','sound','light','motor'):
-        color=dict(led='16d170',button=red,touch=gold,buzzer=black,gas=tin,pir=white,sound=tin,light='cb773d',motor=black)[key]
-        box(0,0,.52,6.15,6.15,.62,black if key!='button' else tin,'Frame',.3)
-        disk(0,0,1.16,2.87,.78,black)
-        disk(0,0,1.76,2.45,.84,color)
-        if key in ('buzzer','sound','motor'):disk(0,0,2.2,.65,.2,black if key!='motor' else tin)
-        if key in ('gas','pir','light','touch'):
-            for j in range(-4,5):box(0,j*.43,2.2,3.95-abs(j)*.34,.12,.08,white if key=='light' else '748293')
+    label(key.upper(),0,-3.65,.23,.63)
+    label('R1',5.5,2.4,.25,.37)
+    label('C1',5.5,-2.36,.25,.37)
+    for j in range(3):
+        box(-3.1+j*.29,2.34,.23,.095,1.52,.025,'467e83',edge=0)
+        disk(-3.1+j*.29,3.1,.25,.093,.05,tin)
+    if key=='motor':
+        import math
+        box(0,0,.7,6.6,6.6,.9,black,'Fan shroud',.3)
+        disk(0,0,1.2,3.13,.14,'283542')
+        for j in range(9):
+            a=j*2*math.pi/9
+            box(1.86*math.cos(a),1.86*math.sin(a),1.51,2.15,.88,.25,'111821','Blade',.12)
+            bpy.context.object.rotation_euler=(.26,0,a+.35)
+        disk(0,0,1.8,1.04,.42,black)
+        label('DC',0,0,2.03,.54)
+    elif key=='pir':
+        disk(0,0,.78,3.12,.93,tin)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=2.92,location=(0,0,1.08))
+        dome=bpy.context.object
+        dome.scale.z=.66
+        finish(dome,'ecf4ed','Fresnel dome')
+    elif key in ('gas','sound','buzzer'):
+        r={'gas':2.84,'sound':1.68,'buzzer':2.55}[key]
+        disk(0,0,1.15,r,1.8,black if key=='buzzer' else tin)
+        disk(0,0,2.1,r-.18,.14,'202632')
+        if key=='gas':
+            import math
+            for j in range(-9,10):
+                length=2*math.sqrt(6.25-(j*.26)**2)
+                box(0,j*.26,2.19,length,.078,.04,tin,edge=0)
+                box(j*.26,0,2.21,.078,length,.04,tin,edge=0)
+        else:
+            disk(0,0,2.21,.58,.06,'030608')
+            label('+' if key=='buzzer' else 'MIC',0,1.02,2.21,.44)
+    elif key=='led':
+        for y in (-.68,.68):box(-1.3,y,.48,4.2,.23,.25,tin)
+        disk(.6,0,.64,1.82,.48,'084c2e')
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=1.58,location=(.6,0,1.52))
+        finish(bpy.context.object,'20d884','LED lens')
+    elif key=='button':
+        box(0,0,.85,5.5,5.5,1.16,black,'Switch',.22)
+        box(0,0,1.51,5.2,5.2,.22,tin,'Cover',.1)
+        for x in (-2,2):
+            for y in (-2,2):disk(x,y,1.69,.27,.15,black)
+        disk(0,0,1.92,1.74,1.1,red)
+    elif key=='light':
+        disk(0,0,.92,2.47,1.2,'ead3a2')
+        for j in range(-3,4):
+            box((.15 if j%2 else -.15),j*.49,1.56,3.2,.19,.06,'ac432a')
+            if j<3:box(1.43*(-1)**j,j*.49+.24,1.56,.21,.53,.06,'ac432a')
+    elif key=='touch':
+        for j in range(6):disk(0,0,.27+j*.055,3-j*.29,.06,gold if j%2==0 else '104373')
+        label('TTP223',0,0,.64,.59)
     elif key in ('oled','display','strip'):
-        box(0,0,.65,10,6,.86,black,'Panel')
+        box(0,0,.65,9.5,6,.86,black,'Panel')
         if key=='strip':
-            for j in range(10):box(-4.05+j*.9,0,1.22,.72,4,.34,'323b46')
-        else:box(0,0,1.13,9.4,5.45,.12,'07122a')
+            for j in range(10):box(-4.05+j*.9,0,1.22,.72,4,.34,['225343','86692a','903524'][j//4])
+        else:
+            box(0,0,1.13,9.1,5.45,.12,'07122a')
+            if key=='oled':
+                for j in range(14):box(-1.3+j*.2,2.93,1.21,.1,.56,.05,gold,edge=0)
+            else:
+                for x in (-3,-1,1,3):label('8',x,0,1.23,3.5,'532c35')
     elif key in ('relay','servo'):
         box(-1,0,1.45,7.6,6,2.5,blue,'Housing',.19)
         if key=='relay':
-            label('RELAY',-1,1.25,2.74,.81)
+            label('SRD  05V DC',-1,1.25,2.74,.81)
             label('COM    NO    NC',-1,-1.3,2.74,.48)
             box(4.1,0,1.34,2.6,6,2.4,green)
-            for y in (-2,0,2):disk(4.1,y,2.57,.79,.18,tin)
-        else:disk(0,0,2.84,1.12,.62,white)
-    elif key in ('soil','rain','reed','tilt','thermistor','flame','ir','hall'):
-        for y in (-1,1):box(0,y,.49,9.2,.44,.24,gold)
-        if key in ('soil','rain'):
-            for j in range(10):box(-4+j*.88,(-1)**j*.45,.67,.4,3.2,.2,gold)
+            for y in (-2,0,2):
+                disk(4.1,y,2.57,.79,.18,tin)
+                box(4.1,y,2.68,1.23,.16,.05,black)
         else:
-            box(1,0,.93,4.7,3.6,1.34,tin if key=='tilt' else black)
-            disk(1,0,1.74,1.36,.63,'ae4b22' if key=='thermistor' else '242834')
+            disk(0,0,2.84,1.12,.62,white)
+            box(0,0,3.29,8.2,.97,.3,white,'Horn',.14)
+            for j in (-3,-2,2,3):disk(j,0,3.47,.19,.05,black)
+            disk(0,0,3.47,.45,.12,tin)
+    elif key in ('soil','rain'):
+        if key=='soil':
+            for y in (-1.35,1.35):
+                box(0,y,.56,8.3,1.38,.55,black)
+                box(0,y,.86,7.65,.91,.08,gold)
+        else:
+            box(0,0,.42,8.6,5.6,.31,'0e2630')
+            for j in range(17):box(-3.8+j*.47,(-1)**j*.32,.67,.24,4,.15,tin)
+    elif key in ('reed','tilt','thermistor','flame','ir','hall'):
+        for y in (-.7,.7):box(0,y,.49,7,.2,.24,tin)
+        if key in ('reed','tilt'):
+            box(0,0,1,6.2,1.75,1.38,tin if key=='tilt' else '448174','Capsule',.6)
+            for x in (-2.85,2.85):box(x,0,1.06,.5,1.85,1.43,black)
+            if key=='reed':
+                for x in (-1.12,1.12):box(x,x*.11,1.71,2.6,.18,.1,tin)
+        elif key=='hall':
+            box(.2,0,1,3.8,3.8,1.48,black,'TO-92',.54)
+            label('A3144',.2,0,1.78,.78)
+        else:
+            for x in ((-1.6,1.6) if key=='ir' else (0,)):
+                disk(x,0,1,1.42,1.27,black)
+                disk(x,0,1.75,1.22,.54,'ad4222' if key=='thermistor' else '34405c' if x<0 else '0e1221')
+                disk(x-.44,.44,2.05,.17,.04,tin)
+    elif key=='sensor':
+        box(0,0,.92,5.5,5.5,1.34,blue,'Trimmer')
+        disk(0,0,1.9,1.94,.76,white)
+        for w,h in [(2.8,.4),(.4,2.8)]:box(0,0,2.32,w,h,.12,black)
+        label('103',0,-2.27,1.64,.52)
     else:
         for j in range(8):
             for x in (-2.4,2.4):box(x,-1.75+j*.5,.53,1.1,.25,.4,tin)
         box(0,0,.72,4.4,4.4,.84,tin if key=='bme280' else black)
-        disk(-1.3,1.32,1.18,.27,.12,black if key=='bme280' else white)
-        label(key.upper(),0,0,1.18,.62,black if key=='bme280' else white)
+        if key=='bh1750':
+            box(0,0,1.24,2.8,1.7,.14,'432443')
+            box(0,0,1.34,1.4,.8,.08,'895eab')
+        else:
+            disk(-1.3,1.32,1.18,.27,.12,black if key=='bme280' else white)
+            label(key.upper(),0,0,1.18,.62,black if key=='bme280' else white)
     render(key)

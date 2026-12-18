@@ -19,6 +19,8 @@ This repository is the source of truth for the language. The documentation disti
 
 [ESP32-S3 web panel](native/esp_lab.html) · [Desktop app](native/esp_lab.py) · [GPIO and boot controls](native/ESP-Lab.md)
 
+[Scope 02](https://fanxcz.github.io/npp/scope/) — Open GPIO NDJSON or a Pult JSON recording. HID traces use packet order because the export contains no timestamps.
+
 ## Pult traces
 
 Open the [virtual controller](https://fanxcz.github.io/pultesp32s3/simulator.html), press ← and look for `06 03 00 50 00 00 00 00`. Clear the log before recording a scenario. The JSON button exports the last 64 accepted packets in chronological order.

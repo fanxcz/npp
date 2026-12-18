@@ -56,6 +56,11 @@ def main():
     root.title('N++ Virtual Lab   /   ESP32-S3')
     root.configure(bg='#102332')
     dark, teal, ink = '#102332', '#69e4bc', '#e4eff7'
+    picture = Path(__file__).with_name('s3.png')
+    if picture.is_file():
+        model = tk.PhotoImage(file=str(picture))
+        board_view = tk.Label(root, image=model, bg=dark, borderwidth=0)
+        board_view.pack(side='left', padx=8)
     body = tk.Frame(root, bg=dark, padx=22, pady=18)
     body.pack(fill='both', expand=True)
     running = tk.BooleanVar(value=True)

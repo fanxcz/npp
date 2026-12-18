@@ -18,9 +18,11 @@ import transient HAL recordings again after switching.
    for the six-second chart. Save the circuit as JSON or open an older file.
 5. Use **Inspect model** or ⊕ to rotate a Blender model by dragging and zoom
    with the mouse wheel. Arrow keys and +/− work too. Without WebGL 2 or gzip
-   decoding, inspection shows a still render. Lab 18 is the original 2D board.
+   decoding, inspection shows a still render. Lab 18 keeps the original educational pin map and includes a 3D model.
 
 [ESP32-S3 web panel](../esp_lab.html) · [Desktop app](../esp_lab.py) · [GPIO and boot controls](../ESP-Lab.md)
+
+[Scope 02](https://fanxcz.github.io/npp/scope/) — Open GPIO NDJSON or a Pult JSON recording. HID traces use packet order because the export contains no timestamps.
 
 ## Pult traces
 
@@ -47,7 +49,7 @@ The signal analyzer is a separate GPIO 13/14 teaching example.
 
 ## Scope and assets
 
-The 14 Blender boards are stylized models, not dimensioned CAD replicas.
+The 15 Blender boards are stylized models, not dimensioned CAD replicas.
 Ten header layouts use Espressif guide tables, including the P4 J1 connector
 unfolded into two rows. Other layouts are educational adapters. The N++ native
 compiler profiles remain ESP32, S2, S3, C3 and C6. Board selection does not

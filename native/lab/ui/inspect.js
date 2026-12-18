@@ -98,7 +98,7 @@ const showMesh=(()=>{
   return key=>{
     selected=key;count=0;
     photo.hidden=false;canvas.hidden=true;$('rotateHint').hidden=true;
-    if(key==='esp32s3'||!window.DecompressionStream||(!gl&&!init()))return;
+    if(!window.DecompressionStream||(!gl&&!init()))return;
     if(cache.has(key)){void load(key,cache.get(key));return}
     const script=document.createElement('script');
     script.src=`lab/geometry/${key}.js`;script.onload=()=>script.remove();

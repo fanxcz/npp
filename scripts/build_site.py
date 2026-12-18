@@ -473,7 +473,16 @@ def package_desktop_lab() -> None:
     target = OUT / "lab"
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target / "Virtual-Lab-Desktop.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in ("esp_lab.py", "Start-ESP-Lab.cmd", "ESP-Lab.md", "esp_lab.html", "test_esp_lab.py"):
+        native = ROOT / "native"
+        for path in sorted((native / "lab").rglob("*")):
+            if path.is_file() and path.suffix in {".js", ".css", ".webp"}:
+                archive.write(path, path.relative_to(native))
+        for name in ("index.html", "scope.webp", "signal.js", "demo.ndjson"):
+            source = ROOT / "projects" / "scope" / name
+            archive.write(source, "scope/" + name)
+            (OUT / "scope").mkdir(exist_ok=True)
+            shutil.copyfile(source, OUT / "scope" / name)
+        for name in ("virtual_lab.html", "s3.png", "esp_lab.py", "Start-ESP-Lab.cmd", "ESP-Lab.md", "esp_lab.html", "test_esp_lab.py"):
             archive.write(ROOT / "native" / name, name)
 
 

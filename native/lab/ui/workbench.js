@@ -508,7 +508,13 @@
     desktop.href='Virtual-Lab-Desktop.zip';
     desktop.download='Virtual-Lab-Desktop.zip';
   }
-  toolbar.append(desktop);
+  const scope=document.createElement('a');
+  scope.textContent='Scope 02 ↗';
+  scope.href=location.protocol==='file:'?'scope/index.html':'../scope/';
+  scope.target='_blank';
+  scope.rel='noopener';
+  scope.style.cssText='color:#ffcb6b;padding:8px';
+  toolbar.append(scope,desktop);
   const controls=document.createElement('details');
   controls.id='esp32s3';
   launch.setAttribute('aria-controls',controls.id);
@@ -599,11 +605,12 @@ function virtualS3(host, ru, replay, publish) {
     button,select{cursor:pointer;background:#254055;border:1px solid #39576c;border-radius:8px;color:inherit;padding:10px;font:inherit}
     button:hover{border-color:#69e4bc}button[aria-pressed=true]{color:#102332;background:#69e4bc}
     button:disabled{cursor:default;border-style:dashed}
-    article{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:6px;margin:12px 0}
+    article{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:6px;margin:12px 0}
     article button{font:15px monospace}
     input[type=range]{width:100%;margin:16px 0;accent-color:#69e4bc}
     </style>
     <section><small>N++   /   VIRTUAL LAB</small><h2>ESP32-S3 · DevKitC-1</h2>
+    <img style="float:right;width:clamp(74px,18%,134px);margin:0 0 12px 12px" alt="ESP32-S3 DevKitC-1" src="lab/assets/s3.webp">
     <nav><label><input id="boot" type="checkbox"> BOOT</label><button id="reset">RESET</button>
     <button id="run"></button><button id="step">+50 ms</button>
     <select aria-label="Mode"><option>GPIO</option><option>Blink</option><option>ADC → GPIO 4</option></select></nav>
