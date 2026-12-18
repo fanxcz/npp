@@ -25,7 +25,7 @@ dialog{max-width:92vw}dialog::backdrop{background:#030b0edb}dialog img,canvas{wi
 @media(max-width:540px){body{padding:9px}section{padding:12px}#regs{grid-template-columns:repeat(2,1fr)}#pins{grid-template-columns:repeat(8,1fr)}nav{gap:6px}button{padding:7px}}
 </style>
 <header><h1>Core<b>Forge</b> <small> / CF-32</small></h1><a href="https://fanxcz.github.io/npp/lab/?lang=ru">Virtual Lab</a><a href="https://fanxcz.github.io/npp/scope/">Scope 02</a><a href="https://fanxcz.github.io/pultesp32s3/simulator.html">Pult</a><a id="bundle" href="CoreForge.zip" download>Windows / Linux ↓</a></header>
-<nav><button id="build">Собрать N++</button><button id="run">▶ Пуск</button><button id="step">Шаг</button><button id="reset">RESET</button><button id="file">BIN / ELF / N++</button><input id="upload" type="file" accept=".bin,.elf,.npp" hidden><output id="state" role="status"></output></nav>
+<nav><button id="build">Собрать N++</button><button id="run">▶ Пуск</button><button id="step">Шаг</button><button id="rom">ROM · UART</button><button id="reset">RESET</button><button id="file">BIN / ELF / N++</button><input id="upload" type="file" accept=".bin,.elf,.npp" hidden><output id="state" role="status"></output></nav>
 <main>
 <section>
 <div class="row"><h2>Плата CF-32</h2><button id="inspect">3D · осмотр</button><label>RAM <select id="ram"><option>64</option><option selected>256</option><option>512</option></select> КиБ</label></div>
@@ -37,8 +37,9 @@ dialog{max-width:92vw}dialog::backdrop{background:#030b0edb}dialog img,canvas{wi
 </section>
 <section>
 <div class="row"><h2>N++ · учебный профиль</h2><select id="example"><option>GPIO · мигание</option><option>UART · приветствие</option><option>GPIO · счётчик</option></select></div>
+<div class="row"><label>Вставить команду <select id="snippet"><option value="">N++</option><option>gpio_output(14)</option><option>gpio_write(14, true)</option><option>gpio_write(14, false)</option><option>tasks_sleep(100)</option><option>uart_write("Hello")</option></select></label></div>
 <textarea id="source" aria-label="N++" spellcheck="false"></textarea>
-<div class="row"><button id="bin">Скачать BIN</button><button id="toLab" hidden>На схему</button><button id="trace">Журнал NDJSON</button><button id="save">Во Flash</button><button id="restore">Из Flash</button></div>
+<div class="row"><button id="wasm">WASM</button><button id="bin">Скачать BIN</button><button id="toLab" hidden>На схему</button><button id="trace">Журнал NDJSON</button><button id="save">Во Flash</button><button id="restore">Из Flash</button></div>
 <details><summary>Как запустить программу</summary>
 <p>Выберите пример, нажмите «Собрать N++» и «Пуск». Щелчок по строке машинного кода ставит точку останова. Время GPIO виртуальное. Для воспроизведения экспортируйте журнал в Virtual Lab или Scope 02.</p>
 <p>Поддержаны fn run(), gpio_output, gpio_write, tasks_sleep, uart_write, один уровень while со счётчиком. Встроенная Flash хранит последний образ в браузере. Изменение RAM перезапускает плату. Образы ESP-IDF и Xtensa несовместимы.</p></details>
@@ -46,8 +47,8 @@ dialog{max-width:92vw}dialog::backdrop{background:#030b0edb}dialog img,canvas{wi
 </section>
 <section><h2>Инструкции · нажмите строку для остановки</h2><div id="code"></div></section>
 <section><h2>Регистры RV32IM</h2><div id="regs"></div></section>
-<section><div class="row"><h2>Оперативная память</h2><input id="addr" type="text" value="0" aria-label="Адрес HEX"><button id="stack">Стек</button></div><div id="mem"></div></section>
+<section><div class="row"><select id="region" aria-label="Область памяти"><option value="0">RAM</option><option value="536870912">PSRAM · 2 МиБ</option><option value="805306368">Flash · 4 МиБ</option></select><input id="addr" type="text" value="0" aria-label="Адрес HEX"><button id="stack">Стек</button></div><div id="mem"></div></section>
 <section><h2>Учебная машина · fanxcz</h2><p>Плата CF-32 исполняет 32-битные инструкции RISC-V без ОС и сжатого расширения C. Выводы, UART и виртуальные часы реализованы программно. Контроллеры реальных ESP32 не подключаются.</p><a href="https://github.com/fanxcz/npp/tree/main/projects/coreforge">Исходники и карта памяти ↗</a></section>
 </main>
 <dialog id="viewer"><form method="dialog"><button>Закрыть ×</button></form><img src="cf32.webp" alt="CF-32"><canvas id="model" width="800" height="800" tabindex="0" hidden></canvas><p id="rotateHint" hidden>Тяните для вращения · колесо для масштаба</p></dialog>
-<script>const $=id=>document.getElementById(id)</script><script src="cpu.js"></script><script src="machine.js"></script><script src="viewer.js"></script><script src="app.js"></script></html>
+<script>const $=id=>document.getElementById(id)</script><script src="cpu.js"></script><script src="machine.js"></script><script src="wasm.js"></script><script src="monitor.js"></script><script src="viewer.js"></script><script src="app.js"></script></html>

@@ -5,12 +5,17 @@ class Machine {
     this.ram=new Uint8Array(kib*1024);
     this.view=new DataView(this.ram.buffer);
     this.x=new Uint32Array(32);
+    this.psram=new DataView(new ArrayBuffer(2*1024*1024));
+    this.flash=new Uint8Array(4*1024*1024).fill(255);
+    this.eeprom=new Uint8Array(256).fill(255);
     this.adc=2048;this.input=0;this.uartIn=[];this.hid=[];
     this.reset();
   }
   reset(){
     this.ram.fill(0);this.x.fill(0);this.x[2]=this.ram.length;
     this.count=this.stop=this.pc=this.us=this.mask=this.irq=this.rising=this.watchdog=0;
+    new Uint8Array(this.psram.buffer).fill(0);
+    this.spi=0;this.i2c=0;
     this.uart='';this.trace=[];this.uartIn.length=0;this.hid.length=0;
   }
   boot(bytes){
@@ -40,10 +45,16 @@ class Machine {
     this.reset();
     for(const s of segments)this.ram.set(bytes.subarray(s.off,s.off+s.len),s.addr);
     this.pc=entry;
+    this.flash.fill(255);
+    this.flash.set(bytes.subarray(0,this.flash.length));
   }
   load(a,n){
     if(a+n<=this.ram.length)return this.view['getUint'+n*8](a,true);
+    if(a>=0x20000000&&a+n<=0x20200000)return this.psram['getUint'+n*8](a-0x20000000,true);
+    if(a>=0x30000000&&a+n<=0x30400000)return new DataView(this.flash.buffer)['getUint'+n*8](a-0x30000000,true);
     switch(a-IO){
+      case 36:return this.spi;
+      case 40:return this.i2c;
       case 0:return this.uartIn.shift()??0;
       case 4:return this.mask;
       case 8:return this.input;
@@ -57,7 +68,21 @@ class Machine {
   }
   store(a,n,v){
     if(a+n<=this.ram.length){this.view['setUint'+n*8](a,v,true);return}
+    if(a>=0x20000000&&a+n<=0x20200000){this.psram['setUint'+n*8](a-0x20000000,v,true);return}
     switch(a-IO){
+      case 36:{
+        // A single SPI transaction: command byte and a 24-bit address.
+        const cmd=v>>>24,offset=v&0xffffff;
+        this.spi=cmd===0x9f?0xef4016:cmd===3?(this.flash[offset]??255):0xffffffff;
+        return;
+      }
+      case 40:{
+        // I2C register transaction: direction, 7-bit device, offset, byte.
+        const id=(v>>>16)&127,index=(v>>>8)&255;
+        if(id!==0x50){this.i2c=0xffffffff;return}
+        if(v>>>31)this.eeprom[index]=v&255;
+        this.i2c=this.eeprom[index];return;
+      }
       case 0:this.uart=(this.uart+String.fromCharCode(v&255)).slice(-4096);return;
       case 4:{
         const changed=v^this.mask;

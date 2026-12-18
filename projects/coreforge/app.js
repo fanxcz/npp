@@ -67,6 +67,7 @@ function draw(){
   previous=Array.from(m.x);
   $('led').classList.toggle('on',!!m.mask);
   $('serial').textContent=new TextDecoder().decode(Uint8Array.from(m.uart,c=>c.charCodeAt(0)))||'RX '+m.uartIn.length+' Б · HID '+m.hid.length+' Б';
+  $('serial').scrollTop=$('serial').scrollHeight;
   $('events').textContent=['BOOT  CF-32  /  '+m.ram.length/1024+' KiB',...m.trace.slice(-5).map(e=>e.us+' µs   IO'+e.pin+' → '+e.value)].join('\n');
   $('events').scrollTop=$('events').scrollHeight;
   $('code').replaceChildren();
@@ -83,9 +84,11 @@ function draw(){
 }
 function memory(){
   const start=parseInt($('addr').value,16);
+  const base=Number($('region').value);
+  const data=base===0?m.ram:base===0x20000000?new Uint8Array(m.psram.buffer):m.flash;
   const rows=[];
-  if(start>=0&&start<m.ram.length)for(let a=start;a<Math.min(start+128,m.ram.length);a+=16)
-    rows.push(hex(a)+'  '+Array.from(m.ram.slice(a,a+16),v=>hex(v).slice(-2)).join(' '));
+  if(start>=0&&start<data.length)for(let a=start;a<Math.min(start+128,data.length);a+=16)
+    rows.push(hex(base+a)+'  '+Array.from(data.slice(a,a+16),v=>hex(v).slice(-2)).join(' '));
   $('mem').textContent=rows.join('\n')||'Адрес вне RAM';
 }
 function frame(now){
@@ -119,8 +122,9 @@ $('step').onclick=safe(()=>{halt();if(dirty)build();skip=-1;m.tick();draw();mess
 $('reset').onclick=safe(()=>boot(program,false));
 $('ram').onchange=safe(()=>{try{boot(program,false)}catch(e){$('ram').value=m.ram.length/1024;throw e}});
 $('adc').oninput=$('input').onchange=inputs;
+$('region').onchange=()=>{$('addr').value='0';memory()};
 $('addr').oninput=memory;
-$('stack').onclick=()=>{$('addr').value=hex(Math.max(0,m.x[2]-128));memory()};
+$('stack').onclick=()=>{$('region').value='0';$('addr').value=hex(Math.max(0,m.x[2]-128));memory()};
 $('inspect').onclick=()=>{$('viewer').showModal();showMesh('cf32')};
 $('bin').onclick=safe(()=>{if(dirty)build();download(program.elf?'cf32.elf':'cf32.bin',program.bytes)});
 $('trace').onclick=()=>download('cf32.ndjson',m.log());
@@ -171,3 +175,19 @@ if(window.parent!==window&&location.protocol!=='file:'){
   };
 }
 if(location.protocol==='file:')$('bundle').hidden=true;
+$('wasm').onclick=safe(()=>{
+  const wasm=wasmLab(compile($('source').value));
+  download('cf32.wasm',wasm);message('WebAssembly · '+wasm.length+' Б');
+});
+$('rom').onclick=()=>{
+  binary(monitorImage().bytes);
+  $('source').placeholder='ROM · UART\n1 — включить GPIO 14\n0 — выключить\ni — прочитать вход 0\nq — остановить';
+  $('run').click();$('tx').focus();
+};
+$('tx').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+$('snippet').onchange=()=>{
+  const text=$('snippet').value,src=$('source');
+  if(!text)return;
+  src.setRangeText(text+'\n    ',src.selectionStart,src.selectionEnd,'end');
+  src.oninput();src.focus();$('snippet').selectedIndex=0;
+};

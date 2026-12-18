@@ -478,7 +478,7 @@ def package_desktop_lab() -> None:
         target_cf = OUT / "coreforge"
         target_cf.mkdir(exist_ok=True)
         with zipfile.ZipFile(target_cf / "CoreForge.zip", "w", zipfile.ZIP_DEFLATED) as kit:
-            for name in ("index.html", "cpu.js", "machine.js", "viewer.js", "app.js",
+            for name in ("index.html", "cpu.js", "machine.js", "wasm.js", "blink.wasm", "monitor.js", "viewer.js", "app.js",
                          "cf32.webp", "cf32.js", "blink.npp", "blink.bin", "blink.elf",
                          "README.md", "cpu.hpp", "main.cpp", "build.sh", "build_web.py",
                          "pe.py", "test.js", "CoreForge.exe", "coreforge", "Start-CoreForge.cmd",

@@ -46,3 +46,15 @@ The strict line-oriented teaching compiler emits RV32IM for a subset of the exis
 ## Build and verification
 
 Run sh build.sh on Linux with GCC 14, GNU binutils and Python 3. Run python3 build_web.py and node test.js for cross-runtime tests. The browser decoder is generated from the marked C++ subset. The Windows target uses MinGW when installed or a fixed-base PE32+ linker for this freestanding target only. The offline bundle includes prebuilt executables. Rebuild the board from the npp project root with blender -b --factory-startup -P projects/coreforge/motherboard.py.
+
+## ROM monitor and WebAssembly
+
+**ROM · UART** starts a small bare-metal RV32I guest. Type 1 or 0 to drive IO14, i to read the input switch, q to halt. This is a monitor, not a multitasking OS.
+
+**WASM** exports the current N++ teaching program. The module imports cf32.read(address) → i32 and cf32.write(address,value). Its run(fuel) export stops on completion or exhaustion of the supplied instruction budget. Use a small positive integer such as 10000. It is not a general backend for the full N++ compiler. See test.js for an executable host example.
+
+## Browser-only memory and transaction models
+
+The memory selector accepts hexadecimal offsets within RAM, 2 MiB PSRAM at 0x20000000 and the read-only 4 MiB image window at 0x30000000. PSRAM clears on restart. The browser storage slot is separate and limited to 1 MiB. The native CLI does not implement these windows.
+
+At IO+36 write an SPI command in bits 31–24 with a 24-bit address. Read the register for the result. Command 03 reads one image byte and 9F returns a simulated ID. At IO+40 select I²C device 0x50 in bits 22–16, index in 15–8 and data in 7–0. Set bit 31 for write. Read back the selected byte or 0xffffffff on a missing device. The EEPROM lasts only for the current machine instance. These are register-level models without waveform or bus timing simulation.
