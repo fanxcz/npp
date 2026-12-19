@@ -427,6 +427,10 @@ if (NPP_BUILD_TESTS)
     target_compile_features(npp_easyasm_codegen_smoke PRIVATE cxx_std_20)
     add_test(NAME npp_easyasm_codegen_smoke
         COMMAND npp_easyasm_codegen_smoke)
+
+    add_test(NAME npp_easyasm_cli_smoke
+        COMMAND bash "${CMAKE_SOURCE_DIR}/tests/easyasm_backend_cli.sh"
+                "$<TARGET_FILE:npp>")
   endif()
 
   add_executable(npp_tests
