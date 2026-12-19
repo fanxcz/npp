@@ -159,6 +159,7 @@ private:
                 }
                 if (!output.local_slots.contains(loop->name))
                     output.local_slots.emplace(loop->name, output.local_slot_count++);
+                output.local_types[loop->name] = TypeKind::I64;
                 const std::string limit = "__easyasm_for_limit_" +
                                           std::to_string(output.local_slot_count);
                 output.local_slots.emplace(limit, output.local_slot_count++);
