@@ -43,7 +43,7 @@ The optional backend now uses a small target-neutral N++ IR:
 
 This is a real AST → IR → register allocation/stack layout → EasyASM → ELF object → executable pipeline, but it is not yet a full implementation of every N++ language feature. Current exclusions include floating-point values, arrays/structs/enums, arbitrary pointer loads/stores, division/remainder and shifts in N++ expressions, external/variadic calls, more than six call arguments, dynamic string concatenation, and full runtime/standard-library coverage. Unsupported syntax must fail with a diagnostic; the existing Native and LLVM backends remain available.
 
-The EasyASM encoder also now has focused x86-64 support for `div r64`, `movb [mem], al|cl|dl|bl`, and `movzx r64, byte [mem]`, each with hand-checked byte tests.
+The EasyASM encoder also has focused x86-64 support for `div r64`, `movb byte [mem], al|cl|dl|bl`, and `movzx r64, byte [mem]`, each with hand-checked byte tests.
 ### Build the optional adapter
 
 Build EasyASM first, then configure N++ with the EasyASM checkout as the library root:
@@ -91,7 +91,7 @@ The feature is off by default and currently restricted to Linux x86-64. Configur
 ### Stage B — Safe compiler-facing adapter
 
 - [x] Add an explicit opt-in feature gate; no silent assembler execution during ordinary compilation.
-- [x] Add the first AST-to-EasyASM constant-return prototype; it is not yet a general IR backend.
+- [x] Replace the constant-return prototype with scalar virtual-register IR, stack slots, linear-scan allocation, System V calls, control flow and runtime printing.
 - [ ] Define a typed IR node for inline assembly only after syntax and semantics are approved.
 - Require declared inputs, outputs, clobbers, stack effects, and target ABI.
 - Reject unsupported instructions and relocations during semantic validation.
