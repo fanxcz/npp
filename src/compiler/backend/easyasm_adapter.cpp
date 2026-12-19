@@ -2,12 +2,21 @@
 
 #include <tinyasm.h>
 
+#include <algorithm>
 #include <utility>
 
 namespace npp::backend::easyasm {
 
 AssemblyResult assemble(std::string_view source) {
     AssemblyResult result;
+    const auto nul = source.find('\\0');
+    if (nul != std::string_view::npos) {
+        result.error_line = 1u + static_cast<unsigned>(
+            std::count(source.begin(), source.begin() + static_cast<std::ptrdiff_t>(nul), '\\n'));
+        result.error = "assembly source contains an embedded NUL byte";
+        return result;
+    }
+
     const std::string terminated_source(source);
     tasm_result native_result{};
 
