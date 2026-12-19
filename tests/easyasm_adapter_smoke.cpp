@@ -1,5 +1,6 @@
 #include "easyasm_adapter.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <iostream>
