@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Experimental opt-in EasyASM Linux x86-64 backend with N++ scalar IR lowering, stack locals, linear-scan register allocation, System V calls, basic control flow and runtime printing.
+- End-to-end backend smoke test covering local variables, function calls, loops, branches, strings, integers and process exit status.
+
+
 All notable changes to N++ are documented in this file.
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
