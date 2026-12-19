@@ -2,12 +2,14 @@
 #include "easyasm_adapter.hpp"
 
 #include <array>
+#include <cstdlib>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <system_error>
+#include <sys/wait.h>
 
 int main() {
     npp::Program program;
@@ -45,10 +47,31 @@ int main() {
     std::array<unsigned char, 4> magic{};
     file.read(reinterpret_cast<char*>(magic.data()),
               static_cast<std::streamsize>(magic.size()));
-    std::error_code ec;
-    std::filesystem::remove(object_path, ec);
     if (!file || magic != std::array<unsigned char, 4>{0x7f, 'E', 'L', 'F'}) {
         std::cerr << "AST lowering did not produce an ELF object\n";
+        return 1;
+    }
+    file.close();
+
+    auto executable_path = object_path;
+    executable_path += ".bin";
+    const std::string link_command =
+        "ld -o \"" + executable_path.string() + "\" \"" +
+        object_path.string() + "\"";
+    if (std::system(link_command.c_str()) != 0) {
+        std::cerr << "System linker failed to link the EasyASM object\n";
+        std::error_code cleanup;
+        std::filesystem::remove(object_path, cleanup);
+        return 1;
+    }
+    const std::string execute_command = "\"" + executable_path.string() + "\"";
+    const int execution_status = std::system(execute_command.c_str());
+    std::error_code ec;
+    std::filesystem::remove(object_path, ec);
+    std::filesystem::remove(executable_path, ec);
+    if (execution_status == -1 || !WIFEXITED(execution_status) ||
+        WEXITSTATUS(execution_status) != 42) {
+        std::cerr << "Generated N++ program did not exit with status 42\n";
         return 1;
     }
 
