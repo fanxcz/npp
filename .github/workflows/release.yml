@@ -78,7 +78,7 @@ jobs:
           $reported = & $exe --version
           $reported
           if ($LASTEXITCODE -ne 0) { throw 'npp --version failed' }
-          if ($env:GITHUB_REF_NAME -eq 'main' -and ($reported -join " ") -notmatch '4\.0\.0-dev\.2') { throw 'Wrong development version' }
+          if ($env:GITHUB_REF_NAME -eq 'main' -and ($reported -join " ") -notmatch '4\.0\.0-dev\.3') { throw 'Wrong development version' }
 
       - name: Install into staging prefix
         run: cmake --install build --prefix dist
@@ -150,7 +150,7 @@ jobs:
           }
           if (-not $makensis) { throw 'makensis.exe not found after choco install nsis' }
           $version = (Select-String -Path 'CMakeLists.txt' -Pattern 'VERSION ([0-9]+[.][0-9]+[.][0-9]+)').Matches[0].Groups[1].Value
-          if ($version -eq '4.0.0') { $version = '4.0.0-dev.2' }
+          if ($version -eq '4.0.0') { $version = '4.0.0-dev.3' }
           # NSIS resolves File paths relative to the script; pass an absolute stage dir.
           $dist = Join-Path (Get-Location).Path 'dist'
           & $makensis "/DNPP_VERSION=$version" "/DDIST_DIR=$dist" scripts/npp-setup.nsi
@@ -206,7 +206,7 @@ jobs:
             tag="$RELEASE_TAG_INPUT"
           elif [ "${GITHUB_REF_TYPE}" = "branch" ]; then
             case "${GITHUB_REF_NAME}" in
-              main) tag=v4.0.0-dev.2 ;;
+              main) tag=v4.0.0-dev.3 ;;
               release/*) tag="${GITHUB_REF_NAME#release/}" ;;
               *) echo "Unsupported release branch: ${GITHUB_REF_NAME}" >&2; exit 1 ;;
             esac
@@ -218,7 +218,7 @@ jobs:
             exit 1
           fi
           if grep -q 'project(npp VERSION 4.0.0 ' CMakeLists.txt; then
-            test "$tag" = v4.0.0-dev.2
+            test "$tag" = v4.0.0-dev.3
             test "$GITHUB_REF" = refs/heads/main
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -245,7 +245,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$TAG" == v4.* ]]; then
-            test "$TAG" = v4.0.0-dev.2
+            test "$TAG" = v4.0.0-dev.3
             test "$GITHUB_REF" = refs/heads/main
             python3 scripts/main_release_gate.py
           fi

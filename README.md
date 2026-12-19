@@ -1,4 +1,4 @@
-# N++ 4.0.0-dev.2
+# N++ 4.0.0-dev.3
 
 [Русский](README.ru.md) · [Install](docs/getting-started/installation.md) · [Releases](https://github.com/fanxcz/npp/releases) · [Language reference](docs/README.md)
 

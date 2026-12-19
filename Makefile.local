@@ -1,5 +1,6 @@
 CXX ?= g++
 MODE ?= release
+VERSION := $(shell awk '/^project/ {v=$$3} /^set.*NPP_RELEASE_VERSION "/ {split($$2,a,"}"); split(a[2],b,"\""); print v b[1]; exit}' CMakeLists.txt)
 OUT := build/obj/$(MODE)
 FLAGS := -std=c++20 $(if $(filter release,$(MODE)),-O2,-Og -g) -MMD -MP
 INC := $(shell find src -type d -printf '-I%p ')
@@ -8,9 +9,9 @@ OBJECTS := $(SOURCES:%.cpp=$(OUT)/%.o)
 EMBED := $(OUT)/src/embed/embed.o
 .PHONY: all
 all: $(OUT)/npp $(OUT)/libnpp_embed.a
-$(OUT)/%.o: %.cpp Makefile.local
+$(OUT)/%.o: %.cpp Makefile.local CMakeLists.txt
 	@mkdir -p $(@D)
-	$(CXX) $(FLAGS) $(INC) -DNPP_VERSION='"4.0.0-local-preview"' -DNPP_SOURCE_ROOT='"$(CURDIR)"' -c $< -o $@
+	$(CXX) $(FLAGS) $(INC) -DNPP_VERSION='"$(VERSION)"' -DNPP_SOURCE_ROOT='"$(CURDIR)"' -c $< -o $@
 $(OUT)/npp: $(OBJECTS)
 	$(CXX) $^ -ldl -pthread -o $@
 $(OUT)/libnpp_embed.a: $(EMBED) $(filter-out $(OUT)/src/cli/main.o,$(OBJECTS))

@@ -4,15 +4,15 @@ This page describes the compiler at the current source revision. The implementat
 
 ## Pipeline
 
-```text
-.npp source
-  -> project/import loader (driver)
-  -> lexer: source text -> positioned tokens
-  -> parser: tokens -> shared AST
-  -> semantic analyzer: names, types, mutability, borrows, builtin signatures
-  -> backend selection
-       -> builtin native emitter -> x86-64 PE32+ (Windows) / ELF64 (Linux)
-       -> LLVM IR generator -> clang++-compatible compiler + runtime -> executable
+```mermaid
+flowchart TD
+    src[".npp source and imports"] --> parse["Lexer and parser"]
+    parse --> sem["Name resolution and type checking"]
+    sem --> tree["Tree interpreter"]
+    sem --> vm["Bytecode VM"]
+    sem --> native["x86-64 PE or ELF"]
+    sem --> llvm["LLVM IR and Clang"]
+    sem --> embed["Embedded C and ESP-IDF"]
 ```
 
 Both backends consume the validated AST. The `auto` path prefers the builtin emitter when the whole program fits its subset and otherwise attempts the LLVM path. LLVM compilation requires a compatible C++ compiler; SDL2 is optional at compiler configure time and affects graphics/runtime availability.

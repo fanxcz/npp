@@ -357,6 +357,8 @@ namespace npp {
         }
 
         const std::string formatted = output.str();
+        if (formatted == source)
+            return formatted;
 
         // Keep the formatter semantics-preserving for any source that already
         // parses. Parseability alone is not sufficient: a whitespace regression

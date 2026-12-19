@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-dev.3] - 2026-12-19
+
+- Check array indexes and slice bounds in the VM before accessing the backing array.
+- Preserve escaped Unicode, including surrogate pairs, in LSP formatting. Skip a repeated parse when the formatter produces identical bytes.
+- Build repeated strings by doubling, handle empty strings immediately and strip TOML comments when locking dependencies.
+- Keep Make and CMake version reporting in sync. [Install the toolchain](https://github.com/fanxcz/npp/blob/v4.0.0-dev.3/docs/getting-started/installation.md).
+- Development packages for Windows, Linux and macOS. ESP32-S3 hardware validation is pending.
+
 ## [4.0.0-dev.2] - 2026-12-19
 
 - Correct narrow integer arithmetic and shifts in interpreted and native execution. Diagnose signed division overflow and excessively long expression chains.

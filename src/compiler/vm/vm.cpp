@@ -1600,6 +1600,8 @@ namespace npp::vm {
                 const std::size_t base = src.kind == Value::Kind::Slice ? src.offset : 0;
                 const std::size_t size =
                     src.kind == Value::Kind::Slice ? src.count : src.items->size();
+                if (from > end || end > size)
+                    throw std::runtime_error("[runtime NX5002] slice bounds out of range");
                 stack.push_back(Value::slice(src.items, base + from, end - from));
                 break;
             }
@@ -1609,6 +1611,8 @@ namespace npp::vm {
                 Value obj = stack.back();
                 stack.pop_back();
                 const std::size_t base = obj.kind == Value::Kind::Slice ? obj.offset : 0;
+                if (idx >= (obj.kind == Value::Kind::Slice ? obj.count : obj.items->size()))
+                    throw std::runtime_error("[runtime NX5002] index out of bounds");
                 stack.push_back((*obj.items)[base + idx]);
                 break;
             }
@@ -1620,6 +1624,8 @@ namespace npp::vm {
                 Value obj = stack.back();
                 stack.pop_back();
                 const std::size_t base = obj.kind == Value::Kind::Slice ? obj.offset : 0;
+                if (idx >= (obj.kind == Value::Kind::Slice ? obj.count : obj.items->size()))
+                    throw std::runtime_error("[runtime NX5002] index out of bounds");
                 Value& slot = (*obj.items)[base + idx];
                 if (static_cast<TokenKind>(in.i) != TokenKind::Equal) {
                     Value combined = slot;

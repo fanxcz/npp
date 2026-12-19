@@ -90,7 +90,7 @@ namespace npp {
             std::string line;
             bool inDependencies = false;
             while (std::getline(input, line)) {
-                const std::string t = trim(line);
+                const std::string t = trim(stripTomlInlineComment(line));
                 if (t.empty() || t.front() == '#')
                     continue;
                 if (t.front() == '[' && t.back() == ']') {

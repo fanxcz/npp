@@ -50,7 +50,7 @@ def read_message(stream: BinaryIO) -> dict[str, Any] | None:
 
 
 def send_message(stream: BinaryIO, message: dict[str, Any]) -> None:
-    payload = json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload = json.dumps(message, ensure_ascii=message.get("method") == "textDocument/didOpen", separators=(",", ":")).encode("utf-8")
     stream.write(f"Content-Length: {len(payload)}\r\n\r\n".encode("ascii") + payload)
     stream.flush()
 
@@ -157,7 +157,7 @@ def main() -> int:
         caller = workspace / "caller.npp"
         old_helper = workspace / "disk_helper.npp"
         new_helper = workspace / "renamed_helper.npp"
-        caller_text = "fn caller() { disk_helper() }\n"
+        caller_text = 'fn caller(){disk_helper()} // Привет 𝄞'
         caller.write_text(caller_text, encoding="utf-8")
         old_helper.write_text("fn disk_helper() {}\n", encoding="utf-8")
 
@@ -191,6 +191,16 @@ def main() -> int:
                     "uri": caller_uri, "languageId": "npp", "version": 1, "text": caller_text
                 }},
             })
+
+            # ASCII-only JSON must round-trip BMP and supplementary characters.
+            client.send({"jsonrpc": "2.0", "id": 80, "method": "textDocument/formatting",
+                         "params": {"textDocument": {"uri": caller_uri},
+                                    "options": {"tabSize": 4, "insertSpaces": True}}})
+            edit, = client.response(80)["result"]
+            assert "Привет 𝄞" in edit["newText"], edit
+            assert edit["range"]["end"] == {
+                "line": 0, "character": len(caller_text.encode("utf-16-le")) // 2
+            }, edit
 
             def definition(request_id: int, source_text: str, expected_uri: str | None) -> None:
                 position = source_text.index("disk_helper" if "disk_helper" in source_text else "renamed_helper") + 2

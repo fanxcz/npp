@@ -116,4 +116,13 @@ foreach(backend IN LISTS BACKENDS)
     message(FATAL_ERROR "${backend} narrow division overflow: ${out}${err}")
   endif()
 endforeach()
+# Indexing a slice must respect its logical length as well as the backing array.
+file(WRITE "${source}" "fn get(i: i64) -> i64 { let values = [1, 2, 3]\n let view = values[0..1]\n return view[i] }\nfn main() { print(get(1)) }\n")
+foreach(mode IN ITEMS --vm --interp=tree)
+  execute_process(COMMAND "${NPP_BIN}" run "${source}" "${mode}"
+    RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
+  if(rc EQUAL 0 OR NOT "${out}${err}" MATCHES "NX5002")
+    message(FATAL_ERROR "${mode} missing slice bounds diagnostic: ${out}${err}")
+  endif()
+endforeach()
 file(REMOVE_RECURSE "${TEST_DIR}")

@@ -70,6 +70,14 @@ fn main() {
         print("text_pad_right: FAIL")
         return
     }
+    if text_repeat("", 1000000000) != "" || text_repeat("x",-1) != "" {
+        print("text_repeat empty: FAIL")
+        return
+    }
+    if text_len(text_repeat("ab", 4097)) != 8194 {
+        print("text_repeat length: FAIL")
+        return
+    }
     if text_repeat("ab", 3) != "ababab" {
         print("text_repeat: FAIL")
         return
