@@ -293,6 +293,7 @@ if (NPP_BUILD_EASYASM_ADAPTER)
 
   add_library(npp_easyasm_adapter STATIC
       src/compiler/backend/easyasm_adapter.cpp
+      src/compiler/backend/easyasm_ir.cpp
       src/compiler/backend/easyasm_codegen.cpp)
   target_include_directories(npp_easyasm_adapter
       PUBLIC src/compiler src/compiler/backend src/compiler/frontend
