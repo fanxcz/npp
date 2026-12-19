@@ -62,7 +62,7 @@ npp run file.npp --jit
 
 The JIT is optional at build time (-DNPP_ENABLE_JIT=ON) and currently accelerates only a very small recognized integer-binary function shape. It is not a general-purpose optimizing JIT.
 
-Compiled output uses one of two backends:
+Compiled output uses the Native and LLVM backends by default. EasyASM is an additional opt-in experimental backend:
 
 | Backend | Output and requirements |
 |---|---|
