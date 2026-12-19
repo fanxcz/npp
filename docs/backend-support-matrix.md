@@ -1,4 +1,5 @@
 # Backend Support Matrix
+| EasyASM (experimental) | Linux x86-64 only | Scalar IR subset: locals, integer/bool/string values, functions up to six arguments, if/while/range-for, print | Requires pinned EasyASM C library and system `ld`; unsupported constructs must use Native or LLVM |
 
 This matrix records evidence in the source tree at the current baseline. "Supported" means explicit subset documentation and/or executable regression coverage exists. "Not supported" means the builtin native backend rejects the construct. "Needs verification" is used where parsing or LLVM declarations alone do not prove end-to-end behavior for all APIs or targets.
 
