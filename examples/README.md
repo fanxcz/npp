@@ -59,3 +59,7 @@ Graphics and audio samples need the corresponding optional runtime libraries and
 ## Assets
 
 Shared example assets live in assets/. Their users are listed in assets/README.md. Do not remove or rename an asset without checking references in source and documentation.
+
+## Low-level x86-64 assembly
+
+N++ does not currently import EasyASM source files or provide inline assembly syntax. For standalone low-level assembly examples, see the separate [EasyASM examples catalog](https://github.com/fanxcz/easyasm/tree/main/examples). For the exact interoperability boundary and staged plan, read [assembler integration](../docs/assembler-integration.md).
