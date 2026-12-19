@@ -156,3 +156,14 @@ State is rebuilt from saved declarations and statements for each entry. Pure `if
 ## LSP signature help
 
 The language server provides function signatures while the cursor is inside a call. It reports parameter names and types for user-defined functions across the current workspace, and type-based parameter hints for built-ins whose signatures are defined by the runtime. Nested parentheses, array expressions, and struct literals do not incorrectly increase the outer call's active parameter.
+
+
+### EasyASM backend (experimental)
+
+The optional `easyasm` backend is available only in builds configured with
+`NPP_BUILD_EASYASM_ADAPTER=ON` and a pinned EasyASM checkout. It currently
+supports Linux x86-64 scalar programs with stack locals, up to six System V
+integer/pointer-sized arguments, internal functions, if/while/range-for control
+flow, and integer/bool/NUL-terminated string printing. It is not selected by
+`auto`. Unsupported constructs produce a backend diagnostic; use Native or
+LLVM for broader coverage.
