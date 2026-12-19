@@ -573,7 +573,7 @@ def main() -> None:
         '<tr><td><b>EasyASM</b></td><td>Linux x64</td><td>Experimental scalar IR, stack locals, System V calls, control flow and printing.</td></tr>'
         '</tbody></table></section>'
         '<section class="home-section"><h2>Build a first program</h2>'
-        '<pre class="quickstart"><code>fn main() {\n    print("Hello from N++")\n}</code></pre>'
+        '<pre class="quickstart"><code>fn main() {\n    print("Hello from N++");\n}</code></pre>'
         '<p>Save the source as <code>main.npp</code>, then run:</p>'
         '<pre class="quickstart"><code>npp check main.npp\nnpp run main.npp</code></pre>'
         '<p>For a project scaffold, use <code>npp new HelloNpp --template cli</code>.</p></section>'
