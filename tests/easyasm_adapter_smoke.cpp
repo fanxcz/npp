@@ -36,6 +36,14 @@ int main() {
         return 1;
     }
 
+    const std::string embedded_nul("nop\\0ret", 7);
+    const auto nul_result = npp::backend::easyasm::assemble(embedded_nul);
+    if (nul_result || nul_result.error_line != 1 ||
+        nul_result.error.find("NUL") == std::string::npos) {
+        std::cerr << "EasyASM adapter accepted a truncated NUL-containing source\\n";
+        return 1;
+    }
+
     std::cout << "N++ EasyASM adapter API and diagnostic tests passed\n";
     return 0;
 }
