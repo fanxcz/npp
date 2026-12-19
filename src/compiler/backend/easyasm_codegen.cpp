@@ -334,6 +334,58 @@ private:
                 output_ += "    mov rdx, " + std::to_string(instruction.immediate) + "\n";
                 output_ += "    mov rdi, 1\n    mov rax, 1\n    syscall\n";
                 break;
+            case Op::PrintCString: {
+                loadValue(instruction.lhs, "rsi");
+                const std::string scan = "npp_strlen_" + std::to_string(labelCounter_++);
+                const std::string done = "npp_strlen_done_" + std::to_string(labelCounter_++);
+                output_ += "    mov rdx, 0\n" + scan + ":\n";
+                output_ += "    movzx rax, byte [rsi + rdx]\n";
+                output_ += "    cmp rax, 0\n    je " + done + "\n";
+                output_ += "    add rdx, 1\n    jmp " + scan + "\n";
+                output_ += done + ":\n";
+                output_ += "    mov rax, 1\n    mov rdi, 1\n    syscall\n";
+                output_ += "    lea rsi, [rel " + instruction.symbol + "]\n";
+                output_ += "    mov rdx, 1\n    mov rax, 1\n    mov rdi, 1\n    syscall\n";
+                break;
+            }
+            case Op::PrintInteger: {
+                const std::string loop = "npp_print_i64_loop_" + std::to_string(labelCounter_++);
+                const std::string nonnegative = "npp_print_i64_nonnegative_" + std::to_string(labelCounter_++);
+                const std::string noSign = "npp_print_i64_no_sign_" + std::to_string(labelCounter_++);
+                loadValue(instruction.lhs, "rax");
+                output_ += "    sub rsp, 32\n";
+                output_ += "    lea rsi, [rsp + 31]\n    mov r8, rsi\n";
+                output_ += "    mov r11, 0\n    cmp rax, 0\n    jge " + nonnegative + "\n";
+                output_ += "    mov r11, 1\n    xor rcx, rcx\n    sub rcx, rax\n    mov rax, rcx\n";
+                output_ += nonnegative + ":\n    mov r10, 10\n";
+                output_ += loop + ":\n    xor rdx, rdx\n    div r10\n";
+                output_ += "    add rdx, 48\n    movb [rsi], dl\n    sub rsi, 1\n";
+                output_ += "    cmp rax, 0\n    jne " + loop + "\n";
+                output_ += "    cmp r11, 0\n    je " + noSign + "\n";
+                output_ += "    mov rax, 45\n    movb [rsi], al\n    sub rsi, 1\n";
+                output_ += noSign + ":\n    lea rsi, [rsi + 1]\n";
+                output_ += "    mov rdx, r8\n    sub rdx, rsi\n    add rdx, 1\n";
+                output_ += "    mov rax, 1\n    mov rdi, 1\n    syscall\n";
+                output_ += "    add rsp, 32\n";
+                output_ += "    lea rsi, [rel " + instruction.symbol + "]\n";
+                output_ += "    mov rdx, 1\n    mov rax, 1\n    mov rdi, 1\n    syscall\n";
+                break;
+            }
+            case Op::PrintBoolean: {
+                const std::string falseLabel = "npp_print_bool_false_" + std::to_string(labelCounter_++);
+                const std::string endLabel = "npp_print_bool_end_" + std::to_string(labelCounter_++);
+                loadValue(instruction.lhs, "rax");
+                output_ += "    cmp rax, 0\n    je " + falseLabel + "\n";
+                output_ += "    lea rsi, [rel " + instruction.symbol + "]\n";
+                output_ += "    mov rdx, " + std::to_string(instruction.immediate) + "\n";
+                output_ += "    mov rax, 1\n    mov rdi, 1\n    syscall\n";
+                output_ += "    jmp " + endLabel + "\n" + falseLabel + ":\n";
+                output_ += "    lea rsi, [rel " + instruction.symbol2 + "]\n";
+                output_ += "    mov rdx, " + std::to_string(instruction.immediate2) + "\n";
+                output_ += "    mov rax, 1\n    mov rdi, 1\n    syscall\n";
+                output_ += endLabel + ":\n";
+                break;
+            }
             case Op::Label:
                 output_ += instruction.symbol + ":\n";
                 break;
