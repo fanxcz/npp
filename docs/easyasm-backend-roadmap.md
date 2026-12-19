@@ -2,6 +2,13 @@
 
 Approved direction: N++ remains a C++20 compiler and owns frontend, semantic analysis, optimization, runtime and target selection. EasyASM remains a standalone C17 assembler with a stable C ABI. A future C++20 adapter connects N++ backend requests to the pinned EasyASM API.
 
+## Current implementation evidence
+- [x] Optional C++20 adapter wrapper around the versioned EasyASM C ABI (source-text to bytes, owning result buffer, line diagnostics).
+- [x] Adapter byte and invalid-input diagnostic smoke test.
+- [x] Dedicated Linux CI workflow pinned to an exact EasyASM commit.
+- [ ] N++ AST/IR lowering into EasyASM assembly; the current adapter is not yet a compiler backend.
+- [ ] Relocatable object sections/symbols and System V ABI integration.
+
 ## Delivery sequence
 1. Version the C ABI and document ownership, errors and buffers.
 2. Implement sections, symbols and relocations in EasyASM.
