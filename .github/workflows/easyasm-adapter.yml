@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths:
       - "src/compiler/backend/easyasm_adapter.*"
+      - "src/compiler/backend/easyasm_codegen.*"
+      - "src/compiler/driver/toolchain/compile.cpp"
       - "tests/easyasm_adapter_smoke.cpp"
+      - "tests/easyasm_codegen_smoke.cpp"
       - "CMakeLists.txt"
       - "docs/assembler-integration.md"
       - ".github/workflows/easyasm-adapter.yml"
@@ -40,6 +43,6 @@ jobs:
             -DNPP_BUILD_EASYASM_ADAPTER=ON \
             -DNPP_EASYASM_ROOT="$GITHUB_WORKSPACE/external/easyasm"
       - name: Build adapter smoke test
-        run: cmake --build build-easyasm-adapter --target npp_easyasm_adapter_smoke --parallel 2
+        run: cmake --build build-easyasm-adapter --target npp npp_easyasm_adapter_smoke npp_easyasm_codegen_smoke --parallel 2
       - name: Run adapter smoke test
-        run: ctest --test-dir build-easyasm-adapter -R npp_easyasm_adapter_smoke --output-on-failure
+        run: ctest --test-dir build-easyasm-adapter -R "npp_easyasm_(adapter|codegen)_smoke" --output-on-failure
