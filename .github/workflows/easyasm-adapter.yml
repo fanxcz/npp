@@ -38,6 +38,8 @@ jobs:
           repository: fanxcz/easyasm
           ref: 68d69131b00906474fcd3acd70966b8fdacb0796
           path: external/easyasm
+      - name: Install NASM for EasyASM byte-comparison tests
+        run: sudo apt-get update && sudo apt-get install -y nasm
       - name: Build and test EasyASM
         run: make -C external/easyasm clean all test
       - name: Configure optional N++ adapter
