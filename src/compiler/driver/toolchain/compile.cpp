@@ -1,5 +1,10 @@
 #include "driver/driver_internal.hpp"
 
+#ifdef NPP_BUILD_EASYASM_ADAPTER
+#include "easyasm_adapter.hpp"
+#include "easyasm_codegen.hpp"
+#endif
+
 namespace npp {
     namespace driver {
 
@@ -128,9 +133,66 @@ namespace npp {
                         "as executables");
             }
 
-            if (backend != "auto" && backend != "native" && backend != "llvm")
+            if (backend != "auto" && backend != "native" && backend != "llvm" &&
+                backend != "easyasm")
                 throw std::runtime_error("unknown backend: " + backend +
-                                         " (expected auto|native|llvm)");
+                                         " (expected auto|native|llvm|easyasm)");
+
+            if (backend == "easyasm") {
+#ifndef NPP_BUILD_EASYASM_ADAPTER
+                throw std::runtime_error(
+                    "EasyASM backend is not included in this build; configure with "
+                    "-DNPP_BUILD_EASYASM_ADAPTER=ON and NPP_EASYASM_ROOT");
+#else
+#ifdef __linux__
+                if (!target.empty() && target != "native" && target != "x86_64-linux")
+                    throw std::runtime_error(
+                        "EasyASM backend currently supports Linux x86-64 only");
+                if (!hostIsX64())
+                    throw std::runtime_error(
+                        "EasyASM backend currently requires an x86-64 host");
+                if (emitIR || sanitize)
+                    throw std::runtime_error(
+                        "EasyASM backend does not support --emit-ir or --sanitize");
+
+                const auto generated = backend::easyasm::generate(prog);
+                if (!generated)
+                    throw std::runtime_error(generated.error);
+
+                fs::create_directories(out.parent_path().empty()
+                    ? fs::current_path() : out.parent_path());
+                fs::path objectPath = out;
+                objectPath += ".easyasm.o";
+                const auto object = backend::easyasm::assemble_object(
+                    generated.assembly, objectPath.string());
+                if (!object)
+                    throw std::runtime_error(
+                        "EasyASM assembler failed" +
+                        (object.error_line ? " at assembly line " +
+                            std::to_string(object.error_line) : std::string()) +
+                        ": " + object.error);
+
+                const int linkResult = runCommand(
+                    {"ld", "-o", out.string(), objectPath.string()},
+                    fs::current_path(), quiet);
+                std::error_code cleanupError;
+                fs::remove(objectPath, cleanupError);
+                if (linkResult != 0)
+                    throw std::runtime_error(
+                        "system linker 'ld' failed while linking EasyASM object");
+                fs::permissions(out,
+                    fs::perms::owner_exec | fs::perms::group_exec |
+                        fs::perms::others_exec,
+                    fs::perm_options::add, cleanupError);
+                if (!quiet)
+                    std::cout << "EasyASM experimental backend: " << out << "\n";
+                return 0;
+#else
+                throw std::runtime_error(
+                    "EasyASM backend currently supports Linux x86-64 only");
+#endif
+#endif
+            }
 
             // Sanitizer instrumentation requires the LLVM path: the builtin
             // native emitter produces raw machine code with no hooks for
