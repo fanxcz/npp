@@ -74,3 +74,16 @@ npp targets                               # available target triples
 ```
 
 Start with `auto`. Force `native` when toolchain-free builds matter and `check --backend native` passes. Force `llvm` when you need generics, mutable slices, range patterns, or LLVM-only stdlib modules. Use the interpreted modes when you need host control over execution rather than a standalone binary.
+
+
+## EasyASM backend
+
+`--backend easyasm` selects an experimental Linux x86-64 backend. It lowers a
+checked N++ AST into a scalar IR, assigns virtual values with linear-scan
+allocation, spills to stack slots, follows the System V AMD64 integer calling
+convention for up to six arguments, and emits an ELF64 object through EasyASM.
+It supports integer/bool/string scalars, basic arithmetic and comparisons,
+internal calls, if/while/range-for control flow, and integer/bool/string
+printing. Floats, aggregates, arbitrary pointer operations, division/remainder,
+shifts, external calls and full standard-library coverage remain unsupported.
+The Native and LLVM backends remain the supported general-purpose choices.
