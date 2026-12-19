@@ -20,7 +20,7 @@ This repository is the source of truth for the language. The documentation disti
 
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
-Published archives support Windows x64, Linux x86-64 and macOS arm64. The Linux x86-64 archive is built with the optional EasyASM backend; Windows and macOS archives keep it disabled because the current assembler is Linux-only. See the [Studio quick
+Published archives support Windows x64, Linux x86-64 and macOS arm64. The next Linux x86-64 development release is configured to include the optional EasyASM backend; Windows and macOS archives keep it disabled because the current assembler is Linux-only. See the [Studio quick
 start](studio/README.md) for the Arduino-free ESP32-S3 SuperMini example,
 verification commands and a short interview demo. The RAM image workflow and ESP-IDF persistent firmware workflow are separate; physical-board validation is separate from build, image and loopback tests.
 
