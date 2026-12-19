@@ -120,11 +120,30 @@ hr { border:0; border-top:1px solid var(--line); margin:2rem 0 }
 .menu-toggle { display:none; align-items:center; justify-content:center; min-width:2.4rem; min-height:2.4rem; font-size:1.1rem }
 .nav-backdrop { display:none }
 .toc a.lvl3 { padding-left:.9rem; font-size:.8rem }
-.hero { padding:1.5rem 0 2rem; border-bottom:1px solid var(--line); margin-bottom:2rem }
-.hero .tag { display:inline-block; background:var(--panel-2); border-radius:2rem; padding:.25rem .8rem;
-  font-size:.8rem; color:var(--mut) }
-.hero h1 { font-size:3rem; margin:.8rem 0 }
-.hero p.lead { font-size:1.2rem; color:var(--mut); max-width:65ch }
+.hero { padding:2.1rem 0 2.4rem; border-bottom:1px solid var(--line); margin-bottom:2rem }
+.hero-top { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap }
+.hero .tag { display:inline-flex; align-items:center; background:var(--panel-2); border:1px solid var(--line);
+  border-radius:2rem; padding:.28rem .75rem; font-size:.78rem; color:var(--mut); letter-spacing:.02em }
+.hero .status { display:inline-flex; align-items:center; gap:.45rem; color:var(--green); font-size:.78rem;
+  font-weight:650; letter-spacing:.02em }
+.hero .status:before { content:""; width:.45rem; height:.45rem; border-radius:50%; background:currentColor }
+.hero h1 { font-size:clamp(2.8rem,6vw,4.7rem); line-height:1; letter-spacing:-.065em; margin:1.15rem 0 .85rem }
+.hero h1 span { color:var(--mut); font-weight:500 }
+.hero p.lead { font-size:1.12rem; color:var(--mut); max-width:66ch; margin:.5rem 0 1.5rem }
+.hero-actions { display:flex; gap:.65rem; flex-wrap:wrap; margin:1.4rem 0 1.8rem }
+.hero-actions a { display:inline-flex; align-items:center; justify-content:center; min-height:2.55rem;
+  padding:.55rem .95rem; border:1px solid var(--line); border-radius:.5rem; color:var(--fg);
+  font-size:.88rem; font-weight:650; background:var(--panel) }
+.hero-actions a.primary { color:#fff; background:#175db5; border-color:#175db5 }
+.hero-actions a:hover { border-color:var(--accent); text-decoration:none }
+.hero-meta { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem;
+  border-top:1px solid var(--line); padding-top:1.1rem }
+.hero-meta div { display:flex; flex-direction:column; gap:.12rem; min-width:0 }
+.hero-meta b { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--mut) }
+.hero-meta span { font-size:.88rem; font-weight:600 }
+@media (max-width:640px) {
+  .hero-meta { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); gap:1rem; margin:1.5rem 0 }
 .card { display:block; padding:1.1rem; background:var(--panel); border:1px solid var(--line);
   border-radius:.7rem; color:var(--fg) }
@@ -425,15 +444,30 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
     her = ""
     if landing:
         her = (
-            '<section class="hero"><span class="tag">v3.0.0 · C++20 · MIT</span>'
-            '<h1>N++</h1><p class="lead">A statically typed language for native apps, developer tools and games. '
-            'Type, mutability and exhaustiveness checks run before code generation. One source tree, '
-            'five ways to run it.</p>'
+            '<section class="hero">'
+            '<div class="hero-top"><span class="tag">N++ 4.0.0-dev.1 · C++20 · MIT</span>'
+            '<span class="status">Development preview</span></div>'
+            '<h1>N++ <span>systems language</span></h1>'
+            '<p class="lead">A statically typed language with a native compiler, bytecode VM, tree interpreter, '
+            'and an LLVM compilation path. The language, compiler and runtime are developed in one repository; '
+            'backend support is documented feature by feature.</p>'
+            '<div class="hero-actions">'
+            f'<a class="primary" href="{doc_href("getting-started/quickstart")}">Get started</a>'
+            f'<a href="{doc_href("architecture/compiler-pipeline")}">Compiler architecture</a>'
+            '<a href="https://github.com/fanxcz/npp/releases">Releases</a>'
+            '<a href="https://github.com/fanxcz/npp">Source code</a>'
+            '</div>'
+            '<div class="hero-meta">'
+            '<div><b>Source</b><span>.npp</span></div>'
+            '<div><b>Compiler</b><span>C++20</span></div>'
+            '<div><b>Native targets</b><span>Windows x64 · Linux x64</span></div>'
+            '<div><b>Assembler</b><span>EasyASM · experimental</span></div>'
+            '</div>'
             '<div class="cards">'
-            f'<a class="card" href="{doc_href("handbook/index")}"><b>Handbook</b><span>Long-form guides from Lua migration to accounting and embedding.</span></a>'
-            f'<a class="card" href="{doc_href("getting-started/quickstart")}"><b>Quick start</b><span>Install the compiler and run your first program.</span></a>'
-            f'<a class="card" href="{doc_href("handbook/backends")}"><b>Five execution modes</b><span>LLVM, native, VM, interpreter and optional JIT.</span></a>'
-            f'<a class="card" href="{doc_href("handbook/embedding-guide")}"><b>Embedding</b><span>Load scripts from C with budgets and hot reload.</span></a>'
+            f'<a class="card" href="{doc_href("getting-started/quickstart")}"><b>Quick start</b><span>Install the compiler and build a first project.</span></a>'
+            f'<a class="card" href="{doc_href("architecture/compiler-pipeline")}"><b>Compiler pipeline</b><span>Lexer, parser, semantic analysis, IR and code generation.</span></a>'
+            f'<a class="card" href="{doc_href("handbook/backends")}"><b>Execution backends</b><span>Native, LLVM, VM, interpreter and optional JIT, with current limits.</span></a>'
+            f'<a class="card" href="{doc_href("assembler-integration")}"><b>EasyASM integration</b><span>Experimental x86-64 backend and its validation boundary.</span></a>'
             '</div></section>'
         )
     toc_html = ""
@@ -453,13 +487,13 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
         '<header class="topbar">'
         '<button class="iconbtn menu-toggle" type="button" data-nav-toggle aria-label="Open navigation">☰</button>'
         f'<a class="brand" href="{make_href("index.html")}">N++</a>'
-        '<span class="badge">docs</span><span class="spacer"></span>'
+        '<span class="badge">documentation</span><span class="spacer"></span>'
         '<div class="searchbox"><input id="site-search" type="search" placeholder="Search documentation…" autocomplete="off">'
         '<div class="search-results" id="search-results"></div></div>'
         f'{theme_btn}{github}</header>'
         '<div class="nav-backdrop" data-nav-close></div>'
         f'<div class="layout">{sidebar(active)}<article>{crumbs}{her}{body}'
-        '<footer>N++ · statically typed language for native applications · '
+        '<footer>N++ 4.0.0-dev.1 · development preview · '
         '<a href="https://github.com/fanxcz/npp">source</a> · '
         f'<a href="{make_href("docs/README.html")}">all docs</a>'
         '</footer></article>' + toc_html + '</div>'
