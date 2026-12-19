@@ -36,6 +36,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Checkout pinned EasyASM
+        if: runner.os == 'Linux'
+        uses: actions/checkout@v5
+        with:
+          repository: fanxcz/easyasm
+          ref: 4d93bbd34adeb430b624c21c021fe6386151055a
+          path: external/easyasm
+
+      - name: Build and test EasyASM
+        if: runner.os == 'Linux'
+        run: make -C external/easyasm clean all test
+
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
         run: bash scripts/ci-ubuntu-install.sh cmake ninja-build clang lld
@@ -65,8 +77,17 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install ninja llvm
 
-      - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNPP_BUILD_TESTS=OFF
+      - name: Configure Linux with EasyASM backend
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DNPP_BUILD_TESTS=OFF \
+            -DNPP_BUILD_EASYASM_ADAPTER=ON \
+            -DNPP_EASYASM_ROOT="$GITHUB_WORKSPACE/external/easyasm"
+
+      - name: Configure Windows and macOS
+        if: runner.os != 'Linux'
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNPP_BUILD_TESTS=OFF -DNPP_BUILD_EASYASM_ADAPTER=OFF
 
       - name: Build compiler and embedding library
         run: cmake --build build --target npp npp_embed
@@ -100,6 +121,10 @@ jobs:
           if ($exitCode -ne 0) { throw "Explorer launcher returned exit code $exitCode" }
           if ($outputText -notlike '*NPP_EXPLORER_LAUNCHER_OK*') { throw 'Explorer launcher smoke output is missing.' }
           if ($outputText -notlike '*N++ finished with exit code 0*') { throw 'Explorer launcher did not report a successful exit.' }
+
+      - name: Smoke test EasyASM backend
+        if: runner.os == 'Linux'
+        run: bash tests/easyasm_backend_cli.sh "$GITHUB_WORKSPACE/build/npp"
 
       - name: Smoke test staged binary
         shell: pwsh
