@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <iostream>
+#include <string>
 
 int main() {
     constexpr std::array<std::uint8_t, 11> expected{
