@@ -54,6 +54,22 @@ regenerate `native-parity-report.txt` in the build tree. The report lists every
 | `x86_64-linux` | Supported (ELF64) | Depends on configured compatible compiler/toolchain |
 | `x86_64-macos`, `aarch64-*`, `wasm32-wasi`, `android` | Not supported by builtin emitter | Needs verification for a concrete host toolchain, target sysroot, ABI and runtime |
 
+
+## EasyASM integration status
+
+EasyASM is a separate project and is **not currently a selectable N++ code-generation backend**. The approved integration is tracked in [assembler-integration.md](assembler-integration.md) and [easyasm-backend-roadmap.md](easyasm-backend-roadmap.md).
+
+| Integration capability | Status | Promotion evidence required |
+|---|---|---|
+| EasyASM C API | Available in EasyASM as a standalone library; not linked by N++ | Pinned dependency and API compatibility test |
+| N++ backend adapter | Not implemented | Typed request/result interface and opt-in build |
+| x86-64 ABI integration | Not implemented | System V and Microsoft x64 ABI tests |
+| ELF/PE object integration | Not implemented | Relocations, external symbols and executable parity |
+| ARM64/AArch64 backend | Not implemented in EasyASM or N++ integration | AArch64 encoder, AAPCS64 and end-to-end execution |
+| Native/web IDE integration | Not implemented | Shared language service and verified build/debug workflows |
+
+The built-in N++ native backend remains the supported direct-code-generation path for its documented x86-64 subset. Do not select or advertise EasyASM as a backend until its adapter and target-specific executable tests are merged.
+
 ## Updating this table
 
 Every promoted feature needs a focused source test and, where parity is expected, a backend-specific executable test. Change "Needs verification" only after testing the complete code-generation and runtime path for the claimed target. See [builtin native backend](tooling/native-backend.md), [backend explainer](tooling/backend-explainer.md), and [platform support](development/platform-support.md).
