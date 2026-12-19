@@ -49,7 +49,7 @@ cmake --build build-easyasm --target npp_easyasm_adapter_smoke
 ctest --test-dir build-easyasm -R npp_easyasm_adapter_smoke --output-on-failure
 ```
 
-The feature is off by default and currently restricted to Linux x86-64. The dedicated GitHub Actions workflow checks out a pinned EasyASM commit and runs the byte/diagnostic adapter test. The normal N++ build remains independent of EasyASM.
+The feature is off by default and currently restricted to Linux x86-64. The dedicated GitHub Actions workflow checks out a pinned EasyASM commit, builds and tests that library, configures the opt-in CMake target, and runs the byte/diagnostic adapter test through CTest. The normal N++ build remains independent of EasyASM.
 
 ## Suggested staged integration
 
