@@ -11,6 +11,7 @@ namespace npp::backend::easyasm::ir {
 
 enum class Op {
     Constant,
+    Move,
     StringAddress,
     LoadLocal,
     StoreLocal,
@@ -27,6 +28,7 @@ enum class Op {
     Label,
     Jump,
     BranchZero,
+    BranchNonZero,
     Return
 };
 
