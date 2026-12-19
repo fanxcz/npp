@@ -1,13 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-compiler="${1:?usage: easyasm_backend_cli.sh /path/to/npp}"
+compiler="\${1:?usage: easyasm_backend_cli.sh /path/to/npp}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 cat >"$tmp/main.npp" <<'NPP'
+fn add(a: i64, b: i64) -> i64 {
+    let sum = a + b
+    return sum
+}
+
 fn main() -> i64 {
-    return 40 + 2;
+    let mut value = 0
+    while value < 42 {
+        value = value + 1
+    }
+    if value == 42 {
+        print("EasyASM backend")
+        print(value)
+    } else {
+        print(false)
+    }
+    return add(value, 0)
 }
 NPP
 
@@ -15,13 +30,18 @@ NPP
     --backend easyasm --target x86_64-linux
 
 set +e
-"$tmp/app"
+output="$("$tmp/app")"
 status=$?
 set -e
 
+printf '%s\n' "$output"
 if [[ "$status" -ne 42 ]]; then
-    echo "expected EasyASM-built program to exit 42, got $status" >&2
+    echo "expected exit status 42, got $status" >&2
+    exit 1
+fi
+if [[ "$output" != $'EasyASM backend\n42' ]]; then
+    echo "unexpected runtime print output" >&2
     exit 1
 fi
 
-echo "N++ CLI -> EasyASM -> ELF -> execution verified"
+echo "N++ IR -> EasyASM -> ELF -> SysV calls/locals/loops/print verified"
