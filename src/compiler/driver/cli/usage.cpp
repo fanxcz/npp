@@ -26,7 +26,7 @@ namespace npp {
                 << "  explain-backend <file.npp> [--target TRIPLE]\n"
                 << "  editor [--gui]\n\n"
                 << "Build commands:\n"
-                << "  build [file.npp] [-o output] [--target TRIPLE] [--backend auto|native|llvm] "
+                << "  build [file.npp] [-o output] [--target TRIPLE] [--backend auto|native|llvm|easyasm] "
                    "[--emit-ir] [--release] [--sanitize]\n"
                 << "  run [file.npp] [--target TRIPLE] [--backend auto|native|llvm] [--release] "
                    "[--sanitize]\n"
@@ -51,12 +51,14 @@ namespace npp {
                 << "           its subset, otherwise the LLVM backend (default)\n"
                 << "  native   builtin direct machine-code backend, no external\n"
                 << "           compiler or linker (x86-64 Windows/Linux subset)\n"
-                << "  llvm     LLVM IR + external C++ compiler (full language)\n\n"
+                << "  llvm     LLVM IR + external C++ compiler (full language)\n"
+                << "  easyasm  experimental Linux x86-64 backend; constant-return main subset\n\n"
                 << "Examples:\n"
                 << "  npp new NeonGame --template game\n"
                 << "  cd NeonGame && npp build && npp run\n"
                 << "  npp check src/main.npp\n"
-                << "  npp build src/main.npp -o app --target x86_64-linux\n";
+                << "  npp build src/main.npp -o app --target x86_64-linux\n"
+                << "  npp build src/main.npp -o app --backend easyasm --target x86_64-linux\n";
         }
 
     } // namespace driver
