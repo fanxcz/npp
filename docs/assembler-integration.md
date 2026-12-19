@@ -46,7 +46,7 @@ cmake -S . -B build-easyasm \
   -DNPP_BUILD_EASYASM_ADAPTER=ON \
   -DNPP_EASYASM_ROOT="$PWD/../easyasm"
 cmake --build build-easyasm --target npp npp_easyasm_adapter_smoke npp_easyasm_codegen_smoke
-ctest --test-dir build-easyasm -R "npp_easyasm_(adapter|codegen)_smoke" --output-on-failure
+ctest --test-dir build-easyasm -R "npp_easyasm_(adapter|codegen|cli)_smoke" --output-on-failure
 ```
 
 Example source (`main.npp`):
@@ -67,22 +67,23 @@ echo $?
 
 The executable exits with status 42. The current backend is intentionally a small proof-of-pipeline, not a substitute for the existing Native or LLVM backends.
 
-The feature is off by default and currently restricted to Linux x86-64. Configure with `-DNPP_BUILD_EASYASM_ADAPTER=ON` and pass `--backend easyasm` explicitly. The backend uses `ld` from PATH and does not affect the normal build. CI builds the N++ compiler plus both adapter and AST-lowering smoke tests.
+The feature is off by default and currently restricted to Linux x86-64. Configure with `-DNPP_BUILD_EASYASM_ADAPTER=ON` and pass `--backend easyasm` explicitly. The backend uses `ld` from PATH and does not affect the normal build. CI builds the N++ compiler and runs adapter, AST-lowering, and end-to-end CLI execution smoke tests.
 
 ## Suggested staged integration
 
 ### Stage A — Stable external library boundary
 
 - Keep EasyASM as a separately built C17 library.
-- Pin an exact EasyASM release or commit before any N++ CI job depends on it.
-- Define a versioned C ABI and ownership rules for tasm_result.
-- Make the wrapper report diagnostics without leaking internal pointers.
-- Test Linux x86-64 first. The current EasyASM implementation is Linux-only.
+- [x] Pin an exact EasyASM commit for the N++ CI integration.
+- [x] Define a versioned C ABI and ownership rules for tasm_result.
+- [x] Make the wrapper report diagnostics without leaking internal pointers.
+- [x] Test Linux x86-64 first. The current EasyASM implementation is Linux-only.
 
 ### Stage B — Safe compiler-facing adapter
 
-- Add an explicit opt-in feature gate; no silent assembler execution during ordinary compilation.
-- Define a typed IR node for an assembly block only after syntax and semantics are approved.
+- [x] Add an explicit opt-in feature gate; no silent assembler execution during ordinary compilation.
+- [x] Add the first AST-to-EasyASM constant-return prototype; it is not yet a general IR backend.
+- [ ] Define a typed IR node for inline assembly only after syntax and semantics are approved.
 - Require declared inputs, outputs, clobbers, stack effects, and target ABI.
 - Reject unsupported instructions and relocations during semantic validation.
 - Never infer register liveness or memory effects from comments or source text.
