@@ -435,7 +435,7 @@ namespace npp {
                         "EasyASM backend is not included in this build; configure with "
                         "-DNPP_BUILD_EASYASM_ADAPTER=ON and NPP_EASYASM_ROOT");
 #else
-                    const auto lowered = backend::easyasm::ir::lower(prog);
+                    const auto lowered = npp::backend::easyasm::ir::lower(prog);
                     if (!lowered) {
                         std::cerr << "error[NX3001]: " << lowered.error << "\n";
                         return 2;
