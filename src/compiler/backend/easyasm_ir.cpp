@@ -325,6 +325,10 @@ private:
         if (const auto* boolean = dynamic_cast<const BoolExpr*>(expr))
             return constant(boolean->value ? 1 : 0);
         if (const auto* string = dynamic_cast<const StringExpr*>(expr)) {
+            if (string->value.find('\0') != std::string::npos) {
+                fail("embedded NUL bytes in string values are not supported by the C-string runtime representation");
+                return -1;
+            }
             const std::string name = internString(string->value + '\0');
             Instruction instruction;
             instruction.op = Op::StringAddress;
