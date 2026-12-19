@@ -163,14 +163,24 @@ namespace npp {
                     ? fs::current_path() : out.parent_path());
                 fs::path objectPath = out;
                 objectPath += ".easyasm.o";
+                std::error_code staleObjectError;
+                fs::remove(objectPath, staleObjectError);
+                if (staleObjectError)
+                    throw std::runtime_error(
+                        "cannot remove stale EasyASM object '" + objectPath.string() +
+                        "': " + staleObjectError.message());
+
                 const auto object = backend::easyasm::assemble_object(
                     generated.assembly, objectPath.string());
-                if (!object)
+                if (!object) {
+                    std::error_code cleanupError;
+                    fs::remove(objectPath, cleanupError);
                     throw std::runtime_error(
                         "EasyASM assembler failed" +
                         (object.error_line ? " at assembly line " +
                             std::to_string(object.error_line) : std::string()) +
                         ": " + object.error);
+                }
 
                 const int linkResult = runCommand(
                     {"ld", "-o", out.string(), objectPath.string()},
@@ -180,10 +190,15 @@ namespace npp {
                 if (linkResult != 0)
                     throw std::runtime_error(
                         "system linker 'ld' failed while linking EasyASM object");
+                std::error_code permissionError;
                 fs::permissions(out,
                     fs::perms::owner_exec | fs::perms::group_exec |
                         fs::perms::others_exec,
-                    fs::perm_options::add, cleanupError);
+                    fs::perm_options::add, permissionError);
+                if (permissionError)
+                    throw std::runtime_error(
+                        "cannot mark EasyASM output executable: " +
+                        permissionError.message());
                 if (!quiet)
                     std::cout << "EasyASM experimental backend: " << out << "\n";
                 return 0;
