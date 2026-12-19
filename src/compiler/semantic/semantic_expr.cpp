@@ -697,6 +697,7 @@ namespace npp {
                 throw std::runtime_error("binary operands have different types: left is '" +
                                          describeType(l) + "', right is '" + describeType(r) + "'");
 
+            b->operandKind = l.kind;
             switch (b->op) {
 
             case TokenKind::Plus:

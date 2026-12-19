@@ -1,3 +1,4 @@
+#include "interp/integer_ops.hpp"
 #include "../runtime/math/cube_root.hpp"
 #include "vm/vm.hpp"
 #include "interp/string_ops.hpp"
@@ -409,6 +410,13 @@ namespace npp::vm {
                     }
                     expr(b->lhs.get());
                     expr(b->rhs.get());
+                    if (isIntegerType(b->operandKind) && b->operandKind != TypeKind::I64 &&
+                        b->op != TokenKind::Power) {
+                        emit_op(Op::TypedInteger);
+                        out.code.back().arg = static_cast<std::uint32_t>(b->operandKind);
+                        out.code.back().i = static_cast<std::int64_t>(b->op);
+                        return;
+                    }
                     const bool text = exprIsString(b->lhs.get()) || exprIsString(b->rhs.get());
                     switch (b->op) {
                     case TokenKind::Plus:
@@ -914,12 +922,14 @@ namespace npp::vm {
         Value copy_value(const Value& v) {
             if (v.kind == Value::Kind::Struct && v.items) {
                 std::vector<Value> fields;
+                fields.reserve(v.items->size());
                 for (const auto& item : *v.items)
                     fields.push_back(copy_value(item));
                 return Value::structure(v.name, std::move(fields));
             }
             if (v.kind == Value::Kind::Array && v.items) {
                 std::vector<Value> items;
+                items.reserve(v.items->size());
                 for (const auto& item : *v.items)
                     items.push_back(copy_value(item));
                 return Value::array(std::move(items));
@@ -1077,7 +1087,8 @@ namespace npp::vm {
                     if (auto* bin = dynamic_cast<BinaryExpr*>(ret->expr.get())) {
                         auto* a = dynamic_cast<VarExpr*>(bin->lhs.get());
                         auto* b = dynamic_cast<VarExpr*>(bin->rhs.get());
-                        if (a && b && a->name == f.params[0].name && b->name == f.params[1].name)
+                        if (bin->operandKind == TypeKind::I64 && a && b &&
+                            a->name == f.params[0].name && b->name == f.params[1].name)
                             jitBinary = jitBinaryOp(bin->op);
                     }
                 }
@@ -1091,7 +1102,9 @@ namespace npp::vm {
     Value run(const Bytecode& code) {
         std::vector<Value> stack;
         std::vector<Frame> frames;
-        std::unordered_map<std::uint32_t, const FuncInfo*> callCache;
+        std::vector<Value> args;
+        frames.reserve(16);
+        stack.reserve(32);
         std::uint32_t pc = 0;
         auto found = code.funcs.find("main");
         if (found == code.funcs.end())
@@ -1099,6 +1112,7 @@ namespace npp::vm {
         pc = found->second.entry;
         Frame mainFrame;
         mainFrame.pc = pc;
+        mainFrame.locals.reserve(found->second.locals);
         for (std::uint32_t i = 0; i < found->second.locals; ++i)
             mainFrame.locals.push_back(std::make_shared<Value>(Value::void_()));
         frames.push_back(std::move(mainFrame));
@@ -1128,30 +1142,17 @@ namespace npp::vm {
             case Op::Pop:
                 stack.pop_back();
                 break;
-            case Op::AddI: {
-                const auto b = stack.back().i;
+            case Op::TypedInteger: {
+                const auto rhs = stack.back().i;
                 stack.pop_back();
-                stack.back().i += b;
-                break;
-            }
-            case Op::SubI: {
-                const auto b = stack.back().i;
-                stack.pop_back();
-                stack.back().i -= b;
-                break;
-            }
-            case Op::MulI: {
-                const auto b = stack.back().i;
-                stack.pop_back();
-                stack.back().i *= b;
-                break;
-            }
-            case Op::DivI: {
-                const auto b = stack.back().i;
-                stack.pop_back();
-                if (b == 0)
-                    throw std::runtime_error("[runtime NX5001] division by zero");
-                stack.back().i /= b;
+                try {
+                    stack.back() = interp::integerBinary(static_cast<TokenKind>(in.i),
+                                                         static_cast<TypeKind>(in.arg),
+                                                         stack.back().i,
+                                                         rhs);
+                } catch (const std::domain_error& error) {
+                    throw std::runtime_error(std::string("[runtime NX5001] ") + error.what());
+                }
                 break;
             }
             case Op::AddF: {
@@ -1456,11 +1457,10 @@ namespace npp::vm {
                 break;
             }
             case Op::Call: {
-                const std::uint32_t site = pc - 1;
-                std::vector<Value> args;
+                args.clear();
                 args.reserve(in.arg);
                 for (std::uint32_t k = 0; k < in.arg; ++k) {
-                    args.push_back(stack.back());
+                    args.push_back(std::move(stack.back()));
                     stack.pop_back();
                 }
                 std::reverse(args.begin(), args.end());
@@ -1479,19 +1479,15 @@ namespace npp::vm {
                     throw std::runtime_error("[runtime NX5000] unknown function: " + in.s);
                 }
 
-                const FuncInfo* target = nullptr;
-                auto cached = callCache.find(site);
-                if (cached != callCache.end())
-                    target = cached->second;
-                else {
-                    target = &found->second;
-                    callCache[site] = target;
-                }
+                const FuncInfo* target = &found->second;
                 if (jit::available() && target->jitBinary != jit::BinaryOp::None &&
                     args.size() == 2 && args[0].kind == Value::Kind::I64 &&
                     args[1].kind == Value::Kind::I64) {
                     if (target->jitBinary == jit::BinaryOp::Div && args[1].i == 0)
                         throw std::runtime_error("[runtime NX5001] division by zero");
+                    if (target->jitBinary == jit::BinaryOp::Div && args[0].i == INT64_MIN &&
+                        args[1].i == -1)
+                        throw std::runtime_error("[runtime NX5001] integer division overflow");
                     if (auto fn = jit::binary(target->jitBinary)) {
                         const std::int64_t result = fn(args[0].i, args[1].i);
                         if (target->jitBinary == jit::BinaryOp::Eq ||
@@ -1504,6 +1500,7 @@ namespace npp::vm {
                 }
                 Frame frame;
                 frame.pc = pc;
+                frame.locals.reserve(target->locals);
                 for (std::uint32_t k = 0; k < target->locals; ++k)
                     frame.locals.push_back(std::make_shared<Value>(
                         k < args.size() ? copy_value(args[k]) : Value::void_()));
@@ -1512,15 +1509,15 @@ namespace npp::vm {
                 break;
             }
             case Op::Ret: {
-                const Value result = stack.empty() ? Value::void_() : stack.back();
+                Value result = stack.empty() ? Value::void_() : std::move(stack.back());
                 if (!stack.empty())
                     stack.pop_back();
-                const Frame frame = frames.back();
+                const auto returnPc = frames.back().pc;
                 frames.pop_back();
                 if (frames.empty())
                     return result;
-                stack.push_back(result);
-                pc = frame.pc;
+                stack.push_back(std::move(result));
+                pc = returnPc;
                 break;
             }
             case Op::Print: {

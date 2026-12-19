@@ -3,7 +3,7 @@
 [Setup]
 AppId={{8F0798F6-B075-4401-8C46-D80D12CC137E}
 AppName={#AppName}
-AppVersion=4.0.0-dev.1
+AppVersion=4.0.0-dev.2
 AppPublisher=fanxcz
 AppPublisherURL=https://github.com/fanxcz/npp
 DefaultDirName={localappdata}\Programs\NppStudio

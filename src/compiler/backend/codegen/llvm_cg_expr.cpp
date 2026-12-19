@@ -6,6 +6,31 @@
 
 namespace npp {
 
+    // Use the returned divisor to preserve the runtime check even under optimization.
+    std::string
+    CG::checkedDivisor(const Type& type, const std::string& lhs, const std::string& rhs) {
+        const auto bits = integerBitWidth(type.kind);
+        const bool signedType = isSignedIntegerType(type.kind);
+        const auto ir = llvmType(type);
+        auto widen = [&](const std::string& value) {
+            if (bits == 64)
+                return value;
+            const auto temp = next();
+            emit(temp + " = " + (signedType ? "sext " : "zext ") + ir + " " + value + " to i64");
+            return temp;
+        };
+        const auto left = widen(lhs);
+        const auto right = widen(rhs);
+        const auto checked = next();
+        emit(checked + " = call i64 @npp_division_check_typed(i64 " + left + ", i64 " + right +
+             ", i64 " + std::to_string(bits) + ", i1 " + (signedType ? "true" : "false") + ")");
+        if (bits == 64)
+            return checked;
+        const auto narrow = next();
+        emit(narrow + " = trunc i64 " + checked + " to " + ir);
+        return narrow;
+    }
+
     Type CG::typeOf(const Expr* e) {
 
         if (const auto* literal = dynamic_cast<const IntExpr*>(e))
@@ -513,15 +538,11 @@ namespace npp {
                 integer && (b->op == TokenKind::Slash || b->op == TokenKind::Percent);
             const bool needsShiftMask =
                 integer && (b->op == TokenKind::ShiftLeft || b->op == TokenKind::ShiftRight);
-            std::string wideL, wideR, checkedR, divisorValue, shiftAmount;
-            if (needsDivisionCheck) {
-                wideL = next();
-                wideR = next();
-                checkedR = next();
-                divisorValue = next();
-            } else if (needsShiftMask) {
+            std::string divisorValue, shiftAmount;
+            if (needsDivisionCheck)
+                divisorValue = checkedDivisor(t, l, rv);
+            else if (needsShiftMask)
                 shiftAmount = next();
-            }
             auto r = next();
 
             if (floating) {
@@ -580,23 +601,7 @@ namespace npp {
             const bool isSigned = isSignedIntegerType(t.kind);
             const unsigned bits = integerBitWidth(t.kind);
             const std::string compare = isSigned ? "s" : "u";
-            if (needsDivisionCheck) {
-                const std::string extend = isSigned ? "sext" : "zext";
-                if (bits == 64) {
-                    emit(wideL + " = add i64 " + l + ", 0");
-                    emit(wideR + " = add i64 " + rv + ", 0");
-                } else {
-                    emit(wideL + " = " + extend + " " + irType + " " + l + " to i64");
-                    emit(wideR + " = " + extend + " " + irType + " " + rv + " to i64");
-                }
-                emit(checkedR + " = call i64 @npp_division_check_typed(i64 " + wideL + ", i64 " +
-                     wideR + ", i64 " + std::to_string(bits) + ", i1 " +
-                     (isSigned ? "true" : "false") + ")");
-                if (bits == 64)
-                    emit(divisorValue + " = add i64 " + checkedR + ", 0");
-                else
-                    emit(divisorValue + " = trunc i64 " + checkedR + " to " + irType);
-            } else if (needsShiftMask) {
+            if (needsShiftMask) {
                 emit(shiftAmount + " = and " + irType + " " + rv + ", " + std::to_string(bits - 1));
             }
 
@@ -866,28 +871,10 @@ namespace npp {
         const bool isSigned = isSignedIntegerType(type.kind);
         const bool needsDivisionCheck = op == TokenKind::Slash || op == TokenKind::Percent;
         const bool needsShiftMask = op == TokenKind::ShiftLeft || op == TokenKind::ShiftRight;
-        std::string wideL, wideR, checkedR, divisorValue, shiftAmount;
-        if (needsDivisionCheck) {
-            wideL = next();
-            wideR = next();
-            checkedR = next();
-            divisorValue = next();
-            const std::string extend = isSigned ? "sext" : "zext";
-            if (bits == 64) {
-                emit(wideL + " = add i64 " + lhs + ", 0");
-                emit(wideR + " = add i64 " + rhs + ", 0");
-            } else {
-                emit(wideL + " = " + extend + " " + irType + " " + lhs + " to i64");
-                emit(wideR + " = " + extend + " " + irType + " " + rhs + " to i64");
-            }
-            emit(checkedR + " = call i64 @npp_division_check_typed(i64 " + wideL + ", i64 " +
-                 wideR + ", i64 " + std::to_string(bits) + ", i1 " + (isSigned ? "true" : "false") +
-                 ")");
-            if (bits == 64)
-                emit(divisorValue + " = add i64 " + checkedR + ", 0");
-            else
-                emit(divisorValue + " = trunc i64 " + checkedR + " to " + irType);
-        } else if (needsShiftMask) {
+        std::string divisorValue, shiftAmount;
+        if (needsDivisionCheck)
+            divisorValue = checkedDivisor(type, lhs, rhs);
+        else if (needsShiftMask) {
             shiftAmount = next();
             emit(shiftAmount + " = and " + irType + " " + rhs + ", " + std::to_string(bits - 1));
         }

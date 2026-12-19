@@ -1,3 +1,4 @@
+#include "interp/integer_ops.hpp"
 #include "../runtime/math/cube_root.hpp"
 #include "interp/interp.hpp"
 #include "interp/string_ops.hpp"
@@ -133,7 +134,8 @@ namespace npp::interp {
         fail("NX5000", "unknown variable: " + name, {});
     }
 
-    Value Interp::binop(TokenKind op, const Value& l, const Value& r, const SourceSpan& span) {
+    Value Interp::binop(
+        TokenKind op, const Value& l, const Value& r, const SourceSpan& span, TypeKind kind) {
         if (op == TokenKind::Plus && l.kind == Value::Kind::Str && r.kind == Value::Kind::Str)
             return Value::str(l.s + r.s);
         // `**` always yields f64, matching the semantic rule and the
@@ -176,63 +178,10 @@ namespace npp::interp {
             }
         }
         if (l.kind == Value::Kind::I64 && r.kind == Value::Kind::I64) {
-            switch (op) {
-            case TokenKind::Plus:
-                return Value::i64(l.i + r.i);
-            case TokenKind::Minus:
-                return Value::i64(l.i - r.i);
-            case TokenKind::Star:
-                return Value::i64(l.i * r.i);
-            case TokenKind::Slash:
-                if (r.i == 0)
-                    fail("NX5001", "division by zero", span);
-                if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
-                    fail("NX5001", "integer division overflow", span);
-                return Value::i64(l.i / r.i);
-            case TokenKind::Percent:
-                if (r.i == 0)
-                    fail("NX5001", "division by zero", span);
-                if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
-                    fail("NX5001", "integer remainder overflow", span);
-                return Value::i64(l.i % r.i);
-            case TokenKind::Ampersand: {
-                const auto lhs = static_cast<std::uint64_t>(l.i);
-                const auto rhs = static_cast<std::uint64_t>(r.i);
-                return Value::i64(static_cast<std::int64_t>(lhs & rhs));
-            }
-            case TokenKind::Pipe: {
-                const auto lhs = static_cast<std::uint64_t>(l.i);
-                const auto rhs = static_cast<std::uint64_t>(r.i);
-                return Value::i64(static_cast<std::int64_t>(lhs | rhs));
-            }
-            case TokenKind::Caret: {
-                const auto lhs = static_cast<std::uint64_t>(l.i);
-                const auto rhs = static_cast<std::uint64_t>(r.i);
-                return Value::i64(static_cast<std::int64_t>(lhs ^ rhs));
-            }
-            case TokenKind::ShiftLeft: {
-                const unsigned shift = static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
-                const auto shifted = static_cast<std::uint64_t>(l.i) << shift;
-                return Value::i64(static_cast<std::int64_t>(shifted));
-            }
-            case TokenKind::ShiftRight: {
-                const unsigned shift = static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
-                return Value::i64(l.i >> shift);
-            }
-            case TokenKind::Less:
-                return Value::boolean(l.i < r.i);
-            case TokenKind::Greater:
-                return Value::boolean(l.i > r.i);
-            case TokenKind::LessEqual:
-                return Value::boolean(l.i <= r.i);
-            case TokenKind::GreaterEqual:
-                return Value::boolean(l.i >= r.i);
-            case TokenKind::EqualEqual:
-                return Value::boolean(l.i == r.i);
-            case TokenKind::BangEqual:
-                return Value::boolean(l.i != r.i);
-            default:
-                break;
+            try {
+                return integerBinary(op, isIntegerType(kind) ? kind : TypeKind::I64, l.i, r.i);
+            } catch (const std::domain_error& error) {
+                fail("NX5001", error.what(), span);
             }
         }
         if (l.kind == Value::Kind::Str && r.kind == Value::Kind::Str) {
@@ -292,7 +241,8 @@ namespace npp::interp {
                 if (rhs.kind == Value::Kind::F64)
                     return Value::f64(-rhs.f);
                 if (rhs.kind == Value::Kind::I64)
-                    return Value::i64(-rhs.i);
+                    return Value::i64(static_cast<std::int64_t>(std::uint64_t{0} -
+                                                                static_cast<std::uint64_t>(rhs.i)));
             }
             fail("NX5000", "unsupported unary operator", u->span);
         }
@@ -304,7 +254,7 @@ namespace npp::interp {
             if (b->op == TokenKind::OrOr && truthy(l))
                 return Value::boolean(true);
             const Value r = eval(b->rhs.get());
-            return binop(b->op, l, r, b->span);
+            return binop(b->op, l, r, b->span, b->operandKind);
         }
 
         if (auto* a = dynamic_cast<ArrayExpr*>(e)) {

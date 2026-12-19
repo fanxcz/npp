@@ -4,6 +4,7 @@
 
 set(GOLDEN_CASES
     wrap
+    width_ops
     div_zero_const
     defer_order
     arg_order
@@ -67,3 +68,7 @@ set(GOLDEN_match_enum_OUT "3")
 set(GOLDEN_scalar_match_BACKENDS "native;llvm")
 set(GOLDEN_scalar_match_EXIT 0)
 set(GOLDEN_scalar_match_OUT "10;20;0;1;0")
+
+set(GOLDEN_width_ops_BACKENDS "native;llvm")
+set(GOLDEN_width_ops_EXIT 0)
+set(GOLDEN_width_ops_OUT "-128;1;32767;4294967294;255;-32768;true;5")

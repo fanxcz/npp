@@ -67,10 +67,15 @@ namespace npp {
         // clean up scopes they actually leave.
         void emitDefersFrom(std::size_t keepDepth);
 
+        std::string
+        checkedDivisor(const Type& type, const std::string& lhs, const std::string& rhs);
+
         // Emit `lhs <op> rhs` when both operands have already been evaluated.
         // Used by compound assignment, where the left operand is a loaded value
         // rather than an expression tree.
-        std::string compoundValue(TokenKind op, const Type& type, const std::string& lhs,
+        std::string compoundValue(TokenKind op,
+                                  const Type& type,
+                                  const std::string& lhs,
                                   const std::string& rhs);
 
         bool matchExhaustive(const MatchStmt* match, const Type& type) const;

@@ -153,3 +153,7 @@ python3 native/signal_lab.py build/npp native/simulate_demo.npp --json
 python3 native/signal_lab.py build/npp ../pultesp32s3/firmware/native/main/controller.npp --panel ../pultesp32s3/panels/studio.json --json
 python3 native/test_signal_lab.py build/npp ../pultesp32s3
 ```
+
+## Workspace commands
+
+Ctrl+` focuses the command line below Output. Press Enter to run a command in the current workspace using the system shell. Output and errors appear above the prompt. Each invocation has a fresh shell and closed standard input. Interactive programs need a separate terminal. Review commands before running them. Studio does not store command history.

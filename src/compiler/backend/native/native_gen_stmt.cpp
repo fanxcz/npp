@@ -82,7 +82,7 @@ namespace npp::native {
                     out_.movRaxFromRcx(); // data ptr
                     out_.shlRdxImm8(3);
                     out_.addRaxRdx();
-                    out_.movRcxRax();    // &element
+                    out_.movRcxRax(); // &element
                     out_.pushRcx();
                 } else {
                     genIndexCheck(ot.arraySize);
@@ -524,7 +524,12 @@ namespace npp::native {
                 out_.popRax();
                 // Unsigned integer kinds compare with the unsigned condition
                 // codes; every other native integer compares signed.
-                const bool unsOperands = isUnsignedIntKind(exprType(b->lhs.get()).kind);
+                const auto operandKind = exprType(b->lhs.get()).kind;
+                const bool unsOperands = isUnsignedIntKind(operandKind);
+                const unsigned width = integerBitWidth(operandKind);
+                if (width && width < 64 &&
+                    (b->op == TokenKind::ShiftLeft || b->op == TokenKind::ShiftRight))
+                    out_.andEcxImm8(static_cast<std::uint8_t>(width - 1));
                 switch (b->op) {
                 case TokenKind::Plus:
                     out_.addRaxRcx();
@@ -550,11 +555,9 @@ namespace npp::native {
                         out_.xorEdx();
                         out_.divRcx();
                     } else {
-                        // x86 idiv traps for INT64_MIN / -1 (including
-                        // remainder). Check the pair explicitly so the native
-                        // backend reports the same controlled runtime error as
-                        // the LLVM backend.
-                        out_.movR11Imm64(0x8000000000000000ULL);
+                        // Check the minimum of the source type before widening division.
+                        const auto sign = std::uint64_t{1} << (width ? width - 1 : 63);
+                        out_.movR11Imm64(std::uint64_t{0} - sign);
                         out_.cmpRaxR11();
                         out_.jcc(J_NE, noOverflow);
                         out_.cmpRcxImm8(0xFF); // divisor == -1
@@ -1171,8 +1174,7 @@ namespace npp::native {
 
         void Generator::genForCollection(const ForStmt* f) {
             const Type ct = exprType(f->collection.get());
-            const bool isSlice = ct.kind == TypeKind::Slice ||
-                                 ct.kind == TypeKind::MutableSlice;
+            const bool isSlice = ct.kind == TypeKind::Slice || ct.kind == TypeKind::MutableSlice;
             const Type et = ct.element ? *ct.element : Type::i64();
             const Kind ek = kindOf(et);
             const auto& names = forIterNames_.at(f);
@@ -1287,19 +1289,20 @@ namespace npp::native {
                         const std::uint8_t aboveJcc = uns ? J_A : J_G;
                         genExpr(arm.pattern.get()); // rax = lo
                         out_.movRcxRax();
-                        out_.movRaxFromRbp(valOff); // rax = value
-                        out_.cmpRaxRcx();             // value - lo
-                        out_.jcc(belowJcc, next);     // value < lo -> next arm
+                        out_.movRaxFromRbp(valOff);  // rax = value
+                        out_.cmpRaxRcx();            // value - lo
+                        out_.jcc(belowJcc, next);    // value < lo -> next arm
                         genExpr(arm.rangeEnd.get()); // rax = hi
                         out_.movRcxRax();
                         out_.movRaxFromRbp(valOff); // rax = value
-                        out_.cmpRaxRcx();             // value - hi
-                        out_.jcc(aboveJcc, next);     // value > hi -> next arm
+                        out_.cmpRaxRcx();           // value - hi
+                        out_.jcc(aboveJcc, next);   // value > hi -> next arm
                     } else {
                         out_.movRaxFromRbp(valOff);
                         if (const auto* be = dynamic_cast<const BoolExpr*>(arm.pattern.get())) {
                             out_.cmpRaxImm8(be->value ? 1 : 0);
-                        } else if (const auto* ie = dynamic_cast<const IntExpr*>(arm.pattern.get())) {
+                        } else if (const auto* ie =
+                                       dynamic_cast<const IntExpr*>(arm.pattern.get())) {
                             const std::uint64_t magnitude = ie->value;
                             const std::int64_t literal = ie->negative
                                                              ? -static_cast<std::int64_t>(magnitude)
@@ -1501,9 +1504,8 @@ namespace npp::native {
                     return Type::void_();
                 if (c->callee == "input_f64" || c->callee == "to_f64" || c->callee == "sqrt" ||
                     c->callee == "abs" || c->callee == "sin" || c->callee == "cos" ||
-                    c->callee == "tan" ||
-                    c->callee == "floor" || c->callee == "ceil" || c->callee == "atan2" ||
-                    c->callee == "pow")
+                    c->callee == "tan" || c->callee == "floor" || c->callee == "ceil" ||
+                    c->callee == "atan2" || c->callee == "pow")
                     return Type::f64();
                 // ilist_*/slist_* mirrors builtins_collections.hpp.
                 const std::string& cc = c->callee;

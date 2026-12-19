@@ -91,15 +91,15 @@ namespace npp {
                                              std::to_string(interpPos.column));
                 }
                 expect(TokenKind::InterpEnd);
-                auto joined = std::make_unique<BinaryExpr>(TokenKind::Plus, std::move(result),
-                                                           std::move(value));
+                auto joined = std::make_unique<BinaryExpr>(
+                    TokenKind::Plus, std::move(result), std::move(value));
                 joined->span = spanForTokens(0, i_);
                 result = std::move(joined);
                 if (cur().kind == TokenKind::String) {
                     const auto previousSpan = result->span;
                     auto tail = std::make_unique<StringExpr>(expect(TokenKind::String).text);
-                    auto withTail = std::make_unique<BinaryExpr>(TokenKind::Plus, std::move(result),
-                                                                 std::move(tail));
+                    auto withTail = std::make_unique<BinaryExpr>(
+                        TokenKind::Plus, std::move(result), std::move(tail));
                     withTail->span = previousSpan;
                     result = std::move(withTail);
                 }
@@ -210,7 +210,13 @@ namespace npp {
     }
 
     Expr::Ptr Parser::parsePostfixImpl(Expr::Ptr e) {
-        for (;;) {
+        for (std::size_t count = 0;; ++count) {
+            if (count >= 256 &&
+                (cur().kind == TokenKind::LParen || cur().kind == TokenKind::Dot ||
+                 cur().kind == TokenKind::LBracket || cur().kind == TokenKind::Question))
+                throw std::runtime_error("postfix chain exceeds 256 operations at " +
+                                         std::to_string(cur().pos.line) + ":" +
+                                         std::to_string(cur().pos.column));
             if (accept(TokenKind::LParen)) {
                 std::string callee = qualifiedName(e.get());
                 if (callee.empty())
@@ -306,6 +312,7 @@ namespace npp {
     Expr::Ptr Parser::parseExprImpl(int minPrec) {
         RecursionGuard guard(recursionDepth_);
         auto lhs = parseUnary();
+        std::size_t chain = 0;
         while (true) {
             int p = precedence(cur().kind);
             if (p < minPrec)
@@ -321,6 +328,10 @@ namespace npp {
             if (groupingDepth_ == 0 && cur().pos.line > previousLine &&
                 endsExpression(previous.kind))
                 break;
+            if (++chain > 256)
+                throw std::runtime_error("binary chain exceeds 256 operations at " +
+                                         std::to_string(cur().pos.line) + ":" +
+                                         std::to_string(cur().pos.column));
             auto op = cur().kind;
             ++i_;
             auto rhs = parseExpr(op == TokenKind::Power ? p : p + 1);

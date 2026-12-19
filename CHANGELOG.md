@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-dev.2] - 2026-12-19
+
+- Correct narrow integer arithmetic and shifts in interpreted and native execution. Diagnose signed division overflow and excessively long expression chains.
+- Reuse VM argument storage, avoid copying return frames and remove redundant LLVM instructions.
+- Run workspace commands in Studio with Ctrl+`. See the [installation guide](https://github.com/fanxcz/npp/blob/v4.0.0-dev.2/docs/getting-started/installation.md).
+- Development build for Linux x64, Windows x64 and macOS. Studio on macOS targets Intel, the CLI targets Apple Silicon. Hardware validation remains open.
+
 ## [4.0.0-dev.1] - 2026-12-19
 
 - Retire the separate RV32 teaching compiler, simulated workbenches and trace website. Keep host HAL regression tests and the real compiler pipeline.

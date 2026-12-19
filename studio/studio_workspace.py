@@ -48,7 +48,7 @@ class Workspace(IdeFeatures):
                               ('Git', lambda: self.launch(['git','status','-sb'], cwd=self.workspace)),
                               ('Split', self.split), ('Fold', self.fold), ('Map', self.minimap),
                               ('RAM', self.build_ram), ('Lab', lambda: lab(self)), ('Plot', self.open_plotter)]:
-            ttk.Button(rail, text=label, width=5, command=action).pack(fill='x', pady=4)
+            ttk.Button(rail, text=label, width=5, style='Quiet.TButton',command=action).pack(fill='x', pady=2)
         self.bind('<Control-backslash>', lambda e: self.split())
         self.bind('<Control-b>', lambda e: self.toggle_sidebar())
 

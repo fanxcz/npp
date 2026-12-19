@@ -292,6 +292,7 @@ namespace npp {
     };
 
     struct BinaryExpr : Expr {
+        TypeKind operandKind = TypeKind::Unknown;
         TokenKind op;
         Expr::Ptr lhs, rhs;
         BinaryExpr(TokenKind o, Expr::Ptr l, Expr::Ptr r)

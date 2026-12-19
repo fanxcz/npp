@@ -240,6 +240,15 @@ int main() {
         return 4;
     }
 
+    for (const auto* suffix : {"+1", ".field", "[0]"}) {
+        std::string chain = "fn main(){ print(x";
+        for (int i = 0; i < 300; ++i)
+            chain += suffix;
+        if (!rejects(chain + ") }")) {
+            std::cerr << "unbounded expression chain accepted: " << suffix << "\n";
+            return 29;
+        }
+    }
     std::string deeplyNestedBlocks = "fn main()";
     for (std::size_t i = 0; i < 300; ++i)
         deeplyNestedBlocks += "{ if true ";

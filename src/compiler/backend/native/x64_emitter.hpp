@@ -740,6 +740,11 @@ namespace npp::native {
                 b(0xE0);
                 b(v);
             }
+            void andEcxImm8(std::uint8_t mask) {
+                b(0x83);
+                b(0xE1);
+                b(mask);
+            }
             void shlRcxImm8(std::uint8_t v) { // shl rcx, imm8
                 b(0x48);
                 b(0xC1);

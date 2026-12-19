@@ -2,7 +2,7 @@
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-This is the documentation index for the N++ 4.0 development source line (4.0.0-dev.1). It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
+This is the documentation index for the N++ 4.0 development source line (4.0.0-dev.2). It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
 
 When documentation and executable behavior disagree, treat the source code and regression tests as authoritative and report the discrepancy.
 

@@ -45,19 +45,19 @@ STYLE = """
 :root {
   color-scheme: light dark;
   --bg:#ffffff; --panel:#f7f8fa; --panel-2:#eef1f5; --fg:#16202b; --mut:#5c6875;
-  --line:#dde3ea; --accent:#1667c4; --accent-2:#0f4f97; --code:#f2f5f9;
+  --line:#dde3ea; --accent:#305bb4; --accent-2:#0f4f97; --code:#f2f5f9;
   --green:#187a43; --shadow:0 8px 28px rgba(20,40,70,.08);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#0f141b; --panel:#161d27; --panel-2:#1d2632; --fg:#e6edf5; --mut:#9aa8b8;
-    --line:#2b3745; --accent:#77b6ff; --accent-2:#a5d0ff; --code:#1a222d;
+  :root { --bg:#17191e; --panel:#20232a; --panel-2:#1d2632; --fg:#e6edf5; --mut:#9aa8b8;
+    --line:#2b3745; --accent:#9dbaff; --accent-2:#a5d0ff; --code:#1a222d;
     --green:#69d69a; --shadow:0 8px 28px rgba(0,0,0,.25); }
 }
-html[data-theme="dark"] { --bg:#0f141b; --panel:#161d27; --panel-2:#1d2632; --fg:#e6edf5;
-  --mut:#9aa8b8; --line:#2b3745; --accent:#77b6ff; --accent-2:#a5d0ff; --code:#1a222d;
+html[data-theme="dark"] { --bg:#17191e; --panel:#20232a; --panel-2:#1d2632; --fg:#e6edf5;
+  --mut:#9aa8b8; --line:#2b3745; --accent:#9dbaff; --accent-2:#a5d0ff; --code:#1a222d;
   --green:#69d69a; --shadow:0 8px 28px rgba(0,0,0,.25); }
 html[data-theme="light"] { --bg:#fff; --panel:#f7f8fa; --panel-2:#eef1f5; --fg:#16202b;
-  --mut:#5c6875; --line:#dde3ea; --accent:#1667c4; --accent-2:#0f4f97; --code:#f2f5f9;
+  --mut:#5c6875; --line:#dde3ea; --accent:#305bb4; --accent-2:#0f4f97; --code:#f2f5f9;
   --green:#187a43; --shadow:0 8px 28px rgba(20,40,70,.08); }
 * { box-sizing:border-box }
 html { scroll-behavior:smooth; scroll-padding-top:5rem }
@@ -70,11 +70,11 @@ a:hover { color:var(--accent-2); text-decoration:underline }
 .brand:hover { text-decoration:none }
 .topbar .spacer { flex:1 }
 .searchbox { position:relative; width:min(26rem,42vw) }
-.searchbox input { width:100%; padding:.5rem .8rem; border:1px solid var(--line); border-radius:.6rem;
+.searchbox input { width:100%; padding:.5rem .8rem; border:1px solid var(--line); border-radius:.2rem;
   background:var(--panel); color:var(--fg); font:inherit; font-size:.9rem }
 .searchbox input:focus { outline:2px solid var(--accent); outline-offset:1px }
 .search-results { position:absolute; top:calc(100% + .35rem); left:0; right:0; max-height:24rem;
-  overflow:auto; background:var(--bg); border:1px solid var(--line); border-radius:.6rem;
+  overflow:auto; background:var(--bg); border:1px solid var(--line); border-radius:.2rem;
   box-shadow:var(--shadow); display:none }
 .search-results.open { display:block }
 .search-results a { display:block; padding:.5rem .8rem; border-bottom:1px solid var(--line); font-size:.9rem }
@@ -120,17 +120,8 @@ hr { border:0; border-top:1px solid var(--line); margin:2rem 0 }
 .menu-toggle { display:none; align-items:center; justify-content:center; min-width:2.4rem; min-height:2.4rem; font-size:1.1rem }
 .nav-backdrop { display:none }
 .toc a.lvl3 { padding-left:.9rem; font-size:.8rem }
-.hero { padding:1.5rem 0 2rem; border-bottom:1px solid var(--line); margin-bottom:2rem }
-.hero .tag { display:inline-block; background:var(--panel-2); border-radius:2rem; padding:.25rem .8rem;
-  font-size:.8rem; color:var(--mut) }
-.hero h1 { font-size:3rem; margin:.8rem 0 }
-.hero p.lead { font-size:1.2rem; color:var(--mut); max-width:65ch }
-.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); gap:1rem; margin:1.5rem 0 }
-.card { display:block; padding:1.1rem; background:var(--panel); border:1px solid var(--line);
-  border-radius:.7rem; color:var(--fg) }
-.card:hover { border-color:var(--accent); text-decoration:none; transform:translateY(-2px) }
-.card b { display:block; margin-bottom:.3rem }
-.card span { color:var(--mut); font-size:.88rem }
+.manual-nav { display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; padding:.75rem 0; border-block:1px solid var(--line); margin-bottom:1.6rem; font-size:.9rem }
+.brand svg { vertical-align:middle; margin-right:.6rem }
 .badge { display:inline-block; padding:.15rem .5rem; border-radius:.3rem; background:var(--panel-2);
   color:var(--mut); font-size:.75rem; margin-right:.3rem }
 footer { border-top:1px solid var(--line); margin-top:3rem; padding:1.25rem 0; color:var(--mut); font-size:.85rem }
@@ -145,15 +136,12 @@ footer { border-top:1px solid var(--line); margin-top:3rem; padding:1.25rem 0; c
   body.nav-open .nav-backdrop { display:block; position:fixed; inset:3.75rem 0 0 0;
     background:rgba(0,0,0,.35); z-index:30 }
   .searchbox { width:auto; flex:1 }
-  .cards { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (max-width:640px) {
   .topbar { padding:0 .6rem; gap:.4rem; height:3.5rem }
   .topbar .badge { display:none }
   .topbar .iconbtn { padding:.25rem .4rem; font-size:.78rem }
   .searchbox input { font-size:.85rem }
-  .cards { grid-template-columns:minmax(0,1fr) }
-  .hero h1 { font-size:2rem }
   article h1 { font-size:1.7rem }
   article h2 { font-size:1.3rem }
   pre { font-size:.8rem; padding:.75rem }
@@ -298,7 +286,7 @@ def inline(text: str) -> str:
 
     def image(match: re.Match) -> str:
         alt, src = match.group(1), match.group(2)
-        images.append(f'<img src="{html.escape(src)}" alt="{html.escape(alt)}">')
+        images.append(f'<img src="{html.escape(resolve_target(html.unescape(src)))}" alt="{html.escape(alt)}">')
         return f"\x00IMG{len(images) - 1}\x00"
 
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", image, text)
@@ -425,16 +413,12 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
     her = ""
     if landing:
         her = (
-            '<section class="hero"><span class="tag">v3.0.0 · C++20 · MIT</span>'
-            '<h1>N++</h1><p class="lead">A statically typed language for native apps, developer tools and games. '
-            'Type, mutability and exhaustiveness checks run before code generation. One source tree, '
-            'five ways to run it.</p>'
-            '<div class="cards">'
-            f'<a class="card" href="{doc_href("handbook/index")}"><b>Handbook</b><span>Long-form guides from Lua migration to accounting and embedding.</span></a>'
-            f'<a class="card" href="{doc_href("getting-started/quickstart")}"><b>Quick start</b><span>Install the compiler and run your first program.</span></a>'
-            f'<a class="card" href="{doc_href("handbook/backends")}"><b>Five execution modes</b><span>LLVM, native, VM, interpreter and optional JIT.</span></a>'
-            f'<a class="card" href="{doc_href("handbook/embedding-guide")}"><b>Embedding</b><span>Load scripts from C with budgets and hot reload.</span></a>'
-            '</div></section>'
+            '<nav class="manual-nav" aria-label="Start here">'
+            f'<a href="{doc_href("getting-started/quickstart")}">Quick start</a>'
+            f'<a href="{doc_href("handbook/index")}">Handbook</a>'
+            f'<a href="{doc_href("handbook/backends")}">Execution modes</a>'
+            f'<a href="{doc_href("handbook/embedding-guide")}">Embedding</a>'
+            '</nav>'
         )
     toc_html = ""
     if toc:
@@ -452,7 +436,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
         f'<title>{html.escape(title)} · N++</title><style>{STYLE}</style></head><body>'
         '<header class="topbar">'
         '<button class="iconbtn menu-toggle" type="button" data-nav-toggle aria-label="Open navigation">☰</button>'
-        f'<a class="brand" href="{make_href("index.html")}">N++</a>'
+        f'<a class="brand" href="{make_href("index.html")}"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="28" viewBox="0 0 30 28" aria-hidden="true"><path fill="#365fbc" d="M0 0h30v28H0z"/><path stroke="white" fill="none" stroke-width="3" d="M6 21V7l11 14V7"/><path stroke="white" stroke-width="2" d="M20 10h8m-4-4v8"/></svg>N++</a>'
         '<span class="badge">docs</span><span class="spacer"></span>'
         '<div class="searchbox"><input id="site-search" type="search" placeholder="Search documentation…" autocomplete="off">'
         '<div class="search-results" id="search-results"></div></div>'

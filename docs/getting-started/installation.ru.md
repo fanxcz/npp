@@ -1,7 +1,7 @@
 # Установка N++ и Studio
 
 ## Готовые сборки N++ 4.0 (после публикации)
-Предыдущий стабильный релиз: [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). Предварительный: [3.1.0-rc.2](https://github.com/fanxcz/npp/releases/tag/v3.1.0-rc.2). Текущая версия исходников — 4.0.0-dev.1. Ищите соответствующий тег после успешного CI; до этого используйте предыдущий опубликованный пакет или сборку исходников. Проверяйте Releases и Actions.
+Предыдущий стабильный релиз: [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). Предварительный: [3.1.0-rc.2](https://github.com/fanxcz/npp/releases/tag/v3.1.0-rc.2). Текущая версия исходников — 4.0.0-dev.2. Ищите соответствующий тег после успешного CI; до этого используйте предыдущий опубликованный пакет или сборку исходников. Проверяйте Releases и Actions.
 
 Windows x64: скачайте установщик npp-setup-*-windows-x86_64.exe и его .sha256, сравните хеш Get-FileHash -Algorithm SHA256, затем запустите EXE. Откройте новый PowerShell: npp --version, npp doctor, npp self-test. Portable-вариант: распакуйте ZIP в новую папку и добавьте bin в PATH.
 
