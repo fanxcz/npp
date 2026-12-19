@@ -27,3 +27,8 @@
 ## Блокер
 
 Уровни 1–3 требуют изменений синтаксиса и отдельной модели сборки объектов. По правилам проекта продолжаем только после явного подтверждения.
+
+
+## EasyASM interoperability
+
+The standalone [EasyASM project](https://github.com/fanxcz/easyasm) provides a small x86-64 assembly language and a C API for assembling explicit low-level routines. Its current stable boundary is an external C API / LLVM FFI integration; it does not yet lower N++ AST nodes or implement an `asm {}` language construct. The N++ Native backend continues to use its own `x64_emitter.hpp` until EasyASM supports the same PE/ELF image model, relocations, calling conventions, and target matrix. See the [EasyASM N++ integration contract](https://github.com/fanxcz/easyasm/blob/main/docs/NPP_INTEGRATION.md).
