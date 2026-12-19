@@ -10,6 +10,8 @@ cmake_minimum_required(VERSION 3.20)
 # Or set in CMakePresets.json / CMakeUserPresets.json
 option(NPP_USE_CLANG "Use Clang compiler (auto-detected on non-Windows)" ON)
 option(NPP_ENABLE_JIT "Build optional Cranelift JIT adapter" OFF)
+option(NPP_BUILD_EASYASM_ADAPTER "Build the optional EasyASM C ABI adapter library" OFF)
+set(NPP_EASYASM_ROOT "" CACHE PATH "Path to an EasyASM checkout containing tinyasm.h and libtinyasm.a")
 
 # Allow manual override of compiler paths
 set(NPP_C_COMPILER   "" CACHE STRING "Path to C compiler (clang/gcc/clang-cl)")
@@ -274,6 +276,35 @@ target_compile_features(npp_embed PUBLIC cxx_std_20)
 
 add_executable(npp ${NPP_SOURCES})
 
+# Optional bridge to the separately built EasyASM C17 library. This target
+# validates the ABI boundary; it is not yet a selectable N++ codegen backend.
+if (NPP_BUILD_EASYASM_ADAPTER)
+  if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
+      NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    message(FATAL_ERROR "The current EasyASM library supports Linux x86-64 only")
+  endif()
+  if (NOT NPP_EASYASM_ROOT)
+    message(FATAL_ERROR "Set NPP_EASYASM_ROOT to the EasyASM checkout/build directory")
+  endif()
+  find_path(NPP_EASYASM_INCLUDE_DIR tinyasm.h
+      PATHS "${NPP_EASYASM_ROOT}" NO_DEFAULT_PATH REQUIRED)
+  find_library(NPP_EASYASM_LIBRARY tinyasm
+      PATHS "${NPP_EASYASM_ROOT}" NO_DEFAULT_PATH REQUIRED)
+
+  add_library(npp_easyasm_adapter STATIC
+      src/compiler/backend/easyasm_adapter.cpp)
+  target_include_directories(npp_easyasm_adapter
+      PUBLIC src/compiler/backend
+      PRIVATE "${NPP_EASYASM_INCLUDE_DIR}")
+  target_link_libraries(npp_easyasm_adapter PUBLIC "${NPP_EASYASM_LIBRARY}")
+  target_compile_features(npp_easyasm_adapter PUBLIC cxx_std_20)
+  target_compile_options(npp_easyasm_adapter PRIVATE ${NPP_COMPILE_OPTIONS})
+  message(STATUS "EasyASM adapter: enabled (${NPP_EASYASM_LIBRARY})")
+else()
+  message(STATUS "EasyASM adapter: disabled (default)")
+endif()
+
+
 if (NPP_ENABLE_JIT)
   find_program(CARGO cargo REQUIRED)
   if (WIN32)
@@ -376,6 +407,17 @@ install(FILES assets/npp-file.ico assets/npp-icon-256.png
 # ============================================================================
 if (NPP_BUILD_TESTS)
   enable_testing()
+
+  if (NPP_BUILD_EASYASM_ADAPTER)
+    add_executable(npp_easyasm_adapter_smoke
+        tests/easyasm_adapter_smoke.cpp)
+    target_link_libraries(npp_easyasm_adapter_smoke
+        PRIVATE npp_easyasm_adapter)
+    target_compile_features(npp_easyasm_adapter_smoke PRIVATE cxx_std_20)
+    add_test(NAME npp_easyasm_adapter_smoke
+        COMMAND npp_easyasm_adapter_smoke)
+  endif()
+
   add_executable(npp_tests
       tests/test_main.cpp
       src/compiler/format/formatter.cpp
