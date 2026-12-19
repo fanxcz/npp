@@ -45,13 +45,13 @@ jobs:
           ref: 68d69131b00906474fcd3acd70966b8fdacb0796
           path: external/easyasm
 
-      - name: Build and test EasyASM
-        if: runner.os == 'Linux'
-        run: make -C external/easyasm clean all test
-
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
         run: bash scripts/ci-ubuntu-install.sh cmake ninja-build clang lld nasm
+
+      - name: Build and test EasyASM
+        if: runner.os == 'Linux'
+        run: make -C external/easyasm clean all test
 
       - name: Install Windows toolchain
         if: runner.os == 'Windows'
