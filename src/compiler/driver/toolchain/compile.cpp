@@ -155,7 +155,7 @@ namespace npp {
                     throw std::runtime_error(
                         "EasyASM backend does not support --emit-ir or --sanitize");
 
-                const auto generated = backend::easyasm::generate(prog);
+                const auto generated = npp::backend::easyasm::generate(prog);
                 if (!generated)
                     throw std::runtime_error(generated.error);
 
@@ -170,7 +170,7 @@ namespace npp {
                         "cannot remove stale EasyASM object '" + objectPath.string() +
                         "': " + staleObjectError.message());
 
-                const auto object = backend::easyasm::assemble_object(
+                const auto object = npp::backend::easyasm::assemble_object(
                     generated.assembly, objectPath.string());
                 if (!object) {
                     std::error_code cleanupError;
