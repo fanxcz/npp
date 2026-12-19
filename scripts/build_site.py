@@ -124,7 +124,7 @@ hr { border:0; border-top:1px solid var(--line); margin:2rem 0 }
 .hero-top { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap }
 .hero .tag { display:inline-flex; align-items:center; background:var(--panel-2); border:1px solid var(--line);
   border-radius:2rem; padding:.28rem .75rem; font-size:.78rem; color:var(--mut); letter-spacing:.02em }
-.hero .status { display:inline-flex; align-items:center; gap:.45rem; color:var(--green); font-size:.78rem;
+.hero .status { display:inline-flex; align-items:center; gap:.45rem; color:var(--mut); font-size:.78rem;
   font-weight:650; letter-spacing:.02em }
 .hero .status:before { content:""; width:.45rem; height:.45rem; border-radius:50%; background:currentColor }
 .hero h1 { font-size:clamp(2.8rem,6vw,4.7rem); line-height:1; letter-spacing:-.065em; margin:1.15rem 0 .85rem }
