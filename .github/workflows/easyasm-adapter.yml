@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: fanxcz/easyasm
-          ref: be4661d815cd88024ee6e8c4243898d5bdb7efaa
+          ref: 1325a25653587f01b0c00cf1f03a2d97a046f243
           path: external/easyasm
       - name: Build and test EasyASM
         run: make -C external/easyasm clean all test
