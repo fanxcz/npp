@@ -49,6 +49,24 @@ cmake --build build-easyasm --target npp npp_easyasm_adapter_smoke npp_easyasm_c
 ctest --test-dir build-easyasm -R "npp_easyasm_(adapter|codegen)_smoke" --output-on-failure
 ```
 
+Example source (`main.npp`):
+
+```npp
+fn main() -> i64 {
+    return 40 + 2;
+}
+```
+
+Build it with the optional toolchain:
+
+```sh
+npp build main.npp -o app --backend easyasm --target x86_64-linux
+./app
+echo $?
+```
+
+The executable exits with status 42. The current backend is intentionally a small proof-of-pipeline, not a substitute for the existing Native or LLVM backends.
+
 The feature is off by default and currently restricted to Linux x86-64. Configure with `-DNPP_BUILD_EASYASM_ADAPTER=ON` and pass `--backend easyasm` explicitly. The backend uses `ld` from PATH and does not affect the normal build. CI builds the N++ compiler plus both adapter and AST-lowering smoke tests.
 
 ## Suggested staged integration
