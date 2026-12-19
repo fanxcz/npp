@@ -15,7 +15,10 @@ on:
   pull_request:
     paths:
       - "src/compiler/backend/easyasm_adapter.*"
+      - "src/compiler/backend/easyasm_codegen.*"
+      - "src/compiler/driver/toolchain/compile.cpp"
       - "tests/easyasm_adapter_smoke.cpp"
+      - "tests/easyasm_codegen_smoke.cpp"
       - "CMakeLists.txt"
       - "docs/assembler-integration.md"
       - ".github/workflows/easyasm-adapter.yml"
