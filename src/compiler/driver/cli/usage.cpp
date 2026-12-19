@@ -35,7 +35,7 @@ namespace npp {
                 << "      An explicit --backend selects compiled execution unless a mode is set.\n"
                 << "      Directly launching a .npp file uses the auto backend.\n"
                 << "  export [--target TRIPLE] [--backend auto|native|llvm|easyasm] [-o output]\n"
-                << "  check [file.npp]\n"
+                << "  check [file.npp] [--backend auto|native|llvm|easyasm]\n"
                 << "  targets\n"
                 << "  fmt [file.npp] [--check]\n"
                 << "  lint [file.npp]\n"
