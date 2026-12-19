@@ -26,6 +26,8 @@ fn main() -> i64 {
 }
 NPP
 
+"$compiler" check "$tmp/main.npp" --backend easyasm
+
 "$compiler" build "$tmp/main.npp" -o "$tmp/app" \
     --backend easyasm --target x86_64-linux
 
