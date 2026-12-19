@@ -1,4 +1,4 @@
-# N++ 4.0.0-dev.1
+# N++ 4.0.0-dev.2
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
@@ -16,7 +16,7 @@ This repository is the source of truth for the language. The documentation disti
 
 [Release and CI maintenance](docs/release-process.md)
 
-**Stable:** [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/npp/actions).
+**Stable:** [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). **4.0.0-dev.2** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/npp/actions).
 
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.

@@ -445,7 +445,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
     if landing:
         her = (
             '<section class="hero">'
-            '<div class="hero-top"><span class="tag">N++ 4.0.0-dev.1 · C++20 · MIT</span>'
+            '<div class="hero-top"><span class="tag">N++ 4.0.0-dev.2 · C++20 · MIT</span>'
             '<span class="status">Development preview</span></div>'
             '<h1>N++ <span>systems language</span></h1>'
             '<p class="lead">A statically typed language with a native compiler, bytecode VM, tree interpreter, '
@@ -493,7 +493,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
         f'{theme_btn}{github}</header>'
         '<div class="nav-backdrop" data-nav-close></div>'
         f'<div class="layout">{sidebar(active)}<article>{crumbs}{her}{body}'
-        '<footer>N++ 4.0.0-dev.1 · development preview · '
+        '<footer>N++ 4.0.0-dev.2 · development preview · '
         '<a href="https://github.com/fanxcz/npp">source</a> · '
         f'<a href="{make_href("docs/README.html")}">all docs</a>'
         '</footer></article>' + toc_html + '</div>'

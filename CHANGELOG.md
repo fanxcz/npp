@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-dev.2] - 2026-12-19
+
+- Add an opt-in Linux x86-64 EasyASM backend with checked N++ scalar IR lowering, stack locals, linear-scan register allocation and System V AMD64 internal calls.
+- Add if/else, while and integer range-for control flow, break/continue, runtime integer/bool/string printing and an end-to-end CLI execution test.
+- Extend EasyASM with DIV, byte stores and MOVZX, with byte-level regression coverage.
+- Update the documentation site and platform-specific release packaging; Linux compiler archives build and test the optional backend.
+
+
 ## [4.0.0-dev.1] - 2026-12-19
 
 - Retire the separate RV32 teaching compiler, simulated workbenches and trace website. Keep host HAL regression tests and the real compiler pipeline.

@@ -8,7 +8,7 @@ import tempfile
 import time
 
 REQUIRED = (
-    "build", "N++ Studio desktop", "N++ Studio", "Compiler quality gates",
+    "build", "N++ Studio desktop", "N++ Studio", "Compiler quality gates", "EasyASM adapter",
     "JIT adapter", "SDL runtime", "Native S3 RAM", "no LLVM toolchain",
     "ESP32 firmware demo", "Offline package catalog", "site",
 )
