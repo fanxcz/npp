@@ -199,14 +199,7 @@ private:
         if (const auto* boolean = dynamic_cast<const BoolExpr*>(expr))
             return constant(boolean->value ? 1 : 0);
         if (const auto* string = dynamic_cast<const StringExpr*>(expr)) {
-            const std::string key = "npp_str_" + std::to_string(result_.program.strings.size());
-            const auto found = std::find_if(result_.program.strings.begin(),
-                result_.program.strings.end(),
-                [&](const auto& item) { return item.second == string->value; });
-            const std::string name = found == result_.program.strings.end()
-                ? key : found->first;
-            if (found == result_.program.strings.end())
-                result_.program.strings.emplace(name, string->value);
+            const std::string name = internString(string->value + '\0');
             Instruction instruction;
             instruction.op = Op::StringAddress;
             instruction.dst = reg();
@@ -332,6 +325,8 @@ private:
                     instruction.op = Op::PrintBoolean;
                     instruction.symbol = internString("true\n");
                     instruction.symbol2 = internString("false\n");
+                    instruction.immediate = 5;
+                    instruction.immediate2 = 6;
                 } else {
                     fail("print supports integer, bool, and string values in this backend");
                     return -1;
