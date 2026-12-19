@@ -74,7 +74,7 @@ npp build main.npp -o app --backend easyasm --target x86_64-linux
 echo $?
 ```
 
-The end-to-end CLI smoke test exercises local stack slots, a two-argument System V function call, a while loop, if/else, integer printing, string printing and process exit status 42. The backend remains experimental and is not a substitute for the existing Native or LLVM backends.
+The end-to-end CLI smoke test exercises local stack slots, a two-argument System V function call, while and range-for loops, if/else, NUL-terminated string locals, dynamic signed-integer and boolean printing, and process exit status 42. The backend remains experimental and is not a substitute for the existing Native or LLVM backends.
 
 The feature is off by default and currently restricted to Linux x86-64. Configure with `-DNPP_BUILD_EASYASM_ADAPTER=ON` and pass `--backend easyasm` explicitly. The backend uses `ld` from PATH and does not affect the normal build. CI builds the N++ compiler and runs adapter, AST-lowering, and end-to-end CLI execution smoke tests.
 
