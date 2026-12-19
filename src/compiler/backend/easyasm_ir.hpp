@@ -26,6 +26,9 @@ enum class Op {
     LogicalNot,
     Call,
     PrintString,
+    PrintCString,
+    PrintInteger,
+    PrintBoolean,
     Label,
     Jump,
     BranchZero,
@@ -42,6 +45,7 @@ struct Instruction {
     TokenKind comparison = TokenKind::EqualEqual;
     std::size_t local = 0;
     std::string symbol;
+    std::string symbol2;
     std::vector<int> arguments;
 };
 
@@ -50,6 +54,7 @@ struct Function {
     Type return_type = Type::void_();
     std::vector<std::string> parameters;
     std::unordered_map<std::string, std::size_t> local_slots;
+    std::unordered_map<std::string, TypeKind> local_types;
     std::vector<Instruction> instructions;
     int virtual_register_count = 0;
     std::size_t local_slot_count = 0;
