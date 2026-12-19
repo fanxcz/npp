@@ -295,7 +295,7 @@ if (NPP_BUILD_EASYASM_ADAPTER)
       src/compiler/backend/easyasm_adapter.cpp
       src/compiler/backend/easyasm_codegen.cpp)
   target_include_directories(npp_easyasm_adapter
-      PUBLIC src/compiler src/compiler/backend
+      PUBLIC src/compiler src/compiler/backend src/compiler/frontend
       PRIVATE "${NPP_EASYASM_INCLUDE_DIR}")
   target_link_libraries(npp_easyasm_adapter PUBLIC "${NPP_EASYASM_LIBRARY}")
   target_compile_features(npp_easyasm_adapter PUBLIC cxx_std_20)
