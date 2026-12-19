@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -22,15 +23,45 @@ class Lowerer {
 public:
     Result run(const npp::Program& source) {
         for (const auto& function : source.functions) {
-            if (function.typeParams.empty() && !function.external)
+            if (function.typeParams.empty() && !function.external) {
                 signatures_.emplace(function.name,
                     FunctionInfo{function.ret, function.params.size()});
+                functions_.emplace(function.name, &function);
+            }
         }
+
+        const auto main = signatures_.find("main");
+        if (main == signatures_.end()) {
+            fail("expected a defined fn main() entry point");
+        } else if (main->second.parameters != 0) {
+            fail("fn main must have zero parameters in this backend milestone");
+        } else if (main->second.result.kind != TypeKind::Void &&
+                   main->second.result.kind != TypeKind::I64 &&
+                   main->second.result.kind != TypeKind::Bool) {
+            fail("fn main must return void, i64, or bool");
+        }
+        if (!error_.empty()) {
+            result_.error = error_;
+            return std::move(result_);
+        }
+
+        collectReachableFunctions();
+        if (!error_.empty()) {
+            result_.error = error_;
+            return std::move(result_);
+        }
+
         for (const auto& function : source.functions) {
-            if (!function.typeParams.empty() || function.external)
+            if (!reachable_.contains(function.name) ||
+                !function.typeParams.empty() || function.external)
                 continue;
             if (!function.body) {
                 fail("function '" + function.name + "' has no body");
+                break;
+            }
+            if (function.params.size() > 6) {
+                fail("function '" + function.name +
+                     "' has more than six parameters; stack-passed arguments are not supported");
                 break;
             }
             if (!supportedType(function.ret)) {
@@ -75,17 +106,6 @@ public:
             result_.program.functions.push_back(std::move(output));
             current_ = nullptr;
         }
-        if (error_.empty()) {
-            const auto main = signatures_.find("main");
-            if (main == signatures_.end())
-                fail("expected a defined fn main() entry point");
-            else if (main->second.parameters != 0)
-                fail("fn main must have zero parameters in this backend milestone");
-            else if (main->second.result.kind != TypeKind::Void &&
-                     main->second.result.kind != TypeKind::I64 &&
-                     main->second.result.kind != TypeKind::Bool)
-                fail("fn main must return void, i64, or bool");
-        }
         result_.error = error_;
         return std::move(result_);
     }
@@ -94,6 +114,8 @@ private:
     Result result_;
     std::string error_;
     std::unordered_map<std::string, FunctionInfo> signatures_;
+    std::unordered_map<std::string, const npp::Function*> functions_;
+    std::set<std::string> reachable_;
     Function* current_ = nullptr;
     std::vector<std::pair<std::string, std::string>> loops_;
     unsigned label_id_ = 0;
@@ -131,6 +153,109 @@ private:
         instruction.symbol = name;
         instruction.lhs = condition;
         emit(std::move(instruction));
+    }
+
+    void collectCallsExpr(const Expr* expr, std::set<std::string>& calls) const {
+        if (!expr)
+            return;
+        if (const auto* call = dynamic_cast<const CallExpr*>(expr)) {
+            if (call->callee != "print")
+                calls.insert(call->callee);
+            for (const auto& argument : call->args)
+                collectCallsExpr(argument.get(), calls);
+        } else if (const auto* unary = dynamic_cast<const UnaryExpr*>(expr)) {
+            collectCallsExpr(unary->rhs.get(), calls);
+        } else if (const auto* binaryExpr = dynamic_cast<const BinaryExpr*>(expr)) {
+            collectCallsExpr(binaryExpr->lhs.get(), calls);
+            collectCallsExpr(binaryExpr->rhs.get(), calls);
+        } else if (const auto* member = dynamic_cast<const MemberExpr*>(expr)) {
+            collectCallsExpr(member->object.get(), calls);
+        } else if (const auto* index = dynamic_cast<const IndexExpr*>(expr)) {
+            collectCallsExpr(index->object.get(), calls);
+            collectCallsExpr(index->index.get(), calls);
+        } else if (const auto* slice = dynamic_cast<const SliceExpr*>(expr)) {
+            collectCallsExpr(slice->object.get(), calls);
+            collectCallsExpr(slice->start.get(), calls);
+            collectCallsExpr(slice->end.get(), calls);
+        } else if (const auto* array = dynamic_cast<const ArrayExpr*>(expr)) {
+            for (const auto& element : array->elements)
+                collectCallsExpr(element.get(), calls);
+        } else if (const auto* init = dynamic_cast<const StructInitExpr*>(expr)) {
+            for (const auto& field : init->fields)
+                collectCallsExpr(field.second.get(), calls);
+        } else if (const auto* variant = dynamic_cast<const EnumVariantExpr*>(expr)) {
+            collectCallsExpr(variant->payload.get(), calls);
+        } else if (const auto* attempt = dynamic_cast<const TryExpr*>(expr)) {
+            collectCallsExpr(attempt->expr.get(), calls);
+        }
+    }
+
+    void collectCallsStmt(const Stmt* statement, std::set<std::string>& calls) const {
+        if (!statement)
+            return;
+        if (const auto* block = dynamic_cast<const Block*>(statement)) {
+            for (const auto& child : block->statements)
+                collectCallsStmt(child.get(), calls);
+        } else if (const auto* local = dynamic_cast<const LetStmt*>(statement)) {
+            collectCallsExpr(local->init.get(), calls);
+        } else if (const auto* assignment = dynamic_cast<const AssignStmt*>(statement)) {
+            collectCallsExpr(assignment->value.get(), calls);
+        } else if (const auto* assignment = dynamic_cast<const MemberAssignStmt*>(statement)) {
+            collectCallsExpr(assignment->object.get(), calls);
+            collectCallsExpr(assignment->value.get(), calls);
+        } else if (const auto* assignment = dynamic_cast<const IndexAssignStmt*>(statement)) {
+            collectCallsExpr(assignment->object.get(), calls);
+            collectCallsExpr(assignment->index.get(), calls);
+            collectCallsExpr(assignment->value.get(), calls);
+        } else if (const auto* assignment = dynamic_cast<const DerefAssignStmt*>(statement)) {
+            collectCallsExpr(assignment->target.get(), calls);
+            collectCallsExpr(assignment->value.get(), calls);
+        } else if (const auto* expression = dynamic_cast<const ExprStmt*>(statement)) {
+            collectCallsExpr(expression->expr.get(), calls);
+        } else if (const auto* deferred = dynamic_cast<const DeferStmt*>(statement)) {
+            collectCallsExpr(deferred->call.get(), calls);
+        } else if (const auto* ret = dynamic_cast<const ReturnStmt*>(statement)) {
+            collectCallsExpr(ret->expr.get(), calls);
+        } else if (const auto* branch = dynamic_cast<const IfStmt*>(statement)) {
+            collectCallsExpr(branch->cond.get(), calls);
+            collectCallsStmt(branch->thenBlock.get(), calls);
+            collectCallsStmt(branch->elseBlock.get(), calls);
+        } else if (const auto* loop = dynamic_cast<const WhileStmt*>(statement)) {
+            collectCallsExpr(loop->cond.get(), calls);
+            collectCallsStmt(loop->body.get(), calls);
+        } else if (const auto* loop = dynamic_cast<const ForStmt*>(statement)) {
+            collectCallsExpr(loop->start.get(), calls);
+            collectCallsExpr(loop->rangeEnd.get(), calls);
+            collectCallsExpr(loop->collection.get(), calls);
+            collectCallsStmt(loop->body.get(), calls);
+        } else if (const auto* match = dynamic_cast<const MatchStmt*>(statement)) {
+            collectCallsExpr(match->value.get(), calls);
+            for (const auto& arm : match->arms) {
+                collectCallsExpr(arm.pattern.get(), calls);
+                collectCallsExpr(arm.rangeEnd.get(), calls);
+                collectCallsExpr(arm.guard.get(), calls);
+                collectCallsStmt(arm.body.get(), calls);
+            }
+        }
+    }
+
+    void collectReachableFunctions() {
+        std::vector<std::string> pending{"main"};
+        while (!pending.empty() && error_.empty()) {
+            std::string name = std::move(pending.back());
+            pending.pop_back();
+            if (!reachable_.insert(name).second)
+                continue;
+            const auto found = functions_.find(name);
+            if (found == functions_.end())
+                continue;
+            std::set<std::string> calls;
+            collectCallsStmt(found->second->body.get(), calls);
+            for (const auto& called : calls) {
+                if (functions_.contains(called) && !reachable_.contains(called))
+                    pending.push_back(called);
+            }
+        }
     }
 
     void collectLocals(const Block* block, Function& output) {
