@@ -1,12 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Added
-- Experimental opt-in EasyASM Linux x86-64 backend with N++ scalar IR lowering, stack locals, linear-scan register allocation, System V calls, basic control flow and runtime printing.
-- End-to-end backend smoke test covering local variables, function calls, loops, branches, strings, integers and process exit status.
-
-
 All notable changes to N++ are documented in this file.
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
@@ -22,18 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add if/else, while and integer range-for control flow, break/continue, runtime integer/bool/string printing and an end-to-end CLI execution test.
 - Extend EasyASM with DIV, byte stores and MOVZX, with byte-level regression coverage.
 - Update the documentation site and platform-specific release packaging; Linux compiler archives build and test the optional backend.
-
-
-## [4.0.0-dev.1] - 2026-12-19
-
-- Retire the separate RV32 teaching compiler, simulated workbenches and trace website. Keep host HAL regression tests and the real compiler pipeline.
-- Verify eight platform packages, include source and compare every downloaded draft asset before publication.
-- [Install the compiler](https://github.com/fanxcz/npp/blob/v4.0.0-dev.1/docs/getting-started/installation.md) or unpack Studio and use its launcher.
-
-Development preview, not a stable release. The compiler's embedded C backend adds scalar records, checked fixed arrays, typed pointers, immutable strings and 64-bit arithmetic. Native SDK previews expose GPIO, USB HID, read-only MSC, WPA2, TCP, BLE mailbox, HTTP/WebSocket, FAT, OTA, memory statistics, cryptography, tasks, IRQ counters and watchdog through ESP-IDF adapters. Studio adds board enumeration, verified-backup flashing, ELF inspection, external GDB integration and a deterministic host peripheral simulator.
-
-The freestanding RAM targets remain separate. Full independent Xtensa/RISC-V machine code generation and physical peripheral validation are not complete. BLE and OTA security and the USB storage profile remain experimental. Do not treat this development tag as a certified hardware release.
-
 
 ## [3.1.0-rc.2] - 2026-12-14
 
