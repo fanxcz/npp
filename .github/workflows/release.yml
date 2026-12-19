@@ -51,7 +51,7 @@ jobs:
 
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
-        run: bash scripts/ci-ubuntu-install.sh cmake ninja-build clang lld
+        run: bash scripts/ci-ubuntu-install.sh cmake ninja-build clang lld nasm
 
       - name: Install Windows toolchain
         if: runner.os == 'Windows'
