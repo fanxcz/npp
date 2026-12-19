@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['examples/package-registry/**', 'native/pkg_archive.py', 'native/package_manager_ui.py', 'studio/studio.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/firmware_graph.py', 'native/virtual_lab.html', 'scripts/capture_studio_ui.py', 'native/test_virtual_lab_browser.py', 'native/graph_editor.py', 'native/test_firmware_graph.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
+    paths: ['examples/package-registry/**', 'native/pkg_archive.py', 'native/package_manager_ui.py', 'studio/studio.py', 'native/pkg_registry.py', 'native/test_pkg_registry.py', 'native/test_pkg_archive.py', 'native/visual_builder.py', 'native/firmware_project.py', 'native/firmware_graph.py', 'scripts/capture_studio_ui.py', 'native/graph_editor.py', 'native/test_firmware_graph.py', 'native/sequence_editor.py', 'native/test_sequence_editor.py', 'native/test_firmware_project.py', 'native/test_visual_builder.py', 'src/**', '.github/workflows/package-catalog.yml']
 permissions:
   contents: read
 jobs:
@@ -51,16 +51,14 @@ jobs:
           path: registry-demo/
           if-no-files-found: error
 
-  virtual-lab-browser:
+  studio-companions:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install playwright
-      - run: python -m playwright install --with-deps chromium
-      - run: python native/test_virtual_lab_browser.py
+      - run: python native/test_pult_trace.py
       - run: bash scripts/ci-ubuntu-install.sh xvfb xauth python3-tk
       - run: python -m pip install pillow
       - run: xvfb-run -a -s '-screen 0 1600x1000x24' python scripts/capture_studio_ui.py

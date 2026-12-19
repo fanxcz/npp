@@ -169,7 +169,6 @@ class Studio(Workspace, tk.Tk):
         tools.add_command(label='Panel designer', command=lambda: insights.Designer(self))
         tools.add_command(label='Benchmark current N++ file…', command=self.benchmark)
         embedded_menu=tk.Menu(menu,tearoff=False); menu.add_cascade(label="Embedded",menu=embedded_menu)
-        embedded_menu.add_command(label="Virtual Lab…",command=self.open_virtual_lab)
         embedded_menu.add_command(label="Firmware graph editor…",command=lambda:self.launch([sys.executable,ROOT/"native/graph_editor.py"]))
         embedded_menu.add_command(label="Firmware sequence designer…",command=lambda:self.launch([sys.executable,ROOT/"native/sequence_editor.py"]))
         embedded_menu.add_command(label="Visual GPIO builder…",command=lambda:self.launch([sys.executable,ROOT/"native/visual_builder.py"]))
@@ -393,15 +392,6 @@ class Studio(Workspace, tk.Tk):
         if int(self.output.index('end-1c').split('.')[0])>5000:self.output.delete('1.0','1000.0')
         self.output.see('end'); self.output.configure(state='disabled')
     def clear_log(self):self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled')
-    def open_virtual_lab(self):
-        import webbrowser
-        page = ROOT / "native/virtual_lab.html"
-        if not page.is_file():
-            messagebox.showerror("Virtual Lab", "Virtual Lab is missing from this installation", parent=self)
-            return
-        if not webbrowser.open(page.resolve().as_uri()):
-            messagebox.showerror("Virtual Lab", "Open the local HTML file in a browser", parent=self)
-
     def package_manager(self):
         compiler=find_compiler()
         if not compiler:

@@ -1,7 +1,0 @@
-{"us":0,"event":"gpio_write","pin":4,"value":0}
-{"us":0,"event":"gpio_write","pin":14,"value":1}
-{"us":500,"event":"gpio_write","pin":4,"value":1}
-{"us":1000,"event":"gpio_write","pin":14,"value":0}
-{"us":1200,"event":"gpio_write","pin":4,"value":0}
-{"us":1500,"event":"gpio_write","pin":4,"value":1}
-{"us":2000,"event":"end"}

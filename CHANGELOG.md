@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.0.0-dev.1] - 2026-12-15
+## [4.0.0-dev.1] - 2026-12-19
+
+- Retire the separate RV32 teaching compiler, simulated workbenches and trace website. Keep host HAL regression tests and the real compiler pipeline.
+- Verify eight platform packages, include source and compare every downloaded draft asset before publication.
+- [Install the compiler](https://github.com/fanxcz/npp/blob/v4.0.0-dev.1/docs/getting-started/installation.md) or unpack Studio and use its launcher.
 
 Development preview, not a stable release. The compiler's embedded C backend adds scalar records, checked fixed arrays, typed pointers, immutable strings and 64-bit arithmetic. Native SDK previews expose GPIO, USB HID, read-only MSC, WPA2, TCP, BLE mailbox, HTTP/WebSocket, FAT, OTA, memory statistics, cryptography, tasks, IRQ counters and watchdog through ESP-IDF adapters. Studio adds board enumeration, verified-backup flashing, ELF inspection, external GDB integration and a deterministic host peripheral simulator.
 

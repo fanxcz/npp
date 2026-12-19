@@ -55,18 +55,4 @@ Studio now has an experimental Firmware graph editor under Embedded. Drag Start,
 
 The Packages menu opens a dedicated manager for the current project. Enter a reviewed registry HTTPS URL and independently trusted index digest, search, select an exact version and confirm installation. Local archives require an independently trusted archive digest. List and Verify use native pkg commands. It does not publish to a registry, resolve version ranges or run package code automatically. The GUI is a development preview pending end-to-end testing.
 
-## Virtual Lab
-
-Open Embedded → Virtual Lab in Studio or open native/virtual_lab.html in a browser.
-Keep the lab/ directory next to the HTML file.
-Click two ports or drag a wire between a module and the Blender-rendered
-board. The pads represent virtual GPIO numbers, not a physical pinout.
-Try a button, threshold sensor, LED, relay or digital indicator. A signal
-needs ground, plus 3V3 for modules with VCC. The default logic ORs the inputs;
-manual mode toggles output pins individually. Save/load exports the wiring,
-positions and input settings as JSON. Import HAL NDJSON to replay recorded pin
-levels on GPIO 1–14. The separate signal analyzer has GPIO13/14 traces, ADC
-and PWM scenarios and event export. This is a local behavioral model, not an
-Xtensa CPU, electrical circuit or radio emulator.
-
-The UI screenshot job captures actual Tk windows under Xvfb (GPIO builder, sequence editor, graph editor and package manager) and the tested browser lab. Download the NppPlatform-UI-screenshots artifact after a successful run. No physical device or live registry is simulated as connected.
+The UI screenshot job captures actual Tk windows under Xvfb (GPIO builder, sequence editor, graph editor and package manager). Download the NppPlatform-UI-screenshots artifact after a successful run. No physical device or live registry is simulated as connected.

@@ -12,36 +12,12 @@ N++ is a statically typed programming language with a C++20 compiler, an AST int
 
 This repository is the source of truth for the language. The documentation distinguishes implemented behavior from experimental facilities and roadmap work. A syntax feature being accepted by the parser does not automatically mean every execution mode or target supports it.
 
-[![Build](https://github.com/fanxcz/npp/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/npp/actions/workflows/build.yml)
-[![Quality](https://github.com/fanxcz/npp/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/npp/actions/workflows/quality.yml)
-[![Version](https://img.shields.io/badge/version-4.0.0--dev.1-blue.svg)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-[ESP32-S3 web panel](native/esp_lab.html) · [Desktop app](native/esp_lab.py) · [GPIO and boot controls](native/ESP-Lab.md)
-
-[Scope 02](https://fanxcz.github.io/npp/scope/) — Open GPIO NDJSON or a Pult JSON recording. HID traces use packet order because the export contains no timestamps.
-
-[CoreForge](https://fanxcz.github.io/npp/coreforge/) · [Windows / Linux](https://fanxcz.github.io/npp/coreforge/CoreForge.zip) — run RV32IM code, inspect registers and send GPIO traces back to the workbench. The included teaching compiler supports a small N++ subset. ESP32-S3 binaries require Xtensa.
-
-## Pult traces
-
-Open the [virtual controller](https://fanxcz.github.io/pultesp32s3/simulator.html), press ← and look for `06 03 00 50 00 00 00 00`. Clear the log before recording a scenario. The JSON button exports the last 64 accepted packets in chronological order.
-
-From the N++ root, put the exported file next to the README. With npp and a C compiler on PATH and pultesp32s3 checked out alongside npp, run
-
-```sh
-python native/signal_lab.py npp ../pultesp32s3/firmware/native/main/controller.npp --trace pult-trace.json --json
-```
-
-Omit `--json` for the report viewer. This runs trusted controller code on the host. Packet order is preserved, timing is not recorded.
-
 ## Start here
 
 [Release and CI maintenance](docs/release-process.md)
 
-**Stable:** [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/npp/actions) · [Virtual Lab](native/lab/README.ru.md).
+**Stable:** [3.0.0](https://github.com/fanxcz/npp/releases/tag/v3.0.0). **4.0.0-dev.1** is the development source version, not a released package until the workflow succeeds. [Installation](docs/getting-started/installation.md) · [Установка и первый проект](docs/getting-started/installation.ru.md) · [Actions](https://github.com/fanxcz/npp/actions).
 
-[Virtual Lab · English](https://fanxcz.github.io/npp/lab/?lang=en) · [Русский](https://fanxcz.github.io/npp/lab/?lang=ru) · [3D models & offline lab](https://github.com/fanxcz/npp/releases/tag/lab-3d-1) · [Studio and SDK](https://github.com/fanxcz/npp/releases) · [Debugger and panels](LOCAL-PREVIEW.md)
 
 **4.0 development preview:** experimental embedded SDK, compiler and Studio changes. The published stable release remains separate until the release checks pass.
 Published archives support Windows x64, Linux x86-64 and macOS arm64. See the [Studio quick
@@ -109,9 +85,8 @@ See the [ESP32 roadmap](docs/development/esp32-roadmap.md) for the current embed
 | Embedded SDK | 22 N++ module files, including optional USB HID/MSC, Wi-Fi, BLE, HTTP, WebSocket, FAT and OTA adapters built with ESP-IDF |
 | Studio 1.0 preview | Editor, LSP, board discovery, verified-backup flasher, ELF analysis, external GDB and host simulation |
 | Pult Native 6 | N++ controller with separately built ESP-IDF hardware profiles |
-| Platform preview (separate PR) | Package catalog, visual firmware editor and Virtual Lab; not part of main until merged |
 
-See [Embedded SDK](examples/esp32/SDK.md), [native tools](native/README.md), [Studio](studio/README.md), and [Virtual Lab](native/lab/README.ru.md). Neither the IDF firmware path nor the RAM experiment constitutes a direct Xtensa/RISC-V machine-code compiler. Hardware validation is separate from build checks.
+See [Embedded SDK](examples/esp32/SDK.md), [native tools](native/README.md), [Studio](studio/README.md). Neither the IDF firmware path nor the RAM experiment constitutes a direct Xtensa/RISC-V machine-code compiler. Hardware validation is separate from build checks.
 
 ## Language at a glance
 
@@ -213,7 +188,7 @@ See installation and prerequisites and building from source.
 | tests/ | C++ unit tests, N++ fixtures, golden tests, parity tests and fuzz harnesses |
 | docs/ | Language, backend, runtime, platform and contributor documentation |
 | scripts/ | Installers, repository audits and documentation/site scripts |
-| native/ | Embedded CLI, RAM tools, [Virtual Lab](native/lab/README.ru.md) and ESP-IDF SDK |
+| native/ | Embedded CLI, RAM tools, and ESP-IDF SDK |
 | studio/ | Desktop editor and device-development tools |
 
 ## Tests

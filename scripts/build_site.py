@@ -11,7 +11,6 @@ import json
 import os
 import re
 import shutil
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -469,36 +468,6 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
     )
 
 
-def package_desktop_lab() -> None:
-    target = OUT / "lab"
-    target.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(target / "Virtual-Lab-Desktop.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        native = ROOT / "native"
-        cf = ROOT / "projects" / "coreforge"
-        target_cf = OUT / "coreforge"
-        target_cf.mkdir(exist_ok=True)
-        with zipfile.ZipFile(target_cf / "CoreForge.zip", "w", zipfile.ZIP_DEFLATED) as kit:
-            for name in ("index.html", "cpu.js", "machine.js", "wasm.js", "blink.wasm", "monitor.js", "viewer.js", "app.js",
-                         "cf32.webp", "cf32.js", "blink.npp", "blink.bin", "blink.elf",
-                         "README.md", "cpu.hpp", "main.cpp", "build.sh", "build_web.py",
-                         "pe.py", "test.js", "CoreForge.exe", "coreforge", "Start-CoreForge.cmd",
-                         "Run-Native.cmd", "cf32.blend", "motherboard.py"):
-                kit.write(cf / name, name)
-                archive.write(cf / name, "coreforge/" + name)
-                if Path(name).suffix in {".html", ".js", ".webp"} and name != "test.js":
-                    shutil.copyfile(cf / name, target_cf / name)
-        for path in sorted((native / "lab").rglob("*")):
-            if path.is_file() and path.suffix in {".js", ".css", ".webp"}:
-                archive.write(path, path.relative_to(native))
-        for name in ("index.html", "scope.webp", "signal.js", "demo.ndjson"):
-            source = ROOT / "projects" / "scope" / name
-            archive.write(source, "scope/" + name)
-            (OUT / "scope").mkdir(exist_ok=True)
-            shutil.copyfile(source, OUT / "scope" / name)
-        for name in ("virtual_lab.html", "s3.png", "esp_lab.py", "Start-ESP-Lab.cmd", "ESP-Lab.md", "esp_lab.html", "test_esp_lab.py"):
-            archive.write(ROOT / "native" / name, name)
-
-
 def main() -> None:
     global CURRENT_SRC
     if OUT.exists():
@@ -585,7 +554,6 @@ def main() -> None:
     (OUT / "search-index.json").write_text(
         json.dumps(PAGES, ensure_ascii=False, indent=1), encoding="utf-8"
     )
-    package_desktop_lab()
     print(f"site: {OUT}, {len(pages)} doc pages")
 
 

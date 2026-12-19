@@ -55,7 +55,6 @@ The Embedded menu supports board enumeration, simulation of the current N++ file
 
 [SDK instructions](../native/README.md) · [Pult Native 6](https://github.com/fanxcz/pultesp32s3) · [Russian installation](../docs/getting-started/installation.ru.md)
 
-The separate [Virtual Lab](native/lab/README.ru.md) contains the package manager GUI, graph/sequence editor and Virtual Lab. Those interfaces are not yet in main.
 
 ## Historical SDL-based interface (0.2)
 

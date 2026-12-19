@@ -28,11 +28,6 @@ jobs:
         env:
           NPP_SITE_BASE: /npp
         run: python3 scripts/build_site.py
-      - name: Publish offline lab beside the manual
-        run: |
-          mkdir -p site/lab
-          cp native/virtual_lab.html site/lab/index.html
-          cp -R native/lab site/lab/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -274,7 +274,7 @@ jobs:
           shopt -s nullglob
           manifests=(artifacts/*.sha256)
           expected=4
-          if [[ "$tag" == v4.* ]]; then expected=7; fi
+          if [[ "$tag" == v4.* ]]; then expected=8; fi
           test "${#manifests[@]}" -eq "$expected"
           (cd artifacts && sha256sum --strict -c -- *.sha256)
           flags=()
@@ -284,4 +284,8 @@ jobs:
             echo "Existing release is immutable; refusing to replace assets."
             exit 0
           fi
-          gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md "${flags[@]}"
+          if [[ "$tag" == v4.* ]]; then
+            bash scripts/publish-preview.sh "$tag" artifacts release-notes.md "N++ $tag"
+          else
+            gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md "${flags[@]}"
+          fi

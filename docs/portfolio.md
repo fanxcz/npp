@@ -7,11 +7,7 @@ The project connects a C++20 compiler to a desktop editor and a small freestandi
 
 ## Start without an ESP32
 
-Open [Virtual Lab](../native/virtual_lab.html) locally in a browser. Click the red
-button to light the LED. Disconnect its ground wire and reconnect it to GND.
-For the original waveform demos select the signal analyzer, then GPIO,
-move to 50 ms and toggle the input. This is a browser model. To check the
-compiler itself, run the following in a checkout with Python 3.12, Tk, CMake,
+To check the compiler itself, run the following in a checkout with Python 3.12, Tk, CMake,
 a C++20 toolchain and a host C compiler (Clang or GCC):
 
 ```sh
