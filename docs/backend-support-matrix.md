@@ -2,9 +2,10 @@
 
 This matrix records evidence in the source tree at the current baseline. "Supported" means explicit subset documentation and/or executable regression coverage exists. "Not supported" means the builtin native backend rejects the construct. "Needs verification" is used where parsing or LLVM declarations alone do not prove end-to-end behavior for all APIs or targets.
 
-Backend capability failures are reported as `error[NX3001]`. Use
-`npp check <file> --backend native` to validate a source file against the
-builtin emitter before building; the check never invokes Clang or LLVM.
+Backend capability failures are reported as `error[NX3001]`. Use `npp check <file> --backend native` to validate against the builtin emitter,
+or `npp check <file> --backend easyasm` when the optional Linux x86-64 adapter is
+built. The EasyASM check validates its scalar IR subset; neither check invokes
+Clang or LLVM.
 
 Generic function templates are a source-level feature of the LLVM path only.
 The analyzer monomorphizes each call into a concrete specialization before
