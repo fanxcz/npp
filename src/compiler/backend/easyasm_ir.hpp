@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <string>
+#include <map>
 #include <unordered_map>
 #include <vector>
 
@@ -56,7 +57,7 @@ struct Function {
 
 struct Program {
     std::vector<Function> functions;
-    std::unordered_map<std::string, std::string> strings;
+    std::map<std::string, std::string> strings;
 };
 
 struct Result {
