@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-compiler="\${1:?usage: easyasm_backend_cli.sh /path/to/npp}"
+compiler="${1:?usage: easyasm_backend_cli.sh /path/to/npp}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
