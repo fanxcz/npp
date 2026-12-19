@@ -6,7 +6,7 @@
 
 N++ is a statically typed programming language with a C++20 compiler, an AST interpreter, a bytecode VM, a built-in x86-64 code emitter, and an LLVM-based compilation path. Source files use the .npp extension; the command-line executable is npp.
 
-[Five-minute demo](docs/portfolio.md) · [Native SDK and measurements](native/README.md) · [EasyASM x86-64 assembler](https://github.com/fanxcz/easyasm) · [Assembly integration design](docs/assembler-integration.md) · [Studio](studio/README.md) · [Pult controller](https://github.com/fanxcz/pultesp32s3)
+[Five-minute demo](docs/portfolio.md) · [Native SDK and measurements](native/README.md) · [EasyASM x86-64 assembler](https://github.com/fanxcz/easyasm) · [Assembly integration design](docs/assembler-integration.md) · [EasyASM backend roadmap](docs/easyasm-backend-roadmap.md) · [Studio](studio/README.md) · [Pult controller](https://github.com/fanxcz/pultesp32s3)
 
 ![Studio building an ESP32-S3 RAM image and inspecting its entry point](docs/studio-lab.png)
 
