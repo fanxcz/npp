@@ -249,15 +249,9 @@ private:
                 const std::string shortLabel = label("logic_short");
                 const std::string endLabel = label("logic_end");
                 const int lhs = expression(binaryExpr->lhs.get());
-                emitJump(Op::BranchZero, shortLabel,
-                         binaryExpr->op == TokenKind::AndAnd ? lhs : -1);
-                if (binaryExpr->op == TokenKind::OrOr) {
-                    Instruction branch;
-                    branch.op = Op::BranchNonZero;
-                    branch.lhs = lhs;
-                    branch.symbol = shortLabel;
-                    emit(std::move(branch));
-                }
+                emitJump(binaryExpr->op == TokenKind::AndAnd
+                             ? Op::BranchZero : Op::BranchNonZero,
+                         shortLabel, lhs);
                 const int rhs = expression(binaryExpr->rhs.get());
                 Instruction move;
                 move.op = Op::Move;
