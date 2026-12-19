@@ -359,10 +359,10 @@ private:
                 output_ += "    mov r11, 1\n    xor rcx, rcx\n    sub rcx, rax\n    mov rax, rcx\n";
                 output_ += nonnegative + ":\n    mov r10, 10\n";
                 output_ += loop + ":\n    xor rdx, rdx\n    div r10\n";
-                output_ += "    add rdx, 48\n    movb [rsi], dl\n    sub rsi, 1\n";
+                output_ += "    add rdx, 48\n    movb byte [rsi], dl\n    sub rsi, 1\n";
                 output_ += "    cmp rax, 0\n    jne " + loop + "\n";
                 output_ += "    cmp r11, 0\n    je " + noSign + "\n";
-                output_ += "    mov rax, 45\n    movb [rsi], al\n    sub rsi, 1\n";
+                output_ += "    mov rax, 45\n    movb byte [rsi], al\n    sub rsi, 1\n";
                 output_ += noSign + ":\n    lea rsi, [rsi + 1]\n";
                 output_ += "    mov rdx, r8\n    sub rdx, rsi\n    add rdx, 1\n";
                 output_ += "    mov rax, 1\n    mov rdi, 1\n    syscall\n";
