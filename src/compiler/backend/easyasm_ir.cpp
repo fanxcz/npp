@@ -53,6 +53,7 @@ public:
                 }
                 output.parameters.push_back(parameter.name);
                 output.local_slots.emplace(parameter.name, output.local_slot_count++);
+                output.local_types.emplace(parameter.name, parameter.type.kind);
             }
             if (!error_.empty())
                 break;
@@ -143,6 +144,7 @@ private:
                 }
                 if (!output.local_slots.contains(local->name))
                     output.local_slots.emplace(local->name, output.local_slot_count++);
+                output.local_types[local->name] = local->type.kind;
             } else if (const auto* nested = dynamic_cast<const Block*>(statement.get())) {
                 collectLocals(nested, output);
             } else if (const auto* branch = dynamic_cast<const IfStmt*>(statement.get())) {
@@ -279,36 +281,61 @@ private:
                     return -1;
                 }
                 const Expr* arg = call->args.front().get();
-                std::string text;
                 if (const auto* literal = dynamic_cast<const StringExpr*>(arg)) {
-                    text = literal->value;
-                } else if (const auto* integer = dynamic_cast<const IntExpr*>(arg)) {
+                    const std::string text = literal->value + "\n";
+                    const std::string name = internString(text);
+                    Instruction instruction;
+                    instruction.op = Op::PrintString;
+                    instruction.symbol = name;
+                    instruction.immediate = static_cast<std::int64_t>(text.size());
+                    emit(std::move(instruction));
+                    return constant(0);
+                }
+                if (const auto* integer = dynamic_cast<const IntExpr*>(arg)) {
                     if (integer->value > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
                         fail("print of u64 values above INT64_MAX is not supported");
                         return -1;
                     }
                     const auto bits = integer->negative
                         ? std::uint64_t{0} - integer->value : integer->value;
-                    text = std::to_string(std::bit_cast<std::int64_t>(bits));
-                } else if (const auto* boolean = dynamic_cast<const BoolExpr*>(arg)) {
-                    text = boolean->value ? "true" : "false";
+                    const std::string text = std::to_string(std::bit_cast<std::int64_t>(bits)) + "\n";
+                    const std::string name = internString(text);
+                    Instruction instruction;
+                    instruction.op = Op::PrintString;
+                    instruction.symbol = name;
+                    instruction.immediate = static_cast<std::int64_t>(text.size());
+                    emit(std::move(instruction));
+                    return constant(0);
+                }
+                if (const auto* boolean = dynamic_cast<const BoolExpr*>(arg)) {
+                    const std::string text = boolean->value ? "true\n" : "false\n";
+                    const std::string name = internString(text);
+                    Instruction instruction;
+                    instruction.op = Op::PrintString;
+                    instruction.symbol = name;
+                    instruction.immediate = static_cast<std::int64_t>(text.size());
+                    emit(std::move(instruction));
+                    return constant(0);
+                }
+
+                const TypeKind kind = inferType(arg);
+                const int value = expression(arg);
+                Instruction instruction;
+                instruction.lhs = value;
+                if (kind == TypeKind::String) {
+                    instruction.op = Op::PrintCString;
+                    instruction.symbol = internString("\n");
+                } else if (isIntegerType(kind)) {
+                    instruction.op = Op::PrintInteger;
+                    instruction.symbol = internString("\n");
+                } else if (kind == TypeKind::Bool) {
+                    instruction.op = Op::PrintBoolean;
+                    instruction.symbol = internString("true\n");
+                    instruction.symbol2 = internString("false\n");
                 } else {
-                    fail("print currently accepts string, integer, or boolean literals only");
+                    fail("print supports integer, bool, and string values in this backend");
                     return -1;
                 }
-                text.push_back('\n');
-                const std::string key = "npp_str_" + std::to_string(result_.program.strings.size());
-                const auto found = std::find_if(result_.program.strings.begin(),
-                    result_.program.strings.end(),
-                    [&](const auto& item) { return item.second == text; });
-                const std::string name = found == result_.program.strings.end()
-                    ? key : found->first;
-                if (found == result_.program.strings.end())
-                    result_.program.strings.emplace(name, text);
-                Instruction instruction;
-                instruction.op = Op::PrintString;
-                instruction.symbol = name;
-                instruction.immediate = static_cast<std::int64_t>(text.size());
                 emit(std::move(instruction));
                 return constant(0);
             }
@@ -336,6 +363,53 @@ private:
         }
         fail("expression kind is not supported by the EasyASM IR backend");
         return -1;
+    }
+
+    std::string internString(const std::string& value) {
+        const auto found = std::find_if(result_.program.strings.begin(),
+            result_.program.strings.end(),
+            [&](const auto& item) { return item.second == value; });
+        if (found != result_.program.strings.end())
+            return found->first;
+        const std::string name = "npp_str_" +
+            std::to_string(result_.program.strings.size());
+        result_.program.strings.emplace(name, value);
+        return name;
+    }
+
+    TypeKind inferType(const Expr* expr) const {
+        if (dynamic_cast<const IntExpr*>(expr))
+            return static_cast<const IntExpr*>(expr)->literalType.kind;
+        if (dynamic_cast<const BoolExpr*>(expr))
+            return TypeKind::Bool;
+        if (dynamic_cast<const StringExpr*>(expr))
+            return TypeKind::String;
+        if (const auto* variable = dynamic_cast<const VarExpr*>(expr)) {
+            const auto found = current_->local_types.find(variable->name);
+            return found == current_->local_types.end() ? TypeKind::Unknown : found->second;
+        }
+        if (const auto* unary = dynamic_cast<const UnaryExpr*>(expr))
+            return unary->op == TokenKind::Bang ? TypeKind::Bool : inferType(unary->rhs.get());
+        if (const auto* binaryExpr = dynamic_cast<const BinaryExpr*>(expr)) {
+            switch (binaryExpr->op) {
+            case TokenKind::EqualEqual:
+            case TokenKind::BangEqual:
+            case TokenKind::Less:
+            case TokenKind::LessEqual:
+            case TokenKind::Greater:
+            case TokenKind::GreaterEqual:
+            case TokenKind::AndAnd:
+            case TokenKind::OrOr:
+                return TypeKind::Bool;
+            default:
+                return inferType(binaryExpr->lhs.get());
+            }
+        }
+        if (const auto* call = dynamic_cast<const CallExpr*>(expr)) {
+            const auto found = signatures_.find(call->callee);
+            return found == signatures_.end() ? TypeKind::Unknown : found->second.result.kind;
+        }
+        return TypeKind::Unknown;
     }
 
     int binary(TokenKind op, int lhs, int rhs) {
