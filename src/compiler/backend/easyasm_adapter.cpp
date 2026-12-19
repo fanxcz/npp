@@ -3,7 +3,6 @@
 #include <tinyasm.h>
 
 #include <algorithm>
-#include <fstream>
 #include <utility>
 
 namespace npp::backend::easyasm {
