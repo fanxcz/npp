@@ -288,7 +288,7 @@ if (NPP_BUILD_EASYASM_ADAPTER)
   endif()
   find_path(NPP_EASYASM_INCLUDE_DIR tinyasm.h
       PATHS "${NPP_EASYASM_ROOT}" NO_DEFAULT_PATH REQUIRED)
-  find_library(NPP_EASYASM_LIBRARY tinyasm
+  find_file(NPP_EASYASM_LIBRARY NAMES libtinyasm.a
       PATHS "${NPP_EASYASM_ROOT}" NO_DEFAULT_PATH REQUIRED)
 
   add_library(npp_easyasm_adapter STATIC
