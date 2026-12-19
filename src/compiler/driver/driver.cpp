@@ -5,6 +5,10 @@
 #include "jit/jit.hpp"
 #include "vm/vm.hpp"
 
+#ifdef NPP_BUILD_EASYASM_ADAPTER
+#include "easyasm_ir.hpp"
+#endif
+
 namespace npp {
 
     int run(int argc, char** argv) {
@@ -399,9 +403,10 @@ namespace npp {
                     else
                         throw std::runtime_error("check accepts only one source file");
                 }
-                if (backend != "auto" && backend != "native" && backend != "llvm")
+                if (backend != "auto" && backend != "native" && backend != "llvm" &&
+                    backend != "easyasm")
                     throw std::runtime_error("unknown backend: " + backend +
-                                             " (expected auto|native|llvm)");
+                                             " (expected auto|native|llvm|easyasm)");
 
                 const auto in = resolveInput(inputArgument);
 
@@ -424,6 +429,18 @@ namespace npp {
                         std::cerr << "error[NX3001]: " << reason << "\n";
                         return 2;
                     }
+                } else if (backend == "easyasm") {
+#ifndef NPP_BUILD_EASYASM_ADAPTER
+                    throw std::runtime_error(
+                        "EasyASM backend is not included in this build; configure with "
+                        "-DNPP_BUILD_EASYASM_ADAPTER=ON and NPP_EASYASM_ROOT");
+#else
+                    const auto lowered = backend::easyasm::ir::lower(prog);
+                    if (!lowered) {
+                        std::cerr << "error[NX3001]: " << lowered.error << "\n";
+                        return 2;
+                    }
+#endif
                 }
 
                 std::cout << "check: OK\n";
