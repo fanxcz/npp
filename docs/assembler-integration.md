@@ -85,3 +85,26 @@ Assembly and JIT code are native code. They can read/write the process address s
 - [N++ native backend](tooling/native-backend.md)
 - [N++ compiler pipeline](architecture/compiler-pipeline.md)
 - [Intel Software Developer's Manual](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+
+ 
+## Approved product decisions (2026-12-19)
+
+- EasyASM CPU roadmap: x86-64 and ARM64/AArch64.
+- Assembly syntax: hybrid, Intel-style default and explicit AT&T-compatible mode.
+- IDE direction: native desktop and browser-based editor.
+- Integration: optional N++ compiler backend, not a mandatory dependency.
+- Implementation: C17 core and C ABI; C++20 tooling/desktop layer.
+- Existing N++ native emitter remains the default and fallback until the EasyASM adapter proves ABI, relocation, PE and ELF parity.
+
+## Release and delivery plan
+
+| Milestone | EasyASM | N++ |
+|---|---|---|
+| Baseline | 0.1.x Linux x86-64 release gate | Existing stable 3.0.0 and 4.0 development preview |
+| Parser/encoder | 0.2 x86-64 correctness and fuzzing | 4.1 optional adapter contract |
+| Object model | 0.3 sections, symbols and relocations | Adapter prototype remains opt-in |
+| SDK | 0.4 stable C ABI and packaging | 4.2 x86-64 adapter with ABI parity |
+| Architecture | 0.6 AArch64 encoder and ELF | Target listing only after end-to-end tests |
+| Product | 0.7 native/web IDE foundation; 1.0 stable platform | 5.0 only for fully tested targets |
+
+A version is not considered released until its exact immutable tag passes required CI and release assets include checksums. The current EasyASM target is Linux x86-64 only; ARM64, Windows output and macOS output remain planned.
