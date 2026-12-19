@@ -32,13 +32,14 @@ jobs:
           path: external/easyasm
       - name: Build and test EasyASM
         run: make -C external/easyasm clean all test
-      - name: Compile N++ adapter smoke test
+      - name: Configure optional N++ adapter
         run: |
-          c++ -std=c++20 -O2 -Wall -Wextra -Wpedantic \
-            -Isrc/compiler/backend -Iexternal/easyasm \
-            tests/easyasm_adapter_smoke.cpp \
-            src/compiler/backend/easyasm_adapter.cpp \
-            external/easyasm/libtinyasm.a \
-            -o easyasm-adapter-smoke
+          cmake -S . -B build-easyasm-adapter \
+            -DNPP_USE_CLANG=OFF \
+            -DNPP_BUILD_TESTS=ON \
+            -DNPP_BUILD_EASYASM_ADAPTER=ON \
+            -DNPP_EASYASM_ROOT="$GITHUB_WORKSPACE/external/easyasm"
+      - name: Build adapter smoke test
+        run: cmake --build build-easyasm-adapter --target npp_easyasm_adapter_smoke --parallel 2
       - name: Run adapter smoke test
-        run: ./easyasm-adapter-smoke
+        run: ctest --test-dir build-easyasm-adapter -R npp_easyasm_adapter_smoke --output-on-failure
