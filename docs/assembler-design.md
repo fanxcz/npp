@@ -1,34 +1,55 @@
-# Ассемблер
+# Ассемблер и низкоуровневый код
 
-Ассемблер — опциональный путь. Основной бинарник и встраиваемый рантайм не зависят от `as` или `nasm`.
+Ассемблер — отдельный, явно включаемый низкоуровневый инструмент. Основной компилятор N++ не должен зависеть от NASM, GNU as или EasyASM, если пользователь не выбрал соответствующий путь.
 
-## Уровень 1 — внешние asm-функции
+## Текущее состояние N++
 
-Нужна новая форма объявления: `extern "asm" fn fast_memcpy(dst: *u8, src: *u8, n: i64) -> *u8`. Это изменение публичного синтаксиса, поэтому без отдельного согласования не делается.
+- Встроенный x86-64 encoder находится в src/compiler/backend/native/x64_emitter.hpp.
+- Native backend формирует CodeImage, метки и rel32 fixups, затем записывает PE32+ для Windows или ELF64 для Linux.
+- LLVM backend поддерживает обычный C ABI FFI через extern "C" на проверенных конфигурациях.
+- Native backend явно не поддерживает extern.
+- Стабильного синтаксиса asm! { ... }, @naked или импорта .asm-файлов пока нет.
+- Пример examples/ffi.npp демонстрирует C ABI, а не inline assembly.
 
-Компиляция:
-- LLVM-путь: ассемблировать файл через `cc -c`, передать объектный файл линковщику.
-- Нативный путь: встроенный эмиттер не линкует объектные файлы, поэтому уровень 1 останется LLVM-only, либо потребует отдельный загрузчик.
+## EasyASM
 
-## Уровень 2 — inline asm
+[EasyASM](https://github.com/fanxcz/easyasm) — отдельный лёгкий ассемблер x86-64 на C17. Он предназначен для понятного ручного написания машинно-низкоуровневого кода, учебных примеров и отдельного C API.
 
-`asm! { ... }` с операндами `in`, `out`, `reg`, `mem` и списком клобберов. lowering идёт через LLVM inline assembly. Язык помечает такую function как `unsafe/asm`.
+См.:
+- [Руководство по интеграции](assembler-integration.md)
+- [EasyASM: язык и синтаксис](https://github.com/fanxcz/easyasm/blob/main/docs/LANGUAGE.md)
+- [EasyASM: кодирование x86-64](https://github.com/fanxcz/easyasm/blob/main/docs/ENCODING.md)
+- [EasyASM: примеры](https://github.com/fanxcz/easyasm/tree/main/examples)
 
-## Уровень 3 — naked-функции
+EasyASM пока не является backend N++ и не может напрямую компилировать .npp или встраиваться в Native CodeImage. Текущий интерфейс — отдельная C API и самостоятельная сборка. Не заявлять прямую интеграцию до появления проверенного adapter, relocation model и ABI tests.
 
-`@naked fn name(...)` без пролога и эпилога. Требует точного соглашения вызова и отдельной проверки для каждого target.
+## Уровни будущей интеграции
 
-## Что уже можно использовать без новых ключевых слов
+### Уровень 1 — внешние asm-функции
 
-- `extern "C" fn ...` через LLVM-бэкенд: обычные нативные функции.
-- Встроенный ассемблер x86-64 внутри компилятора: `x64_emitter.hpp`, используется native backend и JIT-подобными путями.
-- SIMD-операции пока не объявлены в языке.
+Потребуются декларации символов, объектный формат, линковка и проверка ABI. Начальный вариант может быть LLVM-only. Синтаксис extern "asm" fn требует отдельной спецификации и тестов.
 
-## Блокер
+### Уровень 2 — inline asm
 
-Уровни 1–3 требуют изменений синтаксиса и отдельной модели сборки объектов. По правилам проекта продолжаем только после явного подтверждения.
+Потребуется typed AST node с явными inputs, outputs, register clobbers, memory clobber, stack effects и target ABI. Нельзя выводить clobbers из текста эвристически.
 
+### Уровень 3 — naked-функции
 
-## EasyASM interoperability
+Требуют точных соглашений вызова, ручного контроля пролога/эпилога, unwind-политики и отдельных тестов для Windows x64 и System V AMD64.
 
-The standalone [EasyASM project](https://github.com/fanxcz/easyasm) provides a small x86-64 assembly language and a C API for assembling explicit low-level routines. Its current stable boundary is an external C API / LLVM FFI integration; it does not yet lower N++ AST nodes or implement an `asm {}` language construct. The N++ Native backend continues to use its own `x64_emitter.hpp` until EasyASM supports the same PE/ELF image model, relocations, calling conventions, and target matrix. See the [EasyASM N++ integration contract](https://github.com/fanxcz/easyasm/blob/main/docs/NPP_INTEGRATION.md).
+## Почему нельзя заменять Native emitter прямо сейчас
+
+N++ Native backend выпускает как Windows PE32+, так и Linux ELF64 и использует свой CodeImage/fixup pipeline. EasyASM на текущем этапе создаёт минимальный Linux ELF и имеет другой интерфейс. Замена до реализации совместимого image writer, relocation model, ABI и тестов сломает поддерживаемые N++ targets.
+
+## Критерии готовности
+
+- Единый ABI-контракт и владение буферами.
+- Локальные и внешние relocations.
+- Проверка System V AMD64 и Microsoft x64 ABI.
+- Сравнение байтов с NASM для каждой поддерживаемой формы.
+- Исполняемые smoke tests на Linux и Windows.
+- Проверка Native/LLVM parity там, где семантика совпадает.
+- Явные отрицательные тесты для неподдерживаемых форм.
+- Обычная сборка N++ работает, даже если EasyASM отсутствует.
+
+Подробная схема, ABI-таблица и security-модель находятся в [assembler-integration.md](assembler-integration.md).
