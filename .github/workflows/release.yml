@@ -176,7 +176,7 @@ jobs:
           }
           if (-not $makensis) { throw 'makensis.exe not found after choco install nsis' }
           $version = (Select-String -Path 'CMakeLists.txt' -Pattern 'VERSION ([0-9]+[.][0-9]+[.][0-9]+)').Matches[0].Groups[1].Value
-          if ($version -eq '4.0.0') { $version = '4.0.0-dev.1' }
+          if ($version -eq '4.0.0') { $version = '4.0.0-dev.2' }
           # NSIS resolves File paths relative to the script; pass an absolute stage dir.
           $dist = Join-Path (Get-Location).Path 'dist'
           & $makensis "/DNPP_VERSION=$version" "/DDIST_DIR=$dist" scripts/npp-setup.nsi
