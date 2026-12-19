@@ -144,6 +144,15 @@ hr { border:0; border-top:1px solid var(--line); margin:2rem 0 }
 @media (max-width:640px) {
   .hero-meta { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+.home-section { margin:2.1rem 0 }
+.home-section h2 { font-size:1.2rem; letter-spacing:-.02em; margin:0 0 .7rem }
+.home-section p { color:var(--mut); max-width:76ch }
+.status-table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.9rem }
+.status-table th,.status-table td { border-bottom:1px solid var(--line); padding:.75rem .65rem; text-align:left; vertical-align:top }
+.status-table th { color:var(--mut); font-size:.75rem; text-transform:uppercase; letter-spacing:.06em }
+.quickstart { margin:.75rem 0; border:1px solid var(--line); border-radius:.6rem; padding:1rem; background:var(--panel-2); overflow:auto }
+.home-note { border-top:1px solid var(--line); padding-top:1rem; color:var(--mut); font-size:.86rem }
+@media (max-width:640px) { .status-table { display:block; overflow-x:auto } }
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); gap:1rem; margin:1.5rem 0 }
 .card { display:block; padding:1.1rem; background:var(--panel); border:1px solid var(--line);
   border-radius:.7rem; color:var(--fg) }
@@ -554,9 +563,34 @@ def main() -> None:
         shutil.copyfile(OUT / "docs" / f"{dest}.html", alias)
 
     CURRENT_SRC = ROOT / "README.md"
-    readme = CURRENT_SRC.read_text(encoding="utf-8")
-    body, toc, summary = markdown(readme)
-    (OUT / "index.html").write_text(page("N++", body, toc, summary, "index.html", landing=True), encoding="utf-8")
+    landing_body = (
+        '<section class="home-section"><h2>Compiler backends</h2>'
+        '<p>The backend is selected explicitly when a program needs a specific output path. '
+        'The EasyASM backend is experimental and is not selected by the automatic backend resolver.</p>'
+        '<table class="status-table"><thead><tr><th>Backend</th><th>Target</th><th>Scope</th></tr></thead><tbody>'
+        '<tr><td><b>Native</b></td><td>Windows x64, Linux x64</td><td>Built-in machine-code emitter for its documented subset.</td></tr>'
+        '<tr><td><b>LLVM</b></td><td>Toolchain-dependent</td><td>Broader language coverage through LLVM IR and the configured compiler.</td></tr>'
+        '<tr><td><b>EasyASM</b></td><td>Linux x64</td><td>Experimental scalar IR, stack locals, System V calls, control flow and printing.</td></tr>'
+        '</tbody></table></section>'
+        '<section class="home-section"><h2>Build a first program</h2>'
+        '<pre class="quickstart"><code>fn main() {\n    print("Hello from N++")\n}</code></pre>'
+        '<p>Save the source as <code>main.npp</code>, then run:</p>'
+        '<pre class="quickstart"><code>npp check main.npp\nnpp run main.npp</code></pre>'
+        '<p>For a project scaffold, use <code>npp new HelloNpp --template cli</code>.</p></section>'
+        '<section class="home-section"><h2>Engineering references</h2>'
+        '<ul>'
+        f'<li><a href="{doc_href("architecture/compiler-pipeline")}">Compiler pipeline and intermediate representations</a></li>'
+        f'<li><a href="{doc_href("backend-support-matrix")}">Backend support matrix</a></li>'
+        f'<li><a href="{doc_href("assembler-integration")}">EasyASM integration and validation boundary</a></li>'
+        f'<li><a href="{doc_href("release-process")}">Release process and CI requirements</a></li>'
+        '<li><a href="https://github.com/fanxcz/npp/releases">Versioned downloads and checksums</a></li>'
+        '</ul></section>'
+        '<p class="home-note">N++ 4.0.0-dev.2 is a development preview. Use the backend support matrix and release notes to distinguish implemented features from planned work.</p>'
+    )
+    (OUT / "index.html").write_text(
+        page("N++", landing_body, [], "N++ language, compiler and backend documentation",
+             "index.html", landing=True), encoding="utf-8"
+    )
     PAGES.insert(0, {"title": "N++ home", "path": "README.md", "href": make_href("index.html"),
                      "summary": "Project overview", "group": "Home"})
 
