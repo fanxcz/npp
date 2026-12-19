@@ -68,6 +68,7 @@ Compiled output uses one of two backends:
 |---|---|
 | --backend native | Built-in x86-64 emitter for Windows PE and Linux ELF, restricted to the documented native subset; no external C++ compiler is needed for programs in that subset |
 | --backend llvm | LLVM IR plus a compatible clang++-style driver (NPP_CXX may select it); covers a broader language subset, subject to the installed target toolchain |
+| --backend easyasm | Experimental Linux x86-64 AST-to-IR backend with stack locals, linear-scan allocation, System V calls, integer/bool/string printing and basic control flow; deliberately narrower than Native/LLVM |
 | --backend auto | Uses the built-in emitter when the program fits its subset; otherwise selects the LLVM path |
 
 Use npp explain-backend file.npp to see why auto selects a backend. Use npp check file.npp --backend native to test subset compatibility without invoking the external compiler. npp doctor reports detected toolchains and installed runtime files.
