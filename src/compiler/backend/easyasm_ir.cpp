@@ -78,7 +78,7 @@ public:
             const auto main = signatures_.find("main");
             if (main == signatures_.end())
                 fail("expected a defined fn main() entry point");
-            else if (!main->second.parameters || main->second.parameters > 6)
+            else if (main->second.parameters != 0)
                 fail("fn main must have zero parameters in this backend milestone");
             else if (main->second.result.kind != TypeKind::Void &&
                      main->second.result.kind != TypeKind::I64 &&
