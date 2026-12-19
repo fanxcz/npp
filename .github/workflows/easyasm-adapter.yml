@@ -6,6 +6,7 @@ on:
     paths:
       - "src/compiler/backend/easyasm_adapter.*"
       - "src/compiler/backend/easyasm_codegen.*"
+      - "src/compiler/backend/easyasm_ir.*"
       - "src/compiler/driver/toolchain/compile.cpp"
       - "tests/easyasm_adapter_smoke.cpp"
       - "tests/easyasm_codegen_smoke.cpp"
