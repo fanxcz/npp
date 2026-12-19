@@ -292,9 +292,10 @@ if (NPP_BUILD_EASYASM_ADAPTER)
       PATHS "${NPP_EASYASM_ROOT}" NO_DEFAULT_PATH REQUIRED)
 
   add_library(npp_easyasm_adapter STATIC
-      src/compiler/backend/easyasm_adapter.cpp)
+      src/compiler/backend/easyasm_adapter.cpp
+      src/compiler/backend/easyasm_codegen.cpp)
   target_include_directories(npp_easyasm_adapter
-      PUBLIC src/compiler/backend
+      PUBLIC src/compiler src/compiler/backend
       PRIVATE "${NPP_EASYASM_INCLUDE_DIR}")
   target_link_libraries(npp_easyasm_adapter PUBLIC "${NPP_EASYASM_LIBRARY}")
   target_compile_features(npp_easyasm_adapter PUBLIC cxx_std_20)
@@ -416,6 +417,14 @@ if (NPP_BUILD_TESTS)
     target_compile_features(npp_easyasm_adapter_smoke PRIVATE cxx_std_20)
     add_test(NAME npp_easyasm_adapter_smoke
         COMMAND npp_easyasm_adapter_smoke)
+
+    add_executable(npp_easyasm_codegen_smoke
+        tests/easyasm_codegen_smoke.cpp)
+    target_link_libraries(npp_easyasm_codegen_smoke
+        PRIVATE npp_easyasm_adapter)
+    target_compile_features(npp_easyasm_codegen_smoke PRIVATE cxx_std_20)
+    add_test(NAME npp_easyasm_codegen_smoke
+        COMMAND npp_easyasm_codegen_smoke)
   endif()
 
   add_executable(npp_tests
