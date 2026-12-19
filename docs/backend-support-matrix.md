@@ -1,5 +1,4 @@
 # Backend Support Matrix
-| EasyASM (experimental) | Linux x86-64 only | Scalar IR subset: locals, integer/bool/string values, functions up to six arguments, if/while/range-for, print | Requires pinned EasyASM C library and system `ld`; unsupported constructs must use Native or LLVM |
 
 This matrix records evidence in the source tree at the current baseline. "Supported" means explicit subset documentation and/or executable regression coverage exists. "Not supported" means the builtin native backend rejects the construct. "Needs verification" is used where parsing or LLVM declarations alone do not prove end-to-end behavior for all APIs or targets.
 
@@ -56,21 +55,28 @@ regenerate `native-parity-report.txt` in the build tree. The report lists every
 | `x86_64-macos`, `aarch64-*`, `wasm32-wasi`, `android` | Not supported by builtin emitter | Needs verification for a concrete host toolchain, target sysroot, ABI and runtime |
 
 
-## EasyASM integration status
+## EasyASM backend status
 
-EasyASM is a separate project and is **not currently a selectable N++ code-generation backend**. The approved integration is tracked in [assembler-integration.md](assembler-integration.md) and [easyasm-backend-roadmap.md](easyasm-backend-roadmap.md).
+EasyASM is now a selectable, opt-in compiler backend. Configure N++ with
+`-DNPP_BUILD_EASYASM_ADAPTER=ON` and a pinned EasyASM checkout, then select
+`--backend easyasm`. It is currently Linux x86-64 only and is not selected by
+`auto`.
 
-| Integration capability | Status | Promotion evidence required |
+| Capability | Current implementation | Known limits |
 |---|---|---|
-| EasyASM C API | Available in EasyASM as a standalone library; not linked by N++ | Pinned dependency and API compatibility test |
-| N++ backend adapter | Not implemented | Typed request/result interface and opt-in build |
-| x86-64 ABI integration | Not implemented | System V and Microsoft x64 ABI tests |
-| ELF/PE object integration | Not implemented | Relocations, external symbols and executable parity |
-| ARM64/AArch64 backend | Not implemented in EasyASM or N++ integration | AArch64 encoder, AAPCS64 and end-to-end execution |
-| Native/web IDE integration | Not implemented | Shared language service and verified build/debug workflows |
+| Frontend and IR | Checked N++ AST lowered into scalar virtual-register IR | No full N++ IR parity |
+| Locals and memory | RBP-relative stack slots for parameters, locals and spills | No general pointer/aggregate memory model |
+| Register allocation | Linear-scan intervals; RBX and R12–R15; stack spills | No global optimization or SSA register allocator |
+| Functions and ABI | Internal calls, up to six integer/pointer-sized arguments, RAX return, callee-saved preservation | No stack-passed arguments, variadics or external FFI |
+| Control flow | if/else, while, integer range-for, break and continue | match and collection iteration unsupported |
+| Values and operators | i64, bool, string pointers; add/subtract/multiply, bitwise operations, comparisons and short-circuit logic | Floats, division/remainder, shifts, aggregates and string concatenation unsupported |
+| Printing | Signed integer, boolean and NUL-terminated string output via Linux write syscall | No input or complete standard-library runtime |
+| Output | ELF64 relocatable object, linked by system `ld` | Linux x86-64 only; no PE/COFF, Mach-O or AArch64 |
 
-The built-in N++ native backend remains the supported direct-code-generation path for its documented x86-64 subset. Do not select or advertise EasyASM as a backend until its adapter and target-specific executable tests are merged.
-
+The dedicated CI job validates EasyASM API compatibility, byte encodings, AST/IR
+lowering, ELF object creation and an end-to-end N++ executable. The existing
+Native and LLVM backends remain the production alternatives for features outside
+this experimental subset.
 ## Updating this table
 
 Every promoted feature needs a focused source test and, where parity is expected, a backend-specific executable test. Change "Needs verification" only after testing the complete code-generation and runtime path for the claimed target. See [builtin native backend](tooling/native-backend.md), [backend explainer](tooling/backend-explainer.md), and [platform support](development/platform-support.md).
