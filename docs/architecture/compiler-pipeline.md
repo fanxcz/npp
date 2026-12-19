@@ -6,13 +6,17 @@ N++ uses a native, multi-stage compiler pipeline. The current implementation is 
 
 ```text
 Source (.npp)
-  → Lexer: source text to positioned tokens
-  → Parser: tokens to AST
-  → Semantic analysis: validate names, bindings and types
-  → LLVM IR generation
-  → Clang/LLVM native compiler and linker
-  → Native executable
+  → Lexer → Parser → Semantic analysis
+                         │
+                         ├─ auto/native → Builtin x86-64 code image → PE/ELF
+                         │
+                         ├─ llvm       → LLVM IR → Clang/LLVM → executable
+                         │
+                         └─ easyasm    → Scalar N++ IR → register allocation
+                                        → EasyASM → ELF64 object → ld → executable
 ```
+
+The EasyASM path is optional and Linux x86-64 only. It is not part of the automatic backend choice.
 
 ## Implementation layout
 
@@ -34,10 +38,11 @@ The semantic pass validates declarations, names, mutability, expression types, s
 
 ### Backends — `src/compiler/backend/`
 
-There are two backends that share the same validated AST and semantics.
+Three compiler backends are available from the validated AST, with different feature boundaries. Native and LLVM remain the general-purpose choices; EasyASM is an explicit experimental backend.
 
 - **LLVM IR** (`codegen/`): `llvm_ir.cpp` is the public entry point, `llvm_cg.hpp` declares the internal `CG` emitter, and the implementation is split by topic across `llvm_cg_core.cpp` (module/type/struct helpers), `llvm_cg_expr.cpp` (expressions, defer, compound assignment), `llvm_cg_stmt.cpp` (statements), and `llvm_cg_program.cpp` (program layout). The driver invokes the available native Clang toolchain to link the generated IR with the runtime translation unit `src/runtime/runtime.cpp`, which is assembled from the topic files under `src/runtime/`.
 - **Builtin native** (`native/`): `native.cpp` exposes the supported-subset check and executable writer, `native_subset.cpp` implements the subset type checker, `x64_emitter.hpp` holds the x86-64 instruction encoder, `native_generator.hpp` declares the code generator, and `native_gen_core.cpp`, `native_gen_stmt.cpp` and `native_gen_runtime.cpp` implement it by topic.
+- **EasyASM** (`easyasm_ir.hpp/.cpp`, `easyasm_codegen.cpp`): lowers reachable functions into a scalar virtual-register IR, allocates RBX/R12–R15 with linear-scan intervals and stack spills, creates aligned RBP frames, follows the System V AMD64 integer/pointer calling convention for up to six arguments, and emits EasyASM source for Linux ELF64 linking. The supported subset includes i64/bool/string scalars, local stack slots, basic arithmetic/comparisons, internal calls, if/while/range-for, break/continue and runtime printing. It does not yet support full N++ IR parity, aggregates, floats, arbitrary pointer memory, external calls or all standard-library modules.
 
 ### Driver and tooling — `src/compiler/driver/`
 
