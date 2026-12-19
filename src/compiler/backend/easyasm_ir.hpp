@@ -42,6 +42,7 @@ struct Instruction {
     int lhs = -1;
     int rhs = -1;
     std::int64_t immediate = 0;
+    std::int64_t immediate2 = 0;
     TokenKind comparison = TokenKind::EqualEqual;
     std::size_t local = 0;
     std::string symbol;
