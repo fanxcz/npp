@@ -28,7 +28,7 @@ int main() {
     program.functions.push_back(std::move(main));
 
     const auto generated = npp::backend::easyasm::generate(program);
-    if (!generated || generated.assembly.find("mov rdi, 42\n") == std::string::npos) {
+    if (!generated || generated.assembly.find("add rax, rcx\n") == std::string::npos) {
         std::cerr << "AST lowering failed: " << generated.error << '\n';
         return 1;
     }
