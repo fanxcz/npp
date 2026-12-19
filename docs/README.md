@@ -43,6 +43,7 @@ When documentation and executable behavior disagree, treat the source code and r
 | [Interpreter design](handbook/interpreter-guide.md) | Tree interpreter behavior |
 | [VM guide](handbook/vm-guide.md) | Bytecode execution model |
 | [JIT guide](handbook/jit-guide.md) | Optional JIT scope and constraints |
+| [EasyASM integration](assembler-integration.md) | Current boundary and staged assembly integration plan |
 | [Memory model](architecture/memory-model.md) | Allocation, pointers and lifetime limitations |
 
 ## Standard library and runtime
