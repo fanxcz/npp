@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: fanxcz/easyasm
-          ref: 68d69131b00906474fcd3acd70966b8fdacb0796
+          ref: d64d55462dffdb4ba4643c135204098372a2302a
           path: external/easyasm
 
       - name: Install Linux toolchain
