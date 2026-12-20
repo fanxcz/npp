@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: fanxcz/easyasm
-          ref: d64d55462dffdb4ba4643c135204098372a2302a
+          ref: edad98bf5b4c94d2c53bfe0a8851646659cae869
           path: external/easyasm
       - name: Install NASM for EasyASM byte-comparison tests
         run: sudo apt-get update && sudo apt-get install -y nasm
